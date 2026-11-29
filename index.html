@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <script>(function(){try{window.__idx={};var L="./file_index_lean.json",F="./file_index.json";function get(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("Failed to load "+u);return r.json();});}var lp=get(L);lp.catch(function(){});window.__idx[L]=lp;var fp=lp.then(function(){},function(){}).then(function(){return get(F);});fp.catch(function(){});window.__idx[F]=fp;}catch(e){}})();</script>
+    <script>(function(){try{window.__idx={};var L="./file_index_lean.json",F="./file_index.json";function get(u){var c=new AbortController(),t=setTimeout(function(){c.abort();},20000);return fetch(u,{signal:c.signal}).then(function(r){if(!r.ok)throw new Error("Failed to load "+u+" (HTTP "+r.status+")");return r.json();}).finally(function(){clearTimeout(t);});}var lp=get(L);lp.catch(function(){});window.__idx[L]=lp;var fp=lp.then(function(){},function(){}).then(function(){return get(F);});fp.catch(function(){});window.__idx[F]=fp;}catch(e){}})();</script>
     <script>(function(){try{var t=localStorage.getItem("theme"),de=document.documentElement;if(t==="concrete-custom"){t="concrete";localStorage.setItem("theme",t);}if(t==="vivid")de.setAttribute("data-vivid","1");else if(t&&t!=="auto"){var m=/^(.+)-light$/.exec(t);if(m&&/^(concrete|phosphor|dialup|dither|pivot|neonchalk)$/.test(m[1])){de.setAttribute("data-theme",m[1]);de.setAttribute("data-variant","light");}else de.setAttribute("data-theme",t);}}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
@@ -1276,10 +1276,14 @@ html[data-theme="concrete"] .tw-selbar { background: var(--yellow); color: var(-
 
 @media (prefers-reduced-motion: reduce) {
     .skeleton-block { animation: none; background: var(--skeleton-base); }
-    .spinner { animation-duration: 2.4s; }
-    .playlist-track.buffering::after { animation: none; }
-    .modal-overlay, .modal { transition: none; }
-    .switch-slider, .switch-slider::before, .tree-toggle svg { transition: none; }
+    .spinner, .playlist-track.buffering::after, .rec-on .rec-dot,
+    .playlist-bar #playlistRec.rec-on .rec-core, body.is-recording .audio-icon::after { animation: none !important; }
+    .modal-overlay, .modal, .switch-slider, .switch-slider::before, .tree-toggle svg,
+    .preview-audio-container .np-song, .preview-audio-container .np-stack,
+    .preview-audio-container .np-stack .playlist-now-playing, .tw-pane,
+    .gal-thumb.loaded { transition: none !important; }
+    .skeleton-block { animation: none; background: var(--skeleton-base); }
+    .mq-on > .mq-t { will-change: auto; }
 }
     /* --- One control size for every icon button in the preview: header actions, playlist bar (steppers, Test, Songs, Record) and player transport. ---
        The goto number box keeps its width but shares the height. Touch screens step all of them up together. */
@@ -2950,7 +2954,7 @@ html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !imp
                                         <div class="theme-swatches" id="themeSwatches"></div>
                                     </div>
                                     <div class="theme-custom-row">
-                                        <input type="color" id="themeColorInput" value="#8080ff" title="Pick a custom color" />
+                                        <input type="color" id="themeColorInput" value="#8080ff" title="Pick a custom color" aria-label="Pick a custom theme color" />
                                         <button id="themeResetBtn" class="theme-reset-btn">Reset</button>
                                     </div>
                                 </div>
@@ -4776,14 +4780,12 @@ function preprocessFiles(nodes, pathPrefix = "") {
         const normalizedKey = parentNorm ? (nameNorm ? parentNorm + " " + nameNorm : parentNorm) : nameNorm;
 
         // The modified date is parsed on first use (itemDate), and so is the "1.2 MB" text (sizeText): the index stores only byte sizes.
-        allFiles.push({
-            ...node,
-            fullPath: currentPathStr,
-            searchKey: searchKey,
-            normalizedKey: normalizedKey,
-            parentPath: parentLower
-        });
-        if (node.type === "file") filesByPath.set(currentPathStr, allFiles[allFiles.length - 1]);
+        node.fullPath = currentPathStr;
+        node.searchKey = searchKey;
+        node.normalizedKey = normalizedKey;
+        node.parentPath = parentLower;
+        allFiles.push(node);
+        if (node.type === "file") filesByPath.set(currentPathStr, node);
         if (node.type === "directory" && node.children) {
             preprocessFiles(node.children, currentPathStr);
         }
@@ -5915,9 +5917,11 @@ function stopTransport(mediaEl) {
 // Two buttons at the player's top right, for files with a known length and for files read through the page's own buffer ("Load extra source"), never live streams.
 // Speed cycles 1x, 1.25x, 1.5x, 2x, 0.5x, 0.75x and is remembered. A-B repeat: press for A, press again for B to loop that part; a third press clears it.
 const SPEED_STEPS = [1, 1.25, 1.5, 2, 0.5, 0.75], SPEED_KEY = "playSpeed";
+let fileToolsResizeObserver = null;
 function wireFileTools(mediaEl) {
     const tools = document.querySelector("#modalContent .player-controls-row .player-file-tools");
     if (!tools || tools._wiredFor === mediaEl) return;
+    if (fileToolsResizeObserver) { fileToolsResizeObserver.disconnect(); fileToolsResizeObserver = null; }
     tools._wiredFor = mediaEl;
     const abBtn = document.getElementById("playerAbBtn"), spBtn = document.getElementById("playerSpeedBtn");
     const abVal = abBtn.querySelector(".btn-val"), spVal = spBtn.querySelector(".btn-val");
@@ -5990,7 +5994,13 @@ function wireFileTools(mediaEl) {
     ["loadedmetadata", "durationchange", "playing"].forEach((ev) => mediaEl.addEventListener(ev, sync));
     // A new track starts at normal speed with no repeat; the saved speed returns once its length is known.
     ["loadstart", "emptied"].forEach((ev) => mediaEl.addEventListener(ev, () => { if (a !== null) clearAb(); mediaEl.defaultPlaybackRate = 1; mediaEl.playbackRate = 1; }));
-    if (typeof ResizeObserver === "function" && row) new ResizeObserver(placeMarks).observe(row);
+    if (typeof ResizeObserver === "function" && row) {
+        fileToolsResizeObserver = new ResizeObserver(() => {
+            if (!row.isConnected) { fileToolsResizeObserver.disconnect(); fileToolsResizeObserver = null; return; }
+            placeMarks();
+        });
+        fileToolsResizeObserver.observe(row);
+    }
     setRate(1);
     paintAb();
     sync();
@@ -6107,10 +6117,12 @@ const FULL_INDEX_URL = "./file_index.json";
 function fetchJson(url) {
     const early = window.__idx && window.__idx[url];
     if (early) { delete window.__idx[url]; return early; }
-    return fetch(url).then((r) => {
-        if (!r.ok) throw new Error("Failed to load " + url);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    return fetch(url, { signal: controller.signal }).then((r) => {
+        if (!r.ok) throw new Error(`Failed to load ${url} (HTTP ${r.status})`);
         return r.json();
-    });
+    }).finally(() => clearTimeout(timer));
 }
 // Lean rows -> full-index node shapes (folder: [name]; file: [name, categoryNumber, external?]); folders stay empty until the full index arrives.
 function expandLeanIndex(lean) {
@@ -6171,6 +6183,7 @@ async function finishFullIndex(firstTry) {
 async function init() {
     loadSettings();
     try {
+        wireUiOnce();
         let fullRequest = null;
         try {
             const lean = await fetchJson(LEAN_INDEX_URL);
@@ -6186,15 +6199,14 @@ async function init() {
         }
         preprocessFiles(fileIndex.root);
         loadTreeExpanded();
-        wireUiOnce();
+        TWIN.refresh();
         const startPath = hashToPath();
         navigateTo(startPath);
         resetTabStart();
         if (fullRequest) finishFullIndex(fullRequest);
     } catch (err) {
         console.error(err);
-        if (!uiWired) { fileIndex = null; allFiles = []; filesByPath = new Map(); }
-        wireUiOnce();
+        fileIndex = null; allFiles = []; filesByPath = new Map();
         renderNoLibrary();
     }
 }
@@ -8205,21 +8217,64 @@ function fetchCacheSet(url, text) {
         fetchCache.delete(oldest);
     }
 }
+const MAX_PLAYLIST_BYTES = 32 * 1024 * 1024;
+const PLAYLIST_FETCH_TIMEOUT = 30000;
 async function fetchTextCached(url) {
     if (fetchCache.has(url)) {
         const hit = fetchCache.get(url);
         fetchCacheSet(url, hit);
         return hit;
     }
-    const response = await fetch(url);
-    if (!response.ok) {
-        const err = new Error(`HTTP ${response.status}`);
-        err.status = response.status;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PLAYLIST_FETCH_TIMEOUT);
+    try {
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) {
+            const err = new Error(`HTTP ${response.status}`);
+            err.status = response.status;
+            throw err;
+        }
+        const declaredSize = Number(response.headers.get("content-length"));
+        if (Number.isFinite(declaredSize) && declaredSize > MAX_PLAYLIST_BYTES) {
+            throw new Error(`Playlist is larger than the ${Math.round(MAX_PLAYLIST_BYTES / 1024 / 1024)} MB safety limit.`);
+        }
+        let text;
+        if (response.body && response.body.getReader) {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder("utf-8");
+            const parts = [];
+            let received = 0;
+            try {
+                for (;;) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    received += value.byteLength;
+                    if (received > MAX_PLAYLIST_BYTES) {
+                        await reader.cancel().catch(() => {});
+                        throw new Error(`Playlist is larger than the ${Math.round(MAX_PLAYLIST_BYTES / 1024 / 1024)} MB safety limit.`);
+                    }
+                    parts.push(decoder.decode(value, { stream: true }));
+                }
+                parts.push(decoder.decode());
+            } catch (err) {
+                reader.cancel().catch(() => {});
+                throw err;
+            }
+            text = parts.join("");
+        } else {
+            text = await response.text();
+            if (new TextEncoder().encode(text).byteLength > MAX_PLAYLIST_BYTES) {
+                throw new Error(`Playlist is larger than the ${Math.round(MAX_PLAYLIST_BYTES / 1024 / 1024)} MB safety limit.`);
+            }
+        }
+        fetchCacheSet(url, text);
+        return text;
+    } catch (err) {
+        if (err.name === "AbortError") throw new Error("Playlist request timed out after 30 seconds.");
         throw err;
+    } finally {
+        clearTimeout(timer);
     }
-    const text = await response.text();
-    fetchCacheSet(url, text);
-    return text;
 }
 // For on-screen previews only (playlists use fetchTextCached and need every byte): huge files are cut at MAX_PREVIEW_BYTES. Resolves to { text, truncated }.
 const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
@@ -15622,7 +15677,7 @@ const TWIN = (() => {
         close: '<svg viewBox="0 0 24 24" fill="currentcolor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
     };
     const isStacked = () => T.vert || !!(TWIN_STACK_MQ && TWIN_STACK_MQ.matches);
-    const mkPane = (i, source) => ({ id: i, source, path: [], memo: { hosted: [], local: [] }, view: "list", sort: sortBy, filter: "", map: new Map(), results: [], rall: [], rkey: "", rlimit: 100, cur: "", reveal: null, focusIt: false, summary: "", mode: "list", tab: "files", viewItem: null, mediaPath: "", cleanups: [], backHook: null, seq: 0, order: [], mediaName: "" });
+    const mkPane = (i, source) => ({ id: i, source, path: [], memo: { hosted: [], local: [] }, view: "list", sort: sortBy, filter: "", map: new Map(), results: [], rall: [], rkey: "", rlimit: 100, flimit: 500, cur: "", reveal: null, focusIt: false, summary: "", mode: "list", tab: "files", viewItem: null, mediaPath: "", cleanups: [], backHook: null, seq: 0, order: [], mediaName: "" });
 
     const ctxNow = () => ({ fileIndex, allFiles, filesByPath, pinned: pinnedFolders, favorites: favoriteFiles, expanded: expandedFolders, path: currentPath, search: searchQuery });
     const ctxApply = (c) => { fileIndex = c.fileIndex; allFiles = c.allFiles; filesByPath = c.filesByPath; pinnedFolders = c.pinned; favoriteFiles = c.favorites; expandedFolders = c.expanded; currentPath = c.path || []; };
@@ -15912,7 +15967,9 @@ const TWIN = (() => {
             return;
         }
         const grid = p.view === "grid";
-        let all = sortItems(items, p.sort);
+        const all = sortItems(items, p.sort);
+        const visibleItems = all.length > FOLDER_PAGE_AT ? all.slice(0, p.flimit) : all;
+        p.map = new Map(all.map((item) => [item.name, item]));
         p.results = [];
         p.order = all.map((i) => i.name);
         const nf = all.filter((i) => i.type === "file").length, nd = all.length - nf;
@@ -15925,10 +15982,9 @@ const TWIN = (() => {
             html += `<div class="file-card directory parent-dir" role="link" tabindex="-1" data-up="1" aria-label="Go to parent folder">${grid ? "" : '<span aria-hidden="true"></span>'}<div class="file-icon folder">${grid ? ibIcon("folder") : icons.folder}</div><div class="file-info"><span class="file-name">..</span><span class="file-meta"></span></div>${grid ? "" : renderColumnCells("", "", "", "")}</div>`;
         }
         const extSlot = new Map(), extSeen = new Map();
-        [...new Set(all.filter((i) => i.type !== "directory").map((i) => getFileExtension(i.name).toLowerCase()).filter(Boolean))].sort().forEach((x, i) => extSlot.set(x, i % 12));
+        [...new Set(visibleItems.filter((i) => i.type !== "directory").map((i) => getFileExtension(i.name).toLowerCase()).filter(Boolean))].sort().forEach((x, i) => extSlot.set(x, i % 12));
         const base = p.path.length ? p.path.join("/") + "/" : "";
-        for (const item of all) {
-            p.map.set(item.name, item);
+        for (const item of visibleItems) {
             const name = escapeHtml(item.name);
             if (item.type === "directory") {
                 html += `<div class="file-card directory" role="link" tabindex="-1" data-n="${name}" data-t="d" aria-label="Open folder ${name}">${starHtml(c, "folder", [...p.path, item.name])}<div class="file-icon folder">${grid ? ibIcon("folder") : icons.folder}</div><div class="file-info"><span class="file-name">${name}</span><span class="file-meta">${grid && !c.fileIndex.partial ? (item.children ? item.children.length : 0) + " items" : ""}</span></div>${grid ? "" : renderColumnCells("", "DIR", escapeHtml(formatItemDate(item)), escapeHtml(formatItemTime(item)))}</div>`;
@@ -15945,6 +16001,7 @@ const TWIN = (() => {
         }
         html += "</div>";
         if (!all.length) html += emptyHtml("Empty folder.");
+        else if (all.length > visibleItems.length) html += `<button type="button" class="load-more-btn tw-more tw-folder-more">Show more (${all.length - visibleItems.length} remaining)</button>`;
         sc.innerHTML = html;
         sc.scrollTop = top;
         if (intersectionObserver) sc.querySelectorAll(".file-thumbnail.lazy").forEach((img) => intersectionObserver.observe(img));
@@ -16249,6 +16306,8 @@ const TWIN = (() => {
         p.tab = "files";
         p.memo[p.source] = path;
         p.filter = "";
+        p.flimit = 500;
+        p.rkey = "";
         syncInputs();
         if (o.reveal !== undefined) { p.reveal = o.reveal; p.focusIt = !!o.focus; }
         T.menu = null;
@@ -16277,6 +16336,8 @@ const TWIN = (() => {
         p.source = kind;
         p.path = (p.memo[kind] || []).slice();
         p.filter = "";
+        p.flimit = 500;
+        p.rkey = "";
         renderPane(p.id);
         syncInputs();
         if (p.id === T.active) syncHash();
@@ -16327,6 +16388,8 @@ const TWIN = (() => {
         const p = T.panes[boxPane(k || 0)];
         if (!p || p.filter === v) return;
         p.filter = v;
+        p.flimit = 500;
+        p.rkey = "";
         if (p.mode === "view") closeInline(p, true);
         else if (p.mode === "media" && v.trim()) announce("Close the player to see the search results");
         if (p.tab === "fav" && v.trim()) { p.tab = "files"; renderHead(p); }
@@ -16771,7 +16834,12 @@ const TWIN = (() => {
             save();
             return;
         }
-        if (t.closest(".tw-more")) { p.rlimit += RES_STEP; renderList(p, true); return; }
+        if (t.closest(".tw-more")) {
+            if (p.filter.trim()) p.rlimit += RES_STEP;
+            else p.flimit = Math.min(p.flimit * 2, Number.MAX_SAFE_INTEGER);
+            renderList(p, true);
+            return;
+        }
         const card = t.closest(".file-card");
         if (!card) return;
         // Selecting: Ctrl/Cmd+click toggles, Shift+click extends; while this panel has a selection a plain click toggles instead of opening.
@@ -16853,14 +16921,33 @@ const TWIN = (() => {
             case "x": case "X": { const en = plain && twsEntry(p, card); if (en) { e.preventDefault(); twsSet(p, en); } return; }
             case "Enter": case " ": e.preventDefault(); card.click(); return;
             case "f": case "F": { const sb = plain && card.querySelector(".card-star-btn"); if (sb) { e.preventDefault(); starClick(p, sb); } return; }
-            case "ArrowDown": move(idx + cols); return;
+            case "ArrowDown": {
+                const nextIdx = idx + cols;
+                if (nextIdx < cards.length) move(nextIdx);
+                else if (!p.filter.trim() && pn.querySelector(".tw-folder-more")) {
+                    e.preventDefault();
+                    const oldLength = cards.length;
+                    p.flimit = Math.min(p.flimit * 2, p.order.length);
+                    renderList(p, true);
+                    requestAnimationFrame(() => pn.querySelectorAll(".file-card")[oldLength]?.focus());
+                }
+                return;
+            }
             case "ArrowUp": move(idx - cols); return;
             case "ArrowRight": if (grid) move(idx + 1); else { e.preventDefault(); card.click(); } return;
             case "ArrowLeft": if (grid) move(idx - 1); else { e.preventDefault(); up(p, true); } return;
             case "PageDown": move(idx + 10 * cols); return;
             case "PageUp": move(idx - 10 * cols); return;
             case "Home": move(0); return;
-            case "End": move(cards.length - 1);
+            case "End": {
+                if (!p.filter.trim() && pn.querySelector(".tw-folder-more")) {
+                    e.preventDefault();
+                    p.flimit = p.order.length;
+                    renderList(p, true);
+                    requestAnimationFrame(() => { const c = pn.querySelectorAll(".file-card"); c[c.length - 1]?.focus(); });
+                } else move(cards.length - 1);
+                return;
+            }
         }
     }
     function toggleLayout() {

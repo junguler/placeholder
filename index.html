@@ -2698,6 +2698,10 @@ button, input, select, textarea { font-family: inherit; }
 .file-list-header .sort-arrow svg { width: 0.95rem; height: 0.95rem; }
 @media (max-width: 600px) { .player-controls-row.tight2 { --ctl: 1.5rem; } }
 /* Command palette, Recently opened, backup (Dec 2026) */
+/* Progress and notices: a flat strip in the page right under the header (no floating card), with the progress bar and Cancel where they apply. */
+.op-toast, html[data-theme="concrete"] .op-toast { position: static; transform: none; width: auto; margin: 0; z-index: auto; flex-shrink: 0; box-shadow: none; border-width: 0 0 var(--bw) 0; border-radius: 0; padding: 0.35rem 1rem; gap: 0.5rem 0.75rem; font-size: 0.8rem; }
+.op-toast .op-bar { height: 3px; }
+
 #paletteModal { align-items: flex-start; padding-top: min(12vh, 6rem); z-index: 1060; }
 .palette-modal { max-width: 620px; max-height: min(72vh, 36rem); }
 .pal-top { display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.5rem 0.4rem 0.75rem; border-bottom: var(--bw) solid var(--border-color); flex-shrink: 0; }
@@ -2713,6 +2717,13 @@ button, input, select, textarea { font-family: inherit; }
 .pal-foot { flex-shrink: 0; padding: 0.35rem 0.75rem; border-top: var(--bw) solid var(--border-color); font-size: 0.7rem; color: var(--text-muted); }
 @media (forced-colors: active) { .pal-item[aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; } }
 .settings-note { color: var(--text-muted); font-size: 0.75em; }
+.settings-note:not(:empty) { display: block; }
+.settings-label { min-width: 0; }
+.settings-control.stack { flex-direction: column; align-items: stretch; }
+.tw-rec-bar .tw-clearbtn { width: auto; height: auto; flex: none; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.55rem; font-size: 0.75rem; font-weight: 600; }
+.tw-clearbtn svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+body[data-btn-style="icons"] .tw-clearbtn .tw-clr-lbl { display: none; }
+body[data-btn-style="labels"] .tw-clearbtn svg { display: none; }
 .rv-head { display: flex; align-items: baseline; gap: 0.5rem; padding: 0.8rem 0.6rem 0.25rem; font-size: var(--label-size, 0.7rem); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track, 0.06em); }
 .rv-head:first-child { padding-top: 0.4rem; }
 .rv-n { font-weight: 400; }
@@ -2758,6 +2769,7 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
                 <button class="settings-btn" id="shortcutsBtn" data-lbl="Keys" title="Keyboard shortcuts" aria-label="Show keyboard shortcuts">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg>
                 </button>
+                <button class="settings-btn" id="paletteBtn" data-lbl="Commands" title="Command palette (Ctrl+K)" aria-label="Open the command palette" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 5h16v14H4z"/><path d="M8 10l3 2-3 2M13 15h3"/></svg></button>
                 <button class="settings-btn" id="statsBtn" data-lbl="Stats" data-need title="Library stats" aria-label="Show library stats">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 20v-8M12 20V4M19 20v-5"/></svg>
                 </button>
@@ -2906,19 +2918,19 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
                                 <div class="settings-section">
                                     <div class="settings-section-title">Backup &amp; History</div>
                                     <div class="settings-row">
-                                        <span class="settings-label">Backup file (.json)<span class="settings-note"> settings, favorites, pinned folders, history</span></span>
-                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="backupBtn" title="Save your settings and lists as a .json file">Back up</button><button type="button" class="theme-reset-btn" id="restoreBtn" title="Load a backup .json file made by this page">Restore&hellip;</button></span>
+                                        <span class="settings-label">Backup (.json)<span class="settings-note" id="backupMsg" role="status"></span></span>
+                                        <span class="settings-control stack"><button type="button" class="theme-reset-btn" id="backupBtn" title="Save settings, favorites, pinned folders and history as a .json file">Back up</button><button type="button" class="theme-reset-btn" id="restoreBtn" title="Load a backup .json file made by this page">Restore&hellip;</button></span>
                                         <input type="file" id="restoreFile" accept=".json,application/json" hidden />
                                     </div>
                                     <div class="settings-row">
-                                        <span class="settings-label">Recently opened list</span>
+                                        <span class="settings-label">Recent files</span>
                                         <span class="settings-control"><button type="button" class="theme-reset-btn" id="clearRecentBtn" title="Forget the list of recently opened files">Clear history</button></span>
                                     </div>
                                 </div>
                                 <div class="settings-section">
                                     <div class="settings-row">
-                                        <span class="settings-label">Reset all settings<span id="resetAllNote"> (favorites, pinned folders and history are kept)</span></span>
-                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="resetAllBtn">Reset&hellip;</button></span>
+                                        <span class="settings-label">Reset all settings</span>
+                                        <span class="settings-control"><button type="button" class="theme-reset-btn" id="resetAllBtn" title="Favorites, pinned folders and history are kept">Reset&hellip;</button></span>
                                     </div>
                                 </div>
                             </div>
@@ -3013,16 +3025,16 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
                     </div>
                 </div>
                 <div class="view-toggle" role="group" aria-label="View mode">
+                    <button class="view-btn" data-view="recent" data-lbl="Recent" title="Recently opened files: today, this week, past month, past year (click again to go back)" aria-label="Recently opened"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
                     <button class="view-btn" data-view="grid" data-lbl="Thumbs" title="Thumbnails (click again to change their size)" aria-label="Thumbnail view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path fill="currentColor" stroke="none" d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z"/></svg></button>
                     <button class="view-btn active" data-view="tree" data-lbl="Tree" title="List with folder tree (click again: reset the tree width, or at default width switch between tree and plain list)" aria-label="Tree view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3v18M6 7h3M6 13h3M6 19h3M12 7h9M12 13h9M12 19h9"/></svg></button>
-                    <button class="view-btn" data-view="recent" data-lbl="Recent" title="Recently opened files: today, this week, past month, past year (click again to go back)" aria-label="Recently opened"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
                     <button class="view-btn" id="twinBtn" data-lbl="Twin" data-need type="button" aria-pressed="false" title="Twin panels (T): two folders side by side. Click again to switch between side by side and stacked, with the split in the middle; Thumbnails or Tree leaves twin mode" aria-label="Twin panels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM12 4v16"/></svg></button>
                 </div>
-                <button class="settings-btn" id="paletteBtn" data-lbl="Commands" title="Command palette (Ctrl+K)" aria-label="Open the command palette" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 5h16v14H4z"/><path d="M8 10l3 2-3 2M13 15h3"/></svg></button>
                 </div>
             </div>
         </div>
     </header>
+    <div class="op-toast" id="opToast" hidden role="status"><span id="opToastText"></span><button type="button" class="theme-reset-btn" id="opToastCancel" hidden>Cancel</button><div class="op-bar"><i id="opBarFill"></i></div></div>
     <div class="app-container">
         <aside class="tree-panel visible" id="treePanel">
             <div class="tree-pinned" id="treePinned"></div>
@@ -3197,7 +3209,6 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
             </div>
         </div>
     </div>
-    <div class="op-toast" id="opToast" hidden role="status"><span id="opToastText"></span><button type="button" class="theme-reset-btn" id="opToastCancel" hidden>Cancel</button><div class="op-bar"><i id="opBarFill"></i></div></div>
     <input type="file" id="localDirInput" class="sr-only" webkitdirectory directory multiple tabindex="-1" aria-hidden="true" />
     <div class="modal-overlay" id="localModal">
         <div class="modal stats-modal" id="localModalContent" role="dialog" aria-modal="true" aria-labelledby="localTitle">
@@ -13130,13 +13141,12 @@ function recentDate(t, key) {
     return new Date(t).toLocaleDateString([], key === "year" ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short" });
 }
 const recentDir = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
-async function recentClearAsk() {
-    if (!recentList().length) { notice("The recently opened list is already empty.", 2800); return; }
-    if (!(await askInline("Clear the list of recently opened files?", "Clear history", "Cancel"))) return;
+// Clears at once, no questions asked (the list just empties on screen).
+function recentClearAsk() {
     recentClear();
     document.dispatchEvent(new CustomEvent("recentcleared"));
     if (currentView === "recent") render();
-    notice("Recently opened history cleared.", 2800);
+    announce("Recently opened history cleared");
 }
 // The Recent view: the whole file area shows the list under Today / This week / Past month / Past year.
 function renderRecentMain(mainEl) {
@@ -13194,24 +13204,23 @@ function backupBuild() {
     }
     return { app: "file-viewer-backup", version: 1, created: new Date().toISOString(), data };
 }
+function backupMsg(t) { const el = document.getElementById("backupMsg"); if (el) el.textContent = t; }
 function backupExport() {
     const o = backupBuild(), n = Object.keys(o.data).length, name = "file-viewer-backup-" + o.created.slice(0, 10) + ".json";
     recSave(new Blob([JSON.stringify(o, null, 2)], { type: "application/json" }), name);
-    notice(`Backup saved: ${n} items in ${name}`, 4000);
+    backupMsg("");
+    announce(`Backup saved: ${n} items`);
 }
 async function backupRestore(file) {
     let o = null;
     try { o = JSON.parse(await file.text()); } catch (e) { swallow(e); }
     const data = o && o.app === "file-viewer-backup" && o.data && typeof o.data === "object" ? o.data : null;
-    if (!data) { notice("That file is not a File Viewer backup.", 5000); return; }
+    if (!data) { backupMsg("Not a backup file"); return; }
     const allowed = new Set(backupKeys()), keys = Object.keys(data).filter((k) => allowed.has(k) && typeof data[k] === "string");
-    if (!keys.length) { notice("That backup has nothing to restore.", 5000); return; }
-    const when = o.created && !isNaN(new Date(o.created)) ? ` from ${new Date(o.created).toLocaleString()}` : "";
-    if (!(await askInline(`Restore ${keys.length} items${when}? Your current settings, favorites, pinned folders and history are replaced by the ones in the file.`, "Restore", "Cancel"))) return;
+    if (!keys.length) { backupMsg("Backup is empty"); return; }
     for (const k of allowed) { try { store.removeItem(k); } catch (e) { swallow(e); } }
     for (const k of keys) { try { store.setItem(k, data[k]); } catch (e) { swallow(e); } }
-    notice("Backup restored. Reloading\u2026", 2000);
-    setTimeout(() => location.reload(), 500);
+    location.reload();
 }
 function wireBackup() {
     const $ = (id) => document.getElementById(id);
@@ -16572,7 +16581,7 @@ const TWIN = (() => {
         let html = "";
         if (!list.length) html = emptyHtml("Nothing opened yet.", "<p>Files you open or play show up here, newest first.</p>");
         else {
-            html = `<div class="tw-rec-bar"><span>${p.summary}</span><button type="button" class="theme-reset-btn" data-act="clear-recent" title="Forget the list of recently opened files">Clear history</button></div>`;
+            html = `<div class="tw-rec-bar"><span>${p.summary}</span><button type="button" class="settings-btn tw-clearbtn" data-act="clear-recent" title="Clear the recently opened history" aria-label="Clear the recently opened history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span class="tw-clr-lbl">Clear</span></button></div>`;
             for (const g of recentGroups(list)) {
                 html += `<div class="tw-fav-head">${g.title}</div><div class="file-list tw-fav-list">`;
                 for (const e of g.items) {
@@ -16820,7 +16829,13 @@ const TWIN = (() => {
         p.filter = v;
         if (p.mode === "view") closeInline(p, true);
         else if (p.mode === "media" && v.trim()) announce("Close the player to see the search results");
-        if (p.tab !== "files" && v.trim()) { p.tab = "files"; renderHead(p); }
+        if (p.tab !== "files" && v.trim()) {
+            // Typing in the box leaves Favorites/Recent for the search results; the head is rebuilt, so keep the caret in the box.
+            const ae = document.activeElement, a = ae && ae.selectionStart, b = ae && ae.selectionEnd;
+            p.tab = "files";
+            renderHead(p);
+            if (ae && ae.isConnected) { ae.focus({ preventScroll: true }); try { ae.setSelectionRange(a, b); } catch (err) { swallow(err); } }
+        }
         renderList(p);
     }
 

@@ -2722,6 +2722,8 @@ body[data-btn-style="labels"] .tw-clearbtn svg { display: none; }
 html[data-theme="concrete"] #paletteBtn { --c: var(--violet); }
 html[data-theme="concrete"] .view-btn[data-view="recent"]:not(.active) { --c: var(--yellow); }
 html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
+.src-drop svg { width: 14px; height: 14px; flex: none; }
+.stats-bar { gap: 0.25rem 1rem; }
 </style>
 </head>
 <body>
@@ -2749,7 +2751,7 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
                 </div>
                 <div class="search-container search-second" id="searchBox1">
                     <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
-                    <input class="search-input" id="search2" placeholder="Search right panel..." autocomplete="off" aria-label="Search files in the right panel" />
+                    <input class="search-input" id="search2" placeholder="Search..." autocomplete="off" aria-label="Search files in the right panel" />
                     <button class="search-clear" id="searchClearBtn2" type="button" title="Clear search" aria-label="Clear search">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
@@ -17195,7 +17197,7 @@ const TWIN = (() => {
             const p = T.panes[boxPane(k)];
             if (!p) return;
             const where = !two ? "" : T.vert ? (k ? "bottom" : "top") : (k ? "right" : "left");
-            input.placeholder = two ? `Search ${where} panel...` : "Search files...";
+            input.placeholder = two ? "Search..." : "Search files...";
             input.setAttribute("aria-label", two ? `Search files in the ${where} panel` : "Search files");
             if (document.activeElement !== input || input.value === p.filter) input.value = p.filter;
         });

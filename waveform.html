@@ -696,24 +696,29 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .player-ab-btn, .player-speed-btn { font-variant-numeric: tabular-nums; }
 .player-controls-row .btn-val { font-size: 0.72rem; font-weight: 700; line-height: 1; white-space: nowrap; }
 .player-controls-row .btn-val:empty { display: none; }
-.player-seek { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 10px; margin: 0; cursor: pointer; border: var(--bw) solid var(--border-color); border-radius: var(--radius-full);
+.player-seek { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 16px; margin: 0; cursor: pointer; border: var(--bw) solid var(--border-color); border-radius: var(--radius-full);
     background: linear-gradient(to right, var(--seek-fill, var(--stat-fill, var(--accent))) var(--seek-pct, 0%), color-mix(in srgb, var(--seek-fill, var(--stat-fill, var(--accent))) 38%, var(--control-surface)) var(--seek-pct, 0%), color-mix(in srgb, var(--seek-fill, var(--stat-fill, var(--accent))) 38%, var(--control-surface)) var(--seek-cache, 0%), var(--control-surface) var(--seek-cache, 0%)); }
 .player-seek::-webkit-slider-runnable-track { background: transparent; height: 100%; }
 .player-seek::-moz-range-track { background: transparent; height: 100%; }
-.player-seek::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -3px; border-radius: var(--radius-full); background: var(--on-control); border: var(--bw) solid var(--border-color); }
+.player-seek::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: calc(1px - var(--bw)); border-radius: var(--radius-full); background: var(--on-control); border: var(--bw) solid var(--border-color); }
 .player-seek::-moz-range-thumb { width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--on-control); border: var(--bw) solid var(--border-color); }
 .player-seek:focus-visible { outline: 2px solid var(--on-control); outline-offset: 2px; }
 .player-seek:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Waveform on the seek bar (canvas drawn under the transparent slider; off = the classic bar) */
+/* Waveform on the seek bar: two canvases under the transparent slider. The dim one holds the whole picture; the lit one holds the same picture, clipped
+   to the played part with a CSS clip-path, so playing moves a clip edge instead of redrawing anything. Off = the classic bar (16px; the waveform is 28px). */
 .player-seek-row .player-wave { position: absolute; display: none; pointer-events: none; z-index: 0; color: var(--seek-fill, var(--stat-fill, var(--accent))); }
 .player-seek-row.wave-on .player-wave { display: block; }
-.player-seek-row.wave-on .player-seek { position: relative; z-index: 1; height: 36px !important; background: transparent !important; border-color: transparent !important; }
-.player-seek-row.wave-on .player-seek::-webkit-slider-thumb { width: 3px !important; height: 36px !important; margin-top: 0 !important; border-radius: 0 !important; border: 0 !important; background: var(--on-control) !important; }
-.player-seek-row.wave-on .player-seek::-moz-range-thumb { width: 3px !important; height: 36px !important; border-radius: 0 !important; border: 0 !important; background: var(--on-control) !important; }
+.player-seek-row .player-wave:not(.player-wave-lit) { opacity: 0.4; }
+.player-seek-row.wave-on.wave-idle .player-wave-lit { display: none; }
+.player-seek-row.wave-on .player-seek { position: relative; z-index: 1; height: 28px !important; background: transparent !important; border-color: transparent !important; }
+.player-seek-row.wave-on .player-seek::-webkit-slider-thumb { width: 3px !important; height: 28px !important; margin-top: 0 !important; border-radius: 0 !important; border: 0 !important; background: var(--on-control) !important; }
+.player-seek-row.wave-on .player-seek::-moz-range-thumb { width: 3px !important; height: 28px !important; border-radius: 0 !important; border: 0 !important; background: var(--on-control) !important; }
 html[data-theme="concrete"] .player-seek-row .player-wave { color: var(--yellow); }
 html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-webkit-slider-thumb { background: var(--yellow) !important; }
 html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-thumb { background: var(--yellow) !important; }
+/* The waveform/plain-bar switch sits in the top corner with the other player buttons: just left of the stream-info button. */
+.player-info-btn.player-wave-btn { right: calc(0.5rem + 0.75rem + 16px + 2 * var(--bw) + 0.35rem); }
 .player-wave-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
 .xf-ghost { display: none; }
 .player-controls-row { display: flex; align-items: center; justify-content: center; gap: 0.35rem 0.4rem; width: 100%; flex-wrap: wrap; }
@@ -1226,10 +1231,10 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
 
 @media (pointer: coarse) {
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: max(16px, 1em); }
-    .player-seek { height: 16px; }
-    .player-seek::-webkit-slider-thumb { margin-top: 0; }
-    html[data-theme="concrete"] .player-seek { height: 20px; }
-    html[data-theme="concrete"] .player-seek::-webkit-slider-thumb { margin-top: 2px; }
+    .player-seek { height: 20px; }
+    .player-seek::-webkit-slider-thumb { margin-top: calc(3px - var(--bw)); }
+    html[data-theme="concrete"] .player-seek { height: 22px; }
+    html[data-theme="concrete"] .player-seek::-webkit-slider-thumb { margin-top: 3px; }
     .header .search-input { min-height: 34px; }
 }
 
@@ -1972,8 +1977,8 @@ html[data-theme="concrete"] .audio-icon { background: var(--ink); }
 html[data-theme="concrete"] .audio-icon .stream-tag,
 html[data-theme="concrete"] .audio-icon .cache-tag { border-width: 2px; background: var(--concrete); color: var(--text); }
 html[data-theme="concrete"] .player-bar { background: var(--ink-bg); }
-html[data-theme="concrete"] .player-seek { height: 14px; background: linear-gradient(to right, var(--yellow) var(--seek-pct, 0%), color-mix(in srgb, var(--yellow) 38%, var(--ink)) var(--seek-pct, 0%), color-mix(in srgb, var(--yellow) 38%, var(--ink)) var(--seek-cache, 0%), var(--ink) var(--seek-cache, 0%)); }
-html[data-theme="concrete"] .player-seek::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: -1px; background: var(--yellow); border: 2px solid var(--ink); }
+html[data-theme="concrete"] .player-seek { height: 18px; background: linear-gradient(to right, var(--yellow) var(--seek-pct, 0%), color-mix(in srgb, var(--yellow) 38%, var(--ink)) var(--seek-pct, 0%), color-mix(in srgb, var(--yellow) 38%, var(--ink)) var(--seek-cache, 0%), var(--ink) var(--seek-cache, 0%)); }
+html[data-theme="concrete"] .player-seek::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: 1px; background: var(--yellow); border: 2px solid var(--ink); }
 html[data-theme="concrete"] .player-seek::-moz-range-thumb { width: 8px; height: 8px; background: var(--yellow); border: 2px solid var(--ink); }
 html[data-theme="concrete"] .rec-dot { background: var(--red); }
 html[data-theme="concrete"] {
@@ -5266,6 +5271,7 @@ function buildLeveler(ctx, source, el) {
     });
     const lv = Object.assign(newLevelState(performance.now()), {
         el, source, comp, gain, fade, xf, an, gen: 0, pausing: false, fadeOn: !el.paused, fadeSince: performance.now(),
+        wv: { sum: 0, n: 0, flux: 0, prev: null }, // feed for the seek-bar waveform: energy and loudness jumps of every 40 ms slice, read and cleared by it
         bufs: [new Float32Array(an[0].fftSize), new Float32Array(an[1].fftSize)],
         timer: null,
     });
@@ -5284,7 +5290,7 @@ function buildLeveler(ctx, source, el) {
         // Safety net: never leave a playing stream silent if the fade failed to come back up.
         if (!lv.fadeOn && !lv.pausing && !el.paused && !el.seeking && el.readyState >= 3 && performance.now() - lv.fadeSince > 800) fadeTo(lv, 1, FADE_IN_S);
         const v = el.muted ? 0 : el.volume;
-        if (el.paused || v < 0.003) { lv.lufs = null; return; }
+        if (el.paused || v < 0.003) { lv.lufs = null; lv.wv.prev = null; return; }
         let sum = 0;
         for (let c = 0; c < 2; c++) {
             an[c].getFloatTimeDomainData(lv.bufs[c]);
@@ -5294,7 +5300,12 @@ function buildLeveler(ctx, source, el) {
             sum += s / b.length;
         }
         if (lv.deessV === undefined || Math.abs(20 * Math.log10(v / lv.deessV)) > 0.5) { lv.deessV = v; updateDeess(v); }
-        const g = levelUpdate(lv, sum / (v * v), performance.now());
+        const ms = sum / (v * v), wv = lv.wv; // volume divided out, so the waveform does not follow the volume slider
+        const dbNow = ms > 1e-8 ? Math.max(-80, 10 * Math.log10(ms)) : -80;
+        wv.sum += ms; wv.n++;
+        if (wv.prev !== null && dbNow > wv.prev) wv.flux += Math.min(24, dbNow - wv.prev);
+        wv.prev = dbNow;
+        const g = levelUpdate(lv, ms, performance.now());
         if (g !== null && getLevelMode() !== "off") lv.gain.gain.setTargetAtTime(Math.pow(10, g / 20), ctx.currentTime, 0.08);
     }, 40);
     return lv;
@@ -5766,11 +5777,17 @@ function formatTime(seconds) {
 }
 
 // ---- Waveform on the seek bar ----
-// Music files: the whole file is decoded once (8 kHz, peaks only, then dropped) and drawn up front. Limits: 40 MB and 20 min; beyond that, or without
-// CORS access to the file, the bar fills in as the track plays. Live radio: the bar fills in as the station plays, keyed by playback time, so it matches the
-// slider (the rewindable window) and rewinding shows what was heard. One analyser tap and ~10 samples a second; drawing stops while paused or hidden.
+// Heights come from the loudness data the leveler already measures (K-weighted energy of every 40 ms slice, volume divided out), so nothing new is tapped:
+//  - volume: how loud that stretch is, stretched between the quiet and loud ends of this very track or station (percentiles), then shaped with a power
+//    curve so peaks stand tall and valleys sit low;
+//  - tempo: how busy it is, the sum of the loudness jumps per second (drums, plucks, speech onsets). Busy stretches are drawn taller, calm ones lower.
+// Music files: the whole file is decoded once (8 kHz, then dropped) into ~4 slots a second and drawn up front. Limits: 40 MB and 20 min; beyond that, or without
+// CORS access, the bar fills in as the track plays. Live radio: the bar fills in as the station plays, keyed by playback time, so it matches the slider.
+// Until there is data (nothing playing yet) the bar is a flat row of dim ticks. Cost: a 4 Hz timer only while playing, two canvases drawn only when the data changes,
+// and progress is a CSS clip edge (no per-frame drawing).
 const WAVE_KEY = "waveform", XFADE_KEY = "crossfadeSec";
 const WAVE_MAX_BYTES = 40 * 1048576, WAVE_MAX_SECS = 1200;
+const WAVE_LIVE_SPS = 4; // live: slots per second (one per 250 ms tick)
 let waveOn = true;
 try { waveOn = store.getItem(WAVE_KEY) !== "0"; } catch (e) { swallow(e); }
 const waveInstances = new Set();
@@ -5785,129 +5802,185 @@ function setWaveform(on) {
 if (typeof MutationObserver === "function") {
     new MutationObserver(() => waveInstances.forEach((w) => w.refresh())).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-variant", "data-vivid", "style", "class"] });
 }
+// Slot codes: loudness is stored as (dB + 100) * 2 in 1..200 (0 = empty slot); the loudness-jump rate as dB per second * 2 in 0..255.
+function waveDbCode(db) { const c = Math.round((db + 100) * 2); return c < 1 ? 1 : c > 200 ? 200 : c; }
+function waveRiseCode(r) { const c = Math.round(r * 2); return c < 0 ? 0 : c > 255 ? 255 : c; }
+function wavePct(hist, total, p) {
+    const target = total * p;
+    let acc = 0;
+    for (let i = 0; i < hist.length; i++) { acc += hist[i]; if (acc >= target) return i; }
+    return hist.length - 1;
+}
 function wireWaveform(mediaEl, seek, getRange) {
     const row = seek.parentElement;
     if (!row || mediaEl.tagName !== "AUDIO") return;
-    const cv = document.createElement("canvas");
-    cv.className = "player-wave";
-    cv.setAttribute("aria-hidden", "true");
+    const mk = (cls) => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); return c; };
+    const cv = mk("player-wave"), lit = mk("player-wave player-wave-lit");
     row.insertBefore(cv, seek);
-    const g = cv.getContext("2d");
-    const btn = document.getElementById("playerWaveBtn");
-    const S = { n: 0, bars: null, full: false, res: 2, data: new Float32Array(1800), ref: 0.05, key: "", ctl: null, drag: false, tap: null, buf: null,
-        dirty: true, lastX: -1, raf: 0, lastDraw: 0, usable: false, dead: false, dpr: 1, timer: 0 };
-    const fileDur = () => { const d = mediaEl.duration; return isFinite(d) && d > 0 ? d : 0; };
-    function ensure(i) {
-        if (i < S.data.length) return;
-        let n = S.data.length;
-        while (n <= i) n *= 2;
-        const nd = new Float32Array(n);
-        nd.set(S.data);
-        S.data = nd;
+    row.insertBefore(lit, seek);
+    const g = cv.getContext("2d"), gl = lit.getContext("2d");
+    // The waveform / plain bar switch lives in the top corner with the other player buttons (next to the stream-info button).
+    const info = document.getElementById("streamInfoBtn"), host = info && info.parentElement;
+    let btn = host && host.querySelector("#playerWaveBtn");
+    if (host && !btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        btn.id = "playerWaveBtn";
+        btn.className = "player-info-btn player-wave-btn";
+        btn.title = "Waveform or plain bar on the seek bar";
+        btn.setAttribute("aria-label", "Waveform on the seek bar");
+        btn.setAttribute("aria-pressed", "true");
+        btn.innerHTML = icons.waveCtl;
+        btn.addEventListener("click", () => setWaveform(!waveOn));
+        host.appendChild(btn);
     }
-    function tap() {
-        if (S.tap) return S.tap;
-        const lv = levelers.get(mediaEl);
-        if (!lv || !audioCtx || !lv.comp) return null;
-        try {
-            const a = audioCtx.createAnalyser();
-            a.fftSize = 1024;
-            a.smoothingTimeConstant = 0;
-            lv.comp.connect(a); // before the level gain; divided by the element volume below, so the picture does not follow the volume slider
-            S.tap = a;
-            S.buf = new Float32Array(a.fftSize);
-        } catch (e) { swallow(e); }
-        return S.tap;
+    const S = { mode: 0, spr: WAVE_LIVE_SPS, n: 0, dur: 0, L: new Uint8Array(4096), F: new Uint8Array(4096), hL: new Uint32Array(201), hF: new Uint32Array(256), cnt: 0,
+        full: false, key: "", ctl: null, usable: false, dead: false, dpr: 1, timer: 0, lastIdx: -1, scaled: false, scaleCnt: -1,
+        lo: -40, hi: -10, flo: 0, fhi: 1, color: "", clip: "", idle: null, rf: 0, dirty: true };
+    const fileDur = () => { const d = mediaEl.duration; return isFinite(d) && d > 0 ? d : 0; };
+    const offs = [];
+    const on = (ev, fn) => { mediaEl.addEventListener(ev, fn); offs.push(() => mediaEl.removeEventListener(ev, fn)); };
+
+    function clearData() {
+        S.L.fill(0); S.F.fill(0); S.hL.fill(0); S.hF.fill(0);
+        S.cnt = 0; S.lastIdx = -1; S.full = false; S.scaled = false; S.scaleCnt = -1;
+    }
+    function initFile(d) {
+        const N = Math.max(100, Math.min(1200, Math.round(d * 4)));
+        S.mode = 1; S.n = N; S.dur = d; S.spr = N / d;
+        S.L = new Uint8Array(N + 1); S.F = new Uint8Array(N + 1);
+        S.hL.fill(0); S.hF.fill(0);
+        S.cnt = 0; S.lastIdx = -1; S.full = false; S.scaled = false; S.scaleCnt = -1;
+    }
+    function initLive() {
+        S.mode = 2; S.n = 0; S.dur = 0; S.spr = WAVE_LIVE_SPS;
+        if (S.L.length < 4096) { S.L = new Uint8Array(4096); S.F = new Uint8Array(4096); }
+        clearData();
+    }
+    function ensure(i) {
+        if (i < S.L.length) return;
+        let n = S.L.length;
+        while (n <= i) n *= 2;
+        const nl = new Uint8Array(n), nf = new Uint8Array(n);
+        nl.set(S.L); nf.set(S.F);
+        S.L = nl; S.F = nf;
+    }
+    function put(k, lc, fc) {
+        if (S.mode === 2) ensure(k);
+        if (!S.L[k]) { S.L[k] = lc; S.F[k] = fc; S.hL[lc]++; S.hF[fc]++; S.cnt++; }
+        else if (S.spr < 3) { if (lc > S.L[k]) S.L[k] = lc; if (fc > S.F[k]) S.F[k] = fc; } // coarse slots of a long file filled while playing: keep the louder reading
     }
     function layout() {
         const dpr = window.devicePixelRatio || 1;
         const w = seek.offsetWidth, h = seek.offsetHeight;
-        cv.style.left = seek.offsetLeft + "px";
-        cv.style.top = seek.offsetTop + "px";
-        cv.style.width = w + "px";
-        cv.style.height = h + "px";
+        for (const c of [cv, lit]) {
+            c.style.left = seek.offsetLeft + "px";
+            c.style.top = seek.offsetTop + "px";
+            c.style.width = w + "px";
+            c.style.height = h + "px";
+        }
         const pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr));
-        if (cv.width !== pw) cv.width = pw;
-        if (cv.height !== ph) cv.height = ph;
+        if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; lit.width = pw; lit.height = ph; S.dirty = true; }
         S.dpr = dpr;
-        S.dirty = true;
+    }
+    // Quiet end, loud end and busy range of what has been seen so far. Live data eases toward new values so the picture does not jump.
+    function updateScale() {
+        if (S.cnt < 1 || S.scaleCnt === S.cnt) return;
+        S.scaleCnt = S.cnt;
+        let hi = Math.max(-60, wavePct(S.hL, S.cnt, 0.97) / 2 - 100);
+        let lo = Math.min(wavePct(S.hL, S.cnt, 0.10) / 2 - 100, hi - 8);
+        let fhi = wavePct(S.hF, S.cnt, 0.90) / 2;
+        let flo = Math.min(wavePct(S.hF, S.cnt, 0.20) / 2, fhi - 1);
+        if (fhi < 1) { fhi = 1; flo = 0; }
+        if (!S.scaled) { S.lo = lo; S.hi = hi; S.flo = flo; S.fhi = fhi; S.scaled = true; return; }
+        S.lo += (lo - S.lo) * 0.25; S.hi += (hi - S.hi) * 0.25; S.flo += (flo - S.flo) * 0.25; S.fhi += (fhi - S.fhi) * 0.25;
     }
     function draw() {
         if (!S.usable || !cv.width || cv.offsetParent === null) return;
+        S.dirty = false;
         const w = cv.width, h = cv.height, dpr = S.dpr;
         const d = fileDur();
-        let range = null, ratio = 0;
-        if (S.drag) ratio = seek.value / 1000;
-        else if (d) ratio = mediaEl.currentTime / d;
-        else { range = getRange(); if (range) ratio = (mediaEl.currentTime - range.start) / (range.end - range.start); }
-        if (!d && !range && S.drag) range = getRange();
-        ratio = Math.max(0, Math.min(1, ratio || 0));
-        const px = Math.round(ratio * w);
-        if (!S.dirty && px === S.lastX) return;
-        S.dirty = false;
-        S.lastX = px;
+        let t0 = 0, span = 0;
+        if (d) span = d;
+        else { const r = getRange(); if (r) { t0 = r.start; span = r.end - r.start; } }
+        const hasData = span > 0 && S.cnt > 0;
+        if (hasData) updateScale();
+        if (!S.color) S.color = getComputedStyle(cv).color;
         g.clearRect(0, 0, w, h);
-        g.fillStyle = getComputedStyle(cv).color;
-        const bw = Math.max(1, Math.round(2 * dpr)), pitch = bw + Math.max(1, Math.round(dpr));
-        const cnt = Math.max(1, Math.floor((w + pitch - bw) / pitch));
-        const ref = Math.max(S.ref, 0.02), mid = h / 2, maxH = h * 0.94, minH = Math.max(2, Math.round(2 * dpr));
-        const span = range ? range.end - range.start : 0;
+        g.fillStyle = S.color;
+        const bw = Math.max(1, Math.round(2 * dpr)), gap = Math.max(1, Math.round(dpr)), pitch = bw + gap;
+        const cnt = Math.max(1, Math.floor((w + gap) / pitch));
+        const minH = Math.max(2, Math.round(1.5 * dpr)), maxH = Math.round(h * 0.98);
+        const L = S.L, F = S.F, spr = S.spr, lim = S.mode === 1 ? S.n : L.length;
+        const inv = 1 / (S.hi - S.lo), finv = 1 / (S.fhi - S.flo);
+        let alpha = -1;
         for (let i = 0; i < cnt; i++) {
-            const u0 = i / cnt, u1 = (i + 1) / cnt;
-            let m = 0, sum = 0, c = 0;
-            if (d) {
-                if (S.bars) {
-                    const a = Math.floor(u0 * S.n), b = Math.max(a + 1, Math.ceil(u1 * S.n));
-                    for (let k = a; k < b && k < S.n; k++) { const x = S.bars[k]; if (x > m) m = x; sum += x; c++; }
+            let bh = minH, al = 0.4; // no data for this stretch: a dim tick
+            if (hasData) {
+                const a = Math.max(0, Math.floor((t0 + (i / cnt) * span) * spr)), b = Math.max(a + 1, Math.ceil((t0 + ((i + 1) / cnt) * span) * spr));
+                let mx = 0, sm = 0, c = 0, fm = 0, fs = 0;
+                for (let k = a; k < b && k < lim; k++) {
+                    const x = L[k];
+                    if (!x) continue;
+                    if (x > mx) mx = x;
+                    sm += x; c++;
+                    const f = F[k];
+                    if (f > fm) fm = f;
+                    fs += f;
                 }
-            } else if (range && span > 0) {
-                const a = Math.floor((range.start + u0 * span) * S.res), b = Math.max(a + 1, Math.ceil((range.start + u1 * span) * S.res));
-                for (let k = Math.max(0, a); k < b && k < S.data.length; k++) { const x = S.data[k]; if (x > m) m = x; sum += x; c++; }
+                if (c) {
+                    const db = (0.6 * mx + 0.4 * (sm / c)) / 2 - 100;       // volume of this stretch
+                    const rate = (0.5 * fm + 0.5 * (fs / c)) / 2;            // tempo: loudness jumps per second
+                    let v = (db - S.lo) * inv;
+                    v = v < 0 ? 0 : v > 1 ? 1 : v;
+                    let t = (rate - S.flo) * finv;
+                    t = t < 0 ? 0 : t > 1 ? 1 : t;
+                    v *= 0.6 + 0.55 * t;                                     // calm stretches sit lower, busy ones reach higher
+                    v = Math.pow(v > 1 ? 1 : v, 1.5);                        // expand: tall peaks, low valleys
+                    bh = Math.max(minH, Math.round((minH + v * (maxH - minH)) / 2) * 2);
+                    al = 1;
+                }
             }
-            const v = c ? 0.6 * m + 0.4 * (sum / c) : 0;
-            const bh = Math.max(minH, Math.min(1, Math.pow(v / ref, 0.75)) * maxH);
-            const x = i * pitch;
-            g.globalAlpha = x + bw / 2 <= px ? 1 : m > 0 ? 0.4 : 0.16;
-            g.fillRect(x, Math.round(mid - bh / 2), bw, Math.round(bh));
+            if (al !== alpha) { g.globalAlpha = al; alpha = al; }
+            g.fillRect(i * pitch, Math.round((h - bh) / 2), bw, bh);
         }
         g.globalAlpha = 1;
+        gl.clearRect(0, 0, w, h);
+        gl.drawImage(cv, 0, 0); // the lit layer is a copy; the CSS clip decides how much of it shows
     }
-    function loop(ts) {
-        S.raf = 0;
+    // Progress is only a clip edge on the lit layer, read from the slider so the lit part and the thumb always agree.
+    function progress() {
+        if (S.dead || !S.usable) return;
+        const idle = seek.disabled;
+        if (idle !== S.idle) { S.idle = idle; row.classList.toggle("wave-idle", idle); }
+        const r = idle ? 0 : Math.max(0, Math.min(1, seek.value / 1000));
+        const s = (100 - r * 100).toFixed(1) + "%";
+        if (s === S.clip) return;
+        S.clip = s;
+        lit.style.clipPath = "inset(0 " + s + " 0 0)";
+    }
+    function tick() {
         if (S.dead) return;
         if (!cv.isConnected) { dispose(); return; }
-        if (S.usable && !document.hidden && ts - S.lastDraw >= 40) { S.lastDraw = ts; draw(); }
-        if (!mediaEl.paused && S.usable && !document.hidden) S.raf = requestAnimationFrame(loop);
-    }
-    function kick() { if (!S.raf && !S.dead && S.usable && !document.hidden) S.raf = requestAnimationFrame(loop); }
-    function sample() {
-        if (S.dead) return;
-        if (!cv.isConnected) { dispose(); return; }
-        if (!waveOn || mediaEl.paused || mediaEl.seeking) return;
+        if (!S.usable || mediaEl.paused || mediaEl.seeking) return;
+        const lv = levelers.get(mediaEl), wv = lv && lv.wv;
+        if (!wv || !wv.n) return;
+        const n = wv.n, db = wv.sum > 0 ? 10 * Math.log10(wv.sum / n) : -100, rise = wv.flux / (n * 0.04);
+        wv.sum = 0; wv.n = 0; wv.flux = 0;
         const d = fileDur();
-        if (d && S.full) return;
-        const a = tap();
-        if (!a) return;
-        const v = mediaEl.muted ? 0 : mediaEl.volume;
-        if (v < 0.003) return;
-        a.getFloatTimeDomainData(S.buf);
-        let p = 0;
-        const b = S.buf;
-        for (let i = 0; i < b.length; i++) { const x = b[i] < 0 ? -b[i] : b[i]; if (x > p) p = x; }
-        p /= v;
-        const t = mediaEl.currentTime;
-        if (d) {
-            if (!S.bars) { S.n = 600; S.bars = new Float32Array(S.n); }
-            const idx = Math.max(0, Math.min(S.n - 1, Math.floor((t / d) * S.n)));
-            if (p > S.bars[idx]) S.bars[idx] = p;
-        } else {
-            const idx = Math.floor(t * S.res);
-            if (idx < 0 || idx > 200000) return;
-            ensure(idx);
-            if (p > S.data[idx]) S.data[idx] = p;
+        if (!(d && S.full) && mediaEl.readyState >= 3) {  // not while buffering: a stall would be written as silence
+            if (d) { if (S.mode !== 1) initFile(d); } else if (S.mode !== 2) initLive();
+            const idx = Math.floor(mediaEl.currentTime * S.spr);
+            if (idx >= 0 && idx <= 200000 && !(S.mode === 1 && idx >= S.n)) {
+                const lc = waveDbCode(db), fc = waveRiseCode(rise);
+                const from = S.lastIdx >= 0 && idx > S.lastIdx && idx - S.lastIdx <= 8 ? S.lastIdx + 1 : idx; // fill small gaps so no holes appear
+                for (let k = from; k <= idx; k++) put(k, lc, fc);
+                S.lastIdx = idx;
+                S.dirty = true;
+            }
         }
-        S.ref = p > S.ref ? p : Math.max(0.05, S.ref * 0.999);
-        S.dirty = true;
+        if (!document.hidden && (S.dirty || !d)) draw(); // live: the window moves too, so redraw every tick
+        progress();
     }
     async function decode(url, dur) {
         const ctl = new AbortController();
@@ -5942,21 +6015,32 @@ function wireWaveform(mediaEl, seek, getRange) {
             const buf = await new Promise((res, rej) => { const p = dctx.decodeAudioData(ab, res, rej); if (p && p.catch) p.catch(rej); });
             ab = null;
             if (S.key !== key) return;
-            const n = 600, bars = new Float32Array(n), chans = [];
-            for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
-            const len = buf.length;
-            for (let i = 0; i < n; i++) {
-                const a = Math.floor((i * len) / n), b = Math.floor(((i + 1) * len) / n);
-                let m = 0;
-                for (const x of chans) for (let k = a; k < b; k++) { const v = x[k] < 0 ? -x[k] : x[k]; if (v > m) m = v; }
-                bars[i] = m;
-                if (i % 75 === 74) { await new Promise((res) => setTimeout(res, 0)); if (S.key !== key || S.dead) return; }
+            // Per slot: mean loudness (dB) and the sum of the loudness rises between 50 ms frames, per second. Same two numbers the live feed gives.
+            const N = S.n, nl = new Uint8Array(N + 1), nf = new Uint8Array(N + 1), hL = new Uint32Array(201), hF = new Uint32Array(256);
+            const nch = buf.numberOfChannels, chans = [], len = buf.length, sr = buf.sampleRate, fl = Math.max(64, Math.round(sr * 0.05));
+            for (let c = 0; c < nch; c++) chans.push(buf.getChannelData(c));
+            let prev = null, cnt = 0;
+            for (let s = 0; s < N; s++) {
+                const a = Math.floor((s * len) / N), b = Math.floor(((s + 1) * len) / N);
+                if (b <= a) continue;
+                let sumE = 0, frames = 0, rise = 0;
+                for (let f = a; f < b; f += fl) {
+                    const fe = Math.min(b, f + fl);
+                    let e = 0;
+                    for (let c = 0; c < nch; c++) { const x = chans[c]; let q = 0; for (let k = f; k < fe; k++) q += x[k] * x[k]; e += q; }
+                    e /= (fe - f) * nch;
+                    sumE += e; frames++;
+                    const dbf = e > 1e-8 ? Math.max(-80, 10 * Math.log10(e)) : -80;
+                    if (prev !== null && dbf > prev) rise += Math.min(24, dbf - prev);
+                    prev = dbf;
+                }
+                const lc = waveDbCode(10 * Math.log10(sumE / frames + 1e-10)), fc = waveRiseCode(rise / ((b - a) / sr));
+                nl[s] = lc; nf[s] = fc; hL[lc]++; hF[fc]++; cnt++;
+                if (s % 80 === 79) { await new Promise((res) => setTimeout(res, 0)); if (S.key !== key || S.dead) return; }
             }
-            const sorted = Float32Array.from(bars).sort();
-            S.ref = Math.max(0.02, sorted[Math.floor(n * 0.97)] || sorted[n - 1] || 0.02);
-            S.bars = bars;
-            S.n = n;
-            S.full = true;
+            if (S.key !== key || S.dead) return;
+            S.L = nl; S.F = nf; S.hL = hL; S.hF = hF; S.cnt = cnt;
+            S.full = true; S.scaled = false; S.scaleCnt = -1; S.dirty = true;
             sync();
         } catch (e) { swallow(e); }
     }
@@ -5968,55 +6052,68 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (!url || S.key === url) return;
         if (S.ctl) S.ctl.abort();
         S.key = url;
-        S.full = false;
-        S.bars = null;
+        initFile(d);
         decode(url, d);
     }
     function reset() {
+        if (S.dead) return;
         if (S.ctl) { S.ctl.abort(); S.ctl = null; }
-        S.bars = null; S.full = false; S.n = 0; S.key = "";
-        S.data.fill(0);
-        S.ref = 0.05;
+        S.mode = 0; S.key = ""; S.n = 0; S.dur = 0; S.spr = WAVE_LIVE_SPS;
+        clearData();
         S.dirty = true;
         sync();
     }
+    function schedule() {
+        const want = S.usable && !mediaEl.paused && !S.dead;
+        if (want && !S.timer) S.timer = setInterval(tick, 250);
+        else if (!want && S.timer) { clearInterval(S.timer); S.timer = 0; }
+    }
     function sync() {
         if (S.dead) return;
+        if (!cv.isConnected) { dispose(); return; }
         onMeta();
         const has = !!levelers.get(mediaEl);
-        S.usable = waveOn && (fileDur() ? S.full || has : has);
+        S.usable = waveOn && (S.full || has);
         row.classList.toggle("wave-on", S.usable);
         if (btn) btn.setAttribute("aria-pressed", waveOn ? "true" : "false");
-        cv.style.opacity = seek.disabled ? "0.4" : "1";
-        if (S.usable) { layout(); draw(); kick(); }
-        else g.clearRect(0, 0, cv.width, cv.height);
+        if (S.usable) { layout(); draw(); progress(); }
+        else { g.clearRect(0, 0, cv.width, cv.height); gl.clearRect(0, 0, lit.width, lit.height); }
+        schedule();
     }
-    function refresh() { S.dirty = true; if (S.usable) draw(); }
+    function refresh() {
+        if (S.dead || S.rf) return;
+        S.rf = requestAnimationFrame(() => {
+            S.rf = 0;
+            if (S.dead) return;
+            if (!cv.isConnected) { dispose(); return; }
+            S.color = "";
+            if (S.usable) draw();
+        });
+    }
     function dispose() {
         if (S.dead) return;
         S.dead = true;
         if (S.ctl) S.ctl.abort();
         clearInterval(S.timer);
-        cancelAnimationFrame(S.raf);
+        S.timer = 0;
+        if (S.rf) cancelAnimationFrame(S.rf);
         if (ro) ro.disconnect();
         waveInstances.delete(api);
         document.removeEventListener("visibilitychange", onVis);
-        try { const lv = levelers.get(mediaEl); if (S.tap && lv && lv.comp) lv.comp.disconnect(S.tap); } catch (e) { swallow(e); }
+        offs.forEach((f) => f());
     }
-    const onVis = () => { S.dirty = true; if (!document.hidden) { draw(); kick(); } };
+    const onVis = () => { if (!document.hidden && S.usable) { draw(); progress(); } };
     const api = { sync, refresh };
     waveInstances.add(api);
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (S.usable) { layout(); draw(); } }) : null;
-    if (ro) { ro.observe(seek); ro.observe(row); }
+    if (ro) ro.observe(seek);
     document.addEventListener("visibilitychange", onVis);
-    ["play", "playing"].forEach((ev) => mediaEl.addEventListener(ev, () => { sync(); kick(); }));
-    ["pause", "seeked", "timeupdate"].forEach((ev) => mediaEl.addEventListener(ev, () => { if (S.usable) { S.dirty = ev !== "timeupdate" || S.dirty; draw(); } }));
-    ["loadedmetadata", "durationchange"].forEach((ev) => mediaEl.addEventListener(ev, sync));
-    ["emptied", "loadstart"].forEach((ev) => mediaEl.addEventListener(ev, reset));
-    seek.addEventListener("input", () => { S.drag = true; S.dirty = true; draw(); });
-    seek.addEventListener("change", () => { S.drag = false; S.dirty = true; draw(); });
-    if (btn) btn.addEventListener("click", () => setWaveform(!waveOn));
-    S.timer = setInterval(sample, 100);
+    ["play", "playing", "pause", "loadedmetadata", "durationchange"].forEach((ev) => on(ev, sync));
+    ["emptied", "loadstart"].forEach((ev) => on(ev, reset));
+    on("seeking", () => { S.lastIdx = -1; });
+    on("seeked", () => { S.lastIdx = -1; if (S.usable) { draw(); progress(); } });
+    ["timeupdate", "progress"].forEach((ev) => on(ev, progress));
+    seek.addEventListener("input", progress);
     sync();
 }
 
@@ -6151,7 +6248,6 @@ function playerControlsHTML() {
             <button class="playlist-btn" id="volDownBtn" title="Volume down" aria-label="Decrease volume">${icons.volDownCtl}</button>
             <span class="player-vol" id="playerVolLabel" aria-live="polite">25%</span>
             <button class="playlist-btn" id="volUpBtn" title="Volume up" aria-label="Increase volume">${icons.volUpCtl}</button>
-            <button type="button" class="playlist-btn player-wave-btn" id="playerWaveBtn" title="Waveform on the seek bar" aria-label="Waveform on the seek bar" aria-pressed="true">${icons.waveCtl}</button>
             <span class="player-file-tools" hidden>
               <span class="player-divider"></span>
               <button type="button" class="playlist-btn player-ab-btn" id="playerAbBtn" aria-pressed="false">${icons.abCtl}<span class="btn-val"></span></button>

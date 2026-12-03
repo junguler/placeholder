@@ -704,6 +704,7 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .player-seek::-moz-range-thumb { width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--on-control); border: var(--bw) solid var(--border-color); }
 .player-seek:focus-visible { outline: 2px solid var(--on-control); outline-offset: 2px; }
 .player-seek:disabled { opacity: 0.4; cursor: not-allowed; }
+.xf-ghost { display: none; }
 .player-controls-row { display: flex; align-items: center; justify-content: center; gap: 0.35rem 0.4rem; width: 100%; flex-wrap: wrap; }
 .player-controls-row .playlist-btn { padding: 0.35rem; flex-shrink: 0; border-radius: var(--radius-full); }
 .player-divider { width: var(--bw); height: 1.25rem; background: var(--border-color); flex-shrink: 0; }
@@ -2871,6 +2872,10 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
+                                    <div class="settings-row">
+                                        <span class="settings-label">Crossfade</span>
+                                        <select class="sort-select" id="crossfadeSel" aria-label="Overlap the end of one track or station with the start of the next"><option value="0">Off</option><option value="2">2 s</option><option value="4">4 s</option><option value="6">6 s</option><option value="8">8 s</option><option value="12">12 s</option></select>
+                                    </div>
                                 </details>
                                 <details class="settings-section settings-collapsible">
                                     <summary class="settings-section-title">Recording</summary>
@@ -3973,6 +3978,8 @@ function loadSettings() {
     playlistToPlayer = store.getItem(PL_TO_PLAYER_KEY) === "1";
     const plToPlayerToggle = document.getElementById("playlistToPlayerToggle");
     if (plToPlayerToggle) plToPlayerToggle.checked = playlistToPlayer;
+    const crossfadeSelEl = document.getElementById("crossfadeSel");
+    if (crossfadeSelEl) crossfadeSelEl.value = String(getXfade());
     const compactDensity = store.getItem("compactDensity") === "1";
     document.body.classList.toggle("compact-density", compactDensity);
     const compactToggle = document.getElementById("compactDensityToggle");
@@ -4595,7 +4602,7 @@ const RESET_SETTING_KEYS = [
     "themeRandomColor", "themeRandomLast", "previewFontSize", "levelMode2", "eqState",
     "playSpeed", "videoFocusView", "videoFitView", "recOpts", "imageFitView",
     "imageActualSize", "metaBar", "treeExpanded", "treeWidth", "twinState",
-    "previewFilesFrom"
+    "previewFilesFrom", "crossfadeSec"
 ];
 function wireResetAll() {
     const btn = document.getElementById("resetAllBtn");
@@ -5219,7 +5226,9 @@ function buildLeveler(ctx, source, el) {
     const fade = ctx.createGain();
     fade.gain.value = el.paused ? 0 : 1; // silent until playback really starts (see the fades above)
     gain.connect(fade);
-    fade.connect(audioPost);
+    const xf = ctx.createGain(); // crossfade gain, after the fade: stays 1 except while two streams overlap
+    fade.connect(xf);
+    xf.connect(audioPost);
     // Measurement tap after the compressor, before the level gain, so readings never depend on the gain it sets.
     const split = ctx.createChannelSplitter(2);
     comp.connect(split);
@@ -5235,7 +5244,7 @@ function buildLeveler(ctx, source, el) {
         return a;
     });
     const lv = Object.assign(newLevelState(performance.now()), {
-        el, source, comp, gain, fade, an, gen: 0, pausing: false, fadeOn: !el.paused, fadeSince: performance.now(),
+        el, source, comp, gain, fade, xf, an, gen: 0, pausing: false, fadeOn: !el.paused, fadeSince: performance.now(),
         bufs: [new Float32Array(an[0].fftSize), new Float32Array(an[1].fftSize)],
         timer: null,
     });
@@ -5308,7 +5317,9 @@ function setupAudioNormalization(mediaElement) {
         normalizedElements.add(mediaElement);
         // From here the element is heard only through the graph, so a failure below must not leave it unplugged.
         try {
-            levelers.set(mediaElement, buildLeveler(audioCtx, source, mediaElement));
+            const lvNew = buildLeveler(audioCtx, source, mediaElement);
+            levelers.set(mediaElement, lvNew);
+            if (xfPending > 0 && lvNew.xf) lvNew.xf.gain.value = 0; // a crossfade waits for this stream: it fades in once it plays
         } catch (levelErr) {
             console.warn("Loudness leveler setup failed:", levelErr);
             try { source.disconnect(); } catch (e2) { swallow(e2); }
@@ -5732,6 +5743,119 @@ function formatTime(seconds) {
         sec = Math.floor(seconds % 60);
     return `${m}:${sec.toString().padStart(2, "0")}`;
 }
+
+// ---- Crossfade between tracks and stations ----
+// With a length set, moving to another track or station keeps the playing stream alive ("ghost": its element is parked outside the player, its stream untouched),
+// connects the new one, and when the new one is really playing fades the old out and the new in together (equal-power curves, on a gain node per stream).
+// A file also advances by itself that many seconds before its end, so the tail overlaps the next track. A stream that was not playing (or has no Web Audio) switches as before.
+const XFADE_CHOICES = [0, 2, 4, 6, 8, 12];
+let xfadeSecs = null;
+function getXfade() {
+    if (xfadeSecs === null) {
+        let n = NaN;
+        try { n = parseInt(store.getItem(XFADE_KEY), 10); } catch (e) { swallow(e); }
+        xfadeSecs = XFADE_CHOICES.includes(n) ? n : 2;
+    }
+    return xfadeSecs;
+}
+function setXfade(n) {
+    xfadeSecs = XFADE_CHOICES.includes(n) ? n : 0;
+    try { store.setItem(XFADE_KEY, String(xfadeSecs)); } catch (e) { swallow(e); }
+    const sel = document.getElementById("crossfadeSel");
+    if (sel && sel.value !== String(xfadeSecs)) sel.value = String(xfadeSecs);
+    announce(xfadeSecs ? `Crossfade ${xfadeSecs} seconds` : "Crossfade off");
+}
+const xfGhosts = new Set();
+let xfPending = 0; // ghosts still waiting for the new stream to start playing
+const xfCurve = (up) => { const a = new Float32Array(48); for (let i = 0; i < 48; i++) { const x = (i / 47) * Math.PI / 2; a[i] = up ? Math.sin(x) : Math.cos(x); } return a; };
+const XF_UP = xfCurve(true), XF_DOWN = xfCurve(false);
+function xfRamp(node, curve, secs) {
+    const t = audioCtx.currentTime;
+    node.gain.cancelScheduledValues(t);
+    node.gain.setValueCurveAtTime(curve, t, Math.max(0.1, secs));
+}
+function xfDetach(session) {
+    if (!getXfade() || !session || streamStopped) return null;
+    const el = document.getElementById("audioPlayer");
+    if (!el || session.el !== el || !audioCtx || audioCtx.state !== "running") return null;
+    const lv = levelers.get(el);
+    if (!lv || !lv.xf || el.paused || el.ended || el.readyState < 3 || !session.everPlayed) return null;
+    if ((el.muted ? 0 : el.volume) < 0.003) return null;
+    const gh = { el, lv, hls: currentHls, mse: currentOwnBuffer, timer: 0, cap: 0, started: false, done: false };
+    currentHls = null;
+    currentOwnBuffer = null;
+    try { syncQualityBtn(); } catch (e) { swallow(e); }
+    el.removeAttribute("id");
+    el.onvolumechange = null; // fading must never write the saved volume
+    el.classList.add("xf-ghost");
+    document.body.appendChild(el); // stays connected, so its level meter keeps running
+    xfGhosts.add(gh);
+    xfPending++;
+    return gh;
+}
+function xfArm(gh, session) {
+    if (!gh) return;
+    const t0 = performance.now();
+    gh.timer = setInterval(() => {
+        if (gh.done) return;
+        const s = playSession;
+        const ready = s && s.everPlayed && s.el && !s.el.paused && s.el.readyState >= 3;
+        if (ready || performance.now() - t0 > 20000) xfStart(gh);
+    }, 100);
+}
+function xfStart(gh) {
+    if (gh.started || gh.done) return;
+    gh.started = true;
+    xfPending = Math.max(0, xfPending - 1);
+    clearInterval(gh.timer);
+    const secs = getXfade() || 2;
+    const el = gh.el;
+    let dur = secs;
+    if (isFinite(el.duration) && el.duration > 0) dur = Math.max(0.3, Math.min(secs, el.duration - el.currentTime));
+    try { xfRamp(gh.lv.xf, XF_DOWN, dur); } catch (e) { swallow(e); try { gh.lv.xf.gain.value = 0; } catch (e2) { swallow(e2); } }
+    const s = playSession, nlv = s && s.el && levelers.get(s.el);
+    if (nlv && nlv.xf) { try { xfRamp(nlv.xf, XF_UP, dur); } catch (e) { swallow(e); try { nlv.xf.gain.value = 1; } catch (e2) { swallow(e2); } } }
+    gh.cap = setTimeout(() => xfKill(gh), dur * 1000 + 150);
+}
+function xfKill(gh) {
+    if (gh.done) return;
+    gh.done = true;
+    clearInterval(gh.timer);
+    clearTimeout(gh.cap);
+    if (!gh.started) xfPending = Math.max(0, xfPending - 1);
+    xfGhosts.delete(gh);
+    try { if (gh.hls) gh.hls.destroy(); } catch (e) { swallow(e); }
+    if (gh.mse) {
+        const keep = currentOwnBuffer;
+        currentOwnBuffer = gh.mse;
+        try { destroyMse(); } catch (e) { swallow(e); }
+        currentOwnBuffer = keep;
+    }
+    try { stopLeveler(gh.lv); } catch (e) { swallow(e); }
+    try { gh.lv.xf.disconnect(); } catch (e) { swallow(e); }
+    releaseMediaElement(gh.el);
+    gh.el.remove();
+    // The parked element's late "pause" event must not leave the lock screen showing "paused" while the new stream plays.
+    if ("mediaSession" in navigator) setTimeout(() => { const s = playSession; if (s && s.el) navigator.mediaSession.playbackState = s.el.paused ? "paused" : "playing"; }, 80);
+}
+function xfKillAll() {
+    if (!xfGhosts.size) return;
+    Array.from(xfGhosts).forEach(xfKill);
+    xfPending = 0;
+    const s = playSession, lv = s && s.el && levelers.get(s.el);
+    if (lv && lv.xf && audioCtx) { try { lv.xf.gain.cancelScheduledValues(audioCtx.currentTime); lv.xf.gain.value = 1; } catch (e) { swallow(e); } }
+}
+// Files: start the next track a little before this one ends, so the two overlap.
+function xfadeAutoAdvance(el) {
+    const secs = getXfade();
+    const ps = playSession;
+    if (!secs || !ps || ps.el !== el || ps.xfadeFired || el.paused || el.seeking || currentPlaylist.length < 2) return;
+    const d = el.duration;
+    if (!isFinite(d) || d < secs * 2 + 1 || (ps.usesMse && ps.mseLive)) return;
+    if (d - el.currentTime > secs + 0.1) return;
+    ps.xfadeFired = true;
+    goToNextTrack();
+}
 // Builds the custom play/pause, prev/next, shuffle and volume controls for single files and playlist tracks alike.
 function playerControlsHTML() {
     return `
@@ -5921,6 +6045,7 @@ function wireMediaControls(mediaEl) {
         mediaEl.currentTime = getSeekTarget(seek.value);
         seeking = false;
     });
+    mediaEl.addEventListener("timeupdate", () => xfadeAutoAdvance(mediaEl));
 
     const updateVolLabel = () => (volLabel.textContent = Math.round(elToVol(mediaEl.volume) * 100) + "%");
     const stepVol = (d) => { mediaEl.muted = false; const pct = Math.max(0, Math.min(100, Math.round(elToVol(mediaEl.volume) * 100) + d)); mediaEl.volume = volToEl(pct / 100); };
@@ -6611,6 +6736,7 @@ function setupEventListeners() {
         stopPlaylist(); // back to the playlist's list (text) view with its Play button
         if (e.detail > 0) e.currentTarget.blur();
     });
+    document.getElementById("crossfadeSel").addEventListener("change", (e) => setXfade(parseInt(e.target.value, 10)));
     document.getElementById("closeOutsideToggle").addEventListener("change", (e) => {
         closeOnOutsideClick = e.target.checked;
         try { store.setItem(CLOSE_OUTSIDE_KEY, closeOnOutsideClick ? "1" : "0"); } catch (err) { swallow(err); }
@@ -11619,7 +11745,8 @@ function syncSongsBtn() {
     const b = document.getElementById("playlistSongs");
     if (b) b.hidden = !(playSession && playSession.song);
 }
-function endPlaySession() {
+function endPlaySession(keepGhost) {
+    if (!keepGhost) xfKillAll(); // anything but a station/track change also ends a fading-out stream
     const s = playSession;
     playSession = null;
     syncSongsBtn();
@@ -12368,8 +12495,9 @@ function loadHlsEngine() {
 async function playPlaylistTrack(e) {
     if (e < 0 || e >= currentPlaylist.length) return;
     if (!recLeaveOk(() => playPlaylistTrack(e))) return;
+    const xfGhost = xfDetach(playSession); // with crossfade on, a playing stream is kept alive and faded out
     streamStopped = false;
-    endPlaySession();
+    endPlaySession(true);
     // Moving to another stream discards the old one completely; otherwise the element keeps playing the old cached audio (up to half an hour) until the new one connects.
     const oldMedia = document.getElementById("audioPlayer") || document.getElementById("videoPlayer");
     if (oldMedia) { try { oldMedia.removeAttribute("src"); oldMedia.load(); } catch (err) { swallow(err); } }
@@ -12401,6 +12529,7 @@ async function playPlaylistTrack(e) {
         el: null,
     };
     playSession = session;
+    xfArm(xfGhost, session);
     syncSongsBtn();
     metaAttachStream(session);
     streamTimeout = setTimeout(() => attemptTimedOut(session), STREAM_TIMEOUT_MS);

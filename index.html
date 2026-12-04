@@ -696,8 +696,9 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
     background: linear-gradient(to right, var(--seek-fill, var(--stat-fill, var(--accent))) var(--seek-pct, 0%), color-mix(in srgb, var(--seek-fill, var(--stat-fill, var(--accent))) 38%, var(--control-surface)) var(--seek-pct, 0%), color-mix(in srgb, var(--seek-fill, var(--stat-fill, var(--accent))) 38%, var(--control-surface)) var(--seek-cache, 0%), var(--control-surface) var(--seek-cache, 0%)); }
 .player-seek::-webkit-slider-runnable-track { background: transparent; height: 100%; }
 .player-seek::-moz-range-track { background: transparent; height: 100%; }
-.player-seek::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: calc((var(--seek-h, 22px) - 16px) / 2); border-radius: var(--radius-full); background: var(--on-control); border: var(--bw) solid var(--border-color); }
-.player-seek::-moz-range-thumb { width: 12px; height: 12px; border-radius: var(--radius-full); background: var(--on-control); border: var(--bw) solid var(--border-color); }
+/* A real bar: played part, cached part, rest. The thumb is just a thin playhead line the full height of the bar, the same line the waveform uses. */
+.player-seek::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 3px; height: var(--seek-h, 22px); margin-top: 0; border-radius: 0; background: var(--on-control); border: 0; }
+.player-seek::-moz-range-thumb { width: 3px; height: var(--seek-h, 22px); border-radius: 0; background: var(--on-control); border: 0; }
 .player-seek:focus-visible { outline: 2px solid var(--on-control); outline-offset: 2px; }
 .player-seek:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -717,7 +718,7 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .playlist-btn[hidden] { display: none !important; }
 .playlist-bar .bar-tool .btn-val { font-size: 0.72rem; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .playlist-bar .bar-tool .btn-val:empty { display: none; }
-.player-wave-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
+.player-wave-btn[data-style="wave"], .player-wave-btn[data-style="viz"] { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
 .xf-ghost { display: none; }
 .player-controls-row { display: flex; align-items: center; justify-content: center; gap: 0.35rem 0.4rem; width: 100%; flex-wrap: wrap; }
 .player-controls-row .playlist-btn { padding: 0.35rem; flex-shrink: 0; border-radius: var(--radius-full); }
@@ -1189,6 +1190,8 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
 .player-bar { padding: 0.55rem 0.85rem 0.6rem; gap: 0.5rem; }
 .player-controls-row { gap: 0.5rem; }
 .player-time { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+/* Fixed width, so the seek bar never changes length as the time text changes ("9:59" to "10:00", "LIVE", "-12:34"). */
+.player-time { flex: none; width: 7.5ch; min-width: 0; white-space: nowrap; }
 .player-time.is-live { color: var(--accent-text, var(--accent)); font-weight: 600; letter-spacing: var(--label-track); }
 .player-vol { color: var(--text-muted); }
 .player-divider { margin: 0 0.15rem; }
@@ -1964,8 +1967,8 @@ html[data-theme="concrete"] .audio-icon .stream-tag,
 html[data-theme="concrete"] .audio-icon .cache-tag { border-width: 2px; background: var(--concrete); color: var(--text); }
 html[data-theme="concrete"] .player-bar { background: var(--ink-bg); }
 html[data-theme="concrete"] .player-seek { height: var(--seek-h, 22px); background: linear-gradient(to right, var(--yellow) var(--seek-pct, 0%), color-mix(in srgb, var(--yellow) 38%, var(--ink)) var(--seek-pct, 0%), color-mix(in srgb, var(--yellow) 38%, var(--ink)) var(--seek-cache, 0%), var(--ink) var(--seek-cache, 0%)); }
-html[data-theme="concrete"] .player-seek::-webkit-slider-thumb { width: 12px; height: 12px; margin-top: calc((var(--seek-h, 22px) - 12px) / 2); background: var(--yellow); border: 2px solid var(--ink); }
-html[data-theme="concrete"] .player-seek::-moz-range-thumb { width: 8px; height: 8px; background: var(--yellow); border: 2px solid var(--ink); }
+html[data-theme="concrete"] .player-seek::-webkit-slider-thumb { width: 4px; height: var(--seek-h, 22px); margin-top: 0; background: var(--ink); border: 0; box-shadow: 0 0 0 2px var(--yellow); }
+html[data-theme="concrete"] .player-seek::-moz-range-thumb { width: 4px; height: var(--seek-h, 22px); background: var(--ink); border: 0; box-shadow: 0 0 0 2px var(--yellow); }
 html[data-theme="concrete"] .rec-dot { background: var(--red); }
 html[data-theme="concrete"] {
     --x0: var(--yellow); --x1: var(--blue); --x2: var(--pink); --x3: var(--green); --x4: var(--orange); --x5: var(--violet);
@@ -2868,11 +2871,8 @@ body.dropping #dropHint { display: flex; }
                                         </label>
                                     </div>
                                     <div class="settings-row">
-                                        <span class="settings-label">Waveform on the seek bar</span>
-                                        <label class="switch">
-                                            <input type="checkbox" id="waveToggle" checked aria-label="Draw a waveform on the player's seek bar: the whole file for music files, a growing picture of what has played for live radio" />
-                                            <span class="switch-slider"></span>
-                                        </label>
+                                        <span class="settings-label">Seek bar style</span>
+                                        <select class="sort-select" id="waveStyleSel" aria-label="What the player's seek bar shows: a waveform (the whole file, or a growing picture for live radio), a plain bar, a live visualizer, or a different one each time the player opens"><option value="bar">Plain bar</option><option value="wave">Waveform</option><option value="viz">Visualizer</option><option value="random">Random</option></select>
                                     </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Crossfade</span>
@@ -3411,6 +3411,7 @@ const icons = {
     volUpCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 5v14M5 12h14"/></svg>`,
     stopCtl: `<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="miter"><path d="M6.5 6.5h11v11h-11z"/></svg>`,
     waveCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 11v2"/></svg>`,
+    vizCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 21v-7M7.5 21V8M12 21V3M16.5 21V11M21 21v-5"/></svg>`,
     abCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11V8h15M15 4l4 4-4 4M21 13v3H6M9 12l-4 4 4 4"/></svg>`,
     speedCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 18a9 9 0 1116 0M12 18l5-7"/></svg>`,
     other: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>`,
@@ -3987,8 +3988,8 @@ function loadSettings() {
     playlistToPlayer = store.getItem(PL_TO_PLAYER_KEY) === "1";
     const plToPlayerToggle = document.getElementById("playlistToPlayerToggle");
     if (plToPlayerToggle) plToPlayerToggle.checked = playlistToPlayer;
-    const waveToggleEl = document.getElementById("waveToggle");
-    if (waveToggleEl) waveToggleEl.checked = waveOn;
+    const waveStyleEl = document.getElementById("waveStyleSel");
+    if (waveStyleEl) waveStyleEl.value = waveChoice;
     const crossfadeSelEl = document.getElementById("crossfadeSel");
     if (crossfadeSelEl) crossfadeSelEl.value = String(getXfade());
     const compactDensity = store.getItem("compactDensity") === "1";
@@ -5794,17 +5795,37 @@ const WAVE_MAX_BYTES = 40 * 1048576, WAVE_MAX_SECS = 1200;
 const WAVE_SPS = 2;       // live: slots per second
 const WAVE_NEAR = 60;     // seconds either side of the playhead drawn 1:1
 const WAVE_FAR_C = 12;    // how fast the log scale condenses beyond that
-let waveOn = true;
-try { waveOn = store.getItem(WAVE_KEY) !== "0"; } catch (e) { swallow(e); }
-const waveInstances = new Set();
-function setWaveform(on) {
-    waveOn = !!on;
-    try { store.setItem(WAVE_KEY, waveOn ? "1" : "0"); } catch (e) { swallow(e); }
-    const t = document.getElementById("waveToggle");
-    if (t && t.checked !== waveOn) t.checked = waveOn;
-    waveInstances.forEach((w) => w.sync());
-    announce(waveOn ? "Waveform on" : "Waveform off");
+// Seek bar styles: "bar" (plain, the default), "wave" and "viz" (live visualizer, off until chosen). Stored as 0 / 1 / 2; nothing stored means the plain bar. The waveform keeps collecting its data
+// in the visualizer style too, so switching back never shows holes; waveOn means "the canvases are in use" (wave and viz).
+const WAVE_LABELS = { wave: "Waveform", bar: "Plain bar", viz: "Visualizer" }, WAVE_SHORT = { wave: "Wave", bar: "Bar", viz: "Viz" };
+// waveChoice is the setting (bar, wave, viz or random, stored 0 / 1 / 2 / 3); waveMode is the style showing now. Random picks a new style, never the same one twice
+// in a row, every time a player is built (a new file, or the next track or station of a playlist).
+let waveChoice = "bar", waveMode = "bar", waveOn = false;
+const WAVE_CODES = { bar: "0", wave: "1", viz: "2", random: "3" };
+function rollWave() {
+    const others = ["bar", "wave", "viz"].filter((x) => x !== waveMode);
+    waveMode = others[Math.floor(Math.random() * others.length)];
+    waveOn = waveMode !== "bar";
 }
+try { const v = store.getItem(WAVE_KEY); waveChoice = v === "1" ? "wave" : v === "2" ? "viz" : v === "3" ? "random" : "bar"; } catch (e) { swallow(e); }
+if (waveChoice === "random") rollWave(); else { waveMode = waveChoice; waveOn = waveMode !== "bar"; }
+const waveInstances = new Set();
+function setWaveMode(m) {
+    waveChoice = WAVE_CODES[m] ? m : "bar";
+    if (waveChoice === "random") rollWave(); else { waveMode = waveChoice; waveOn = waveMode !== "bar"; }
+    try { store.setItem(WAVE_KEY, WAVE_CODES[waveChoice]); } catch (e) { swallow(e); }
+    const t = document.getElementById("waveStyleSel");
+    if (t && t.value !== waveChoice) t.value = waveChoice;
+    waveInstances.forEach((w) => w.sync());
+    announce("Seek bar: " + (waveChoice === "random" ? "Random, now " + WAVE_LABELS[waveMode] : WAVE_LABELS[waveMode]));
+}
+// The button and the palette step through the three real styles (and so leave Random); Random is picked in Settings.
+const cycleWaveMode = () => setWaveMode(waveMode === "bar" ? "wave" : waveMode === "wave" ? "viz" : "bar");
+// Visualizer tuning: one small analyser, about 20 pictures a second, a few dozen bars.
+const VIZ_FFT = 1024;        // points of the analyser: about 23 ms of sound per reading, 43 Hz per bin
+const VIZ_MS = 50, VIZ_MS_CALM = 125; // time between pictures (calm: when the system asks for reduced motion)
+const VIZ_MAX_BARS = 48;     // about one bar per 7 px of seek bar, at most this many
+const VIZ_TILT = 100;        // lifts the treble (in analyser steps, 4.25 per dB) so it is not drowned by the bass
 if (typeof MutationObserver === "function") {
     new MutationObserver(() => waveInstances.forEach((w) => w.refresh())).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-variant", "data-vivid", "style", "class"] });
 }
@@ -5891,6 +5912,7 @@ function waveSlotAt(st, s, out) {
 function wireWaveform(mediaEl, seek, getRange) {
     const row = seek.parentElement;
     if (!row || mediaEl.tagName !== "AUDIO") return;
+    if (waveChoice === "random") rollWave();                   // a new player: a new style
     const mk = (cls) => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); return c; };
     const cv = mk("player-wave"), lit = mk("player-wave player-wave-lit");
     row.insertBefore(cv, seek);
@@ -5899,16 +5921,25 @@ function wireWaveform(mediaEl, seek, getRange) {
     const ctlRow = row.parentElement && row.parentElement.querySelector(".player-controls-row");
     const btn = mountPlayerTool("playerWaveBtn", "player-wave-btn", icons.waveCtl, "Wave", undefined, ctlRow);
     if (btn) {
-        btn.title = "Waveform or plain bar on the seek bar";
-        btn.setAttribute("aria-label", "Waveform on the seek bar");
-        btn.setAttribute("aria-pressed", "true");
-        btn.addEventListener("click", () => setWaveform(!waveOn));
+        btn.title = "Seek bar style: waveform, plain bar or visualizer";
+        btn.addEventListener("click", cycleWaveMode);
+    }
+    function paintBtn() {
+        if (!btn) return;
+        btn.dataset.style = waveMode;
+        btn.setAttribute("aria-label", "Seek bar style: " + WAVE_LABELS[waveMode] + ". Press to change.");
+        const txt = btn.querySelector(".btn-txt");
+        if (txt) txt.textContent = WAVE_SHORT[waveMode];
+        const ico = waveMode === "viz" ? "viz" : "wave";
+        if (btn.dataset.ico !== ico) { btn.dataset.ico = ico; const old = btn.querySelector("svg"); if (old) old.outerHTML = ico === "viz" ? icons.vizCtl : icons.waveCtl; }
     }
     const S = { mode: 0, spr: WAVE_SPS, n: 0, L: new Uint8Array(4096), F: new Uint8Array(4096), hL: new Uint32Array(201), hF: new Uint32Array(256), cnt: 0, pruned: 0,
         full: false, key: "", ctl: null, usable: false, dead: false, dpr: 1, timer: 0, lastIdx: -1, scaled: false, scaleCnt: -1,
         lo: -40, hi: -10, flo: 0, fhi: 1, color: "", clip: "", idle: null, rf: 0, dirty: true, tickN: 0,
         m: null, tapOn: false, tapBad: false, tapOk: 0, tapFail: 0, tb: { parts: [], n: 0, t0: 0 }, chain: Promise.resolve(), gen: 0, dctx: null,
-        drag: false, frozen: null, cap: 0, cx: null, cw: null, ca: null, cb: null, vR: null, vS: null, vT: null, vP: null, vC: null };
+        drag: false, frozen: null, cap: 0, cx: null, cw: null, ca: null, cb: null, vR: null, vS: null, vT: null, vP: null, vC: null, viz: false };
+    // Visualizer state: the analyser exists only while that style is showing.
+    const V = { an: null, src: null, buf: null, bad: false, timer: 0, n: 0, s: null, bh: null, tv: null, e: null, eBins: 0, sig: null, top: 160, zero: 0 };
     const fileDur = () => { const d = mediaEl.duration; return isFinite(d) && d > 0 ? d : 0; };
     const offs = [];
     const on = (ev, fn) => { mediaEl.addEventListener(ev, fn); offs.push(() => mediaEl.removeEventListener(ev, fn)); };
@@ -5955,7 +5986,7 @@ function wireWaveform(mediaEl, seek, getRange) {
             c.style.height = h + "px";
         }
         const pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr));
-        if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; lit.width = pw; lit.height = ph; S.dirty = true; }
+        if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; lit.width = pw; lit.height = ph; S.dirty = true; V.sig = null; }
         S.dpr = dpr;
         const cap = Math.ceil(pw / Math.max(2, Math.round(2 * dpr) + Math.round(dpr))) + 4;
         if (cap !== S.cap) {
@@ -5985,6 +6016,7 @@ function wireWaveform(mediaEl, seek, getRange) {
     function draw() {
         if (!S.usable || !cv.width || cv.offsetParent === null || !S.cx) return;
         S.dirty = false;
+        if (S.viz) { V.sig = null; vizFrame(!mediaEl.paused); return; } // redraw requests (resize, theme, seek) repaint the visualizer
         const w = cv.width, h = cv.height, dpr = S.dpr, d = fileDur();
         const axis = currentAxis(d);
         const hasData = !!axis && S.cnt > 0;
@@ -6068,9 +6100,9 @@ function wireWaveform(mediaEl, seek, getRange) {
     // Progress is only a clip edge on the lit layer, read from the slider so the lit part and the thumb always agree.
     function progress() {
         if (S.dead || !S.usable) return;
-        const idle = seek.disabled;
-        if (idle !== S.idle) { S.idle = idle; row.classList.toggle("wave-idle", idle); }
-        const r = idle ? 0 : Math.max(0, Math.min(1, seek.value / 1000));
+        const idle = seek.disabled, idleCls = idle && !S.viz;       // the visualizer of a live stream is fully lit
+        if (idleCls !== S.idle) { S.idle = idleCls; row.classList.toggle("wave-idle", idleCls); }
+        const r = idle ? (S.viz ? 1 : 0) : Math.max(0, Math.min(1, seek.value / 1000));
         const s = (100 - r * 100).toFixed(1) + "%";
         if (s === S.clip) return;
         S.clip = s;
@@ -6149,6 +6181,104 @@ function wireWaveform(mediaEl, seek, getRange) {
         const lim = Math.min(S.L.length, Math.floor((r.start - 5) * S.spr));
         while (S.pruned < lim) { S.L[S.pruned] = 0; S.F[S.pruned] = 0; S.pruned++; }
     }
+    // ---- Visualizer: the third seek-bar style ----
+    // Cheap on purpose. A 1024-point analyser is attached to the element's source node only while this style shows (nothing is added to the audio graph otherwise)
+    // and read about 20 times a second; the spectrum is folded into a few dozen log-spaced bars and smoothed (quick up, slower down), so it looks alive between
+    // readings. A picture is only painted when a bar's height really changed (whole pixel steps, even heights), the same path is filled into both layers (no full-canvas
+    // copy), and the loop stops by itself once the bars have settled after a pause. Hidden tab, closed player or a style change stop it; sound that never arrives (no
+    // analysis possible, a muted context) slows it to a few checks a second. Volume is divided out, so the slider does not shrink the bars.
+    function vizAttach() {
+        if (V.an) return V.an;
+        if (V.bad || !audioCtx) return null;
+        const lv = levelers.get(mediaEl);
+        if (!lv || !lv.source) return null;                       // not wired (yet): the bars stay at rest, nothing is invented
+        try {
+            const a = audioCtx.createAnalyser();
+            a.fftSize = VIZ_FFT; a.smoothingTimeConstant = 0.35; a.minDecibels = -88; a.maxDecibels = -28;
+            lv.source.connect(a);
+            V.an = a; V.src = lv.source; V.buf = new Uint8Array(a.frequencyBinCount);
+        } catch (e) { swallow(e); V.bad = true; }
+        return V.an;
+    }
+    function vizDetach() {
+        if (V.an && V.src) { try { V.src.disconnect(V.an); } catch (e) { swallow(e); } }
+        V.an = null; V.src = null;
+    }
+    // Band edges in analyser bins: one bin per bar while that is finer than a log scale would be, then about 10 % steps up to ~70 % of the bins (15 kHz).
+    function vizEdges(n, bins) {
+        const top = Math.floor(bins * 0.7), e = new Uint16Array(n + 1);
+        e[0] = 1;
+        for (let i = 1; i <= n; i++) {
+            const left = n - i + 1;
+            let x = Math.round(e[i - 1] * Math.pow(top / e[i - 1], 1 / left));
+            if (x <= e[i - 1]) x = e[i - 1] + 1;
+            e[i] = x;
+        }
+        return e;
+    }
+    // One picture. Returns the delay until the next one in ms, or 0 when the bars are at rest and nothing is playing.
+    function vizFrame(playing) {
+        const w = cv.width, h = cv.height;
+        if (!w || !h || cv.offsetParent === null) return 0;
+        const dpr = S.dpr, gap = Math.max(1, Math.round(1.5 * dpr)), n = Math.max(10, Math.min(VIZ_MAX_BARS, Math.floor(w / Math.round(7 * dpr))));
+        if (n !== V.n) { V.n = n; V.s = new Float32Array(n); V.bh = new Int16Array(n); V.tv = new Float32Array(n); V.e = null; V.sig = null; }
+        const a = playing ? vizAttach() : null, tv = V.tv;
+        let raw = 0;
+        if (a) {
+            a.getByteFrequencyData(V.buf);
+            const buf = V.buf, bins = buf.length;
+            if (!V.e || V.eBins !== bins) { V.e = vizEdges(n, bins); V.eBins = bins; }
+            const vol = mediaEl.muted ? 0 : mediaEl.volume, comp = vol > 0.003 ? Math.min(100, -85 * Math.log10(vol)) : 0; // 85 = 20 log10 steps at 4.25 per dB
+            let top = 0;
+            for (let i = 0; i < n; i++) {
+                let m = 0;
+                for (let k = V.e[i], k2 = Math.min(V.e[i + 1], bins); k < k2; k++) if (buf[k] > m) m = buf[k];
+                if (m > raw) raw = m;
+                const t = m ? m + comp + (i * VIZ_TILT) / n : 0;
+                tv[i] = t;
+                if (t > top) top = t;
+            }
+            V.top = Math.max(V.top * 0.993, top);                  // the loudest recent reading: quiet music is stretched, loud music is not clipped
+            const lo = 70, inv = 1 / (Math.max(V.top, 160) - lo);
+            for (let i = 0; i < n; i++) { const x = (tv[i] - lo) * inv; tv[i] = x <= 0 ? 0 : Math.pow(x > 1 ? 1 : x, 1.25); }
+        }
+        const minH = Math.max(2, Math.round(1.5 * dpr)), maxH = Math.round(h * 0.98);
+        let sig = 0, hot = 0;
+        for (let i = 0; i < n; i++) {
+            const t = a ? tv[i] : 0, cur = V.s[i], s = cur + (t - cur) * (t > cur ? 0.7 : 0.28); // quick up, slower down
+            V.s[i] = s;
+            if (s > hot) hot = s;
+            const bh = Math.round((minH + s * (maxH - minH)) / 2) * 2;
+            V.bh[i] = bh;
+            sig = (sig * 31 + bh) | 0;
+        }
+        if (sig !== V.sig) {
+            V.sig = sig;
+            if (!S.color) S.color = getComputedStyle(cv).color;
+            const path = new Path2D(), slot = w / n;
+            for (let i = 0; i < n; i++) {
+                const x = Math.round(i * slot), bw = Math.max(1, Math.round((i + 1) * slot) - x - gap);
+                path.rect(x, Math.round((h - V.bh[i]) / 2), bw, V.bh[i]);
+            }
+            g.clearRect(0, 0, w, h); g.fillStyle = S.color; g.fill(path);
+            gl.clearRect(0, 0, w, h); gl.fillStyle = S.color; gl.fill(path);
+        }
+        V.zero = raw ? 0 : V.zero + 1;
+        const ms = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? VIZ_MS_CALM : VIZ_MS;
+        if (playing) return !a ? 500 : V.zero > 20 ? 250 : ms;     // no analysis yet: look again twice a second; silence: a few checks a second
+        return hot > 0.02 ? ms : 0;
+    }
+    function vizTick() {
+        V.timer = 0;
+        if (S.dead || !S.viz || !S.usable) return;
+        if (!cv.isConnected) { dispose(); return; }
+        if (document.hidden) return;                               // started again by visibilitychange
+        const t0 = performance.now(), playing = !mediaEl.paused && !mediaEl.ended && mediaEl.readyState >= 2;
+        const next = vizFrame(playing);
+        if (next) V.timer = setTimeout(vizTick, Math.max(10, next - (performance.now() - t0)));
+    }
+    function vizStart() { if (S.viz && S.usable && !S.dead && !V.timer) V.timer = setTimeout(vizTick, 0); }
+    function vizStop() { if (V.timer) clearTimeout(V.timer); V.timer = 0; vizDetach(); }
     function tick() {
         if (S.dead) return;
         if (!cv.isConnected) { dispose(); return; }
@@ -6160,7 +6290,8 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (!d && S.mode === 2 && (S.tickN & 7) === 0) prune();
         S.tickN++;
         if (document.hidden || S.drag) return;
-        if (S.dirty || (!d && (S.tickN & 1) === 0)) draw();      // live: the window moves too, so redraw twice a second
+        if (S.viz) { progress(); return; }                       // the visualizer paints on its own timer; the data above keeps collecting
+        if (S.dirty || (!d && !mediaEl.paused && (S.tickN & 1) === 0)) draw(); // live: the window moves while playing, so redraw twice a second (not while paused)
         progress();
     }
     async function decode(url, dur) {
@@ -6238,13 +6369,17 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (!cv.isConnected) { dispose(); return; }
         onMeta();
         S.usable = waveOn;                                       // the user's choice only: never flips by itself
+        const viz = waveMode === "viz";
+        if (viz !== S.viz) { S.viz = viz; S.idle = null; S.clip = ""; V.sig = null; if (!viz) vizStop(); }
         row.classList.toggle("wave-on", S.usable);
-        if (btn) btn.setAttribute("aria-pressed", waveOn ? "true" : "false");
+        paintBtn();
         if (S.m) S.m.tap = S.usable && !S.tapBad ? onBytes : null;
         if (S.usable) {
             layout(); draw(); progress();
             if (!S.timer) S.timer = setInterval(tick, 250);
+            vizStart();
         } else {
+            vizStop();
             g.clearRect(0, 0, cv.width, cv.height); gl.clearRect(0, 0, lit.width, lit.height);
             if (S.timer) { clearInterval(S.timer); S.timer = 0; }
         }
@@ -6266,13 +6401,14 @@ function wireWaveform(mediaEl, seek, getRange) {
         if (S.m && S.m.tap === onBytes) S.m.tap = null;
         clearInterval(S.timer);
         S.timer = 0;
+        vizStop();
         if (S.rf) cancelAnimationFrame(S.rf);
         if (ro) ro.disconnect();
         waveInstances.delete(api);
         document.removeEventListener("visibilitychange", onVis);
         offs.forEach((f) => f());
     }
-    const onVis = () => { if (!document.hidden && S.usable) { draw(); progress(); } };
+    const onVis = () => { if (!document.hidden && S.usable) { draw(); progress(); vizStart(); } };
     const api = { sync, refresh, adopt };
     waveInstances.add(api);
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { if (S.usable) { layout(); draw(); } }) : null;
@@ -6280,6 +6416,7 @@ function wireWaveform(mediaEl, seek, getRange) {
     document.addEventListener("visibilitychange", onVis);
     ["loadedmetadata", "durationchange"].forEach((ev) => on(ev, sync));
     ["emptied", "loadstart"].forEach((ev) => on(ev, onSourceChange));
+    ["playing", "play", "pause", "seeked", "emptied"].forEach((ev) => on(ev, vizStart)); // no-op unless the visualizer style is showing
     on("seeking", () => { S.lastIdx = -1; });
     on("seeked", () => { S.lastIdx = -1; S.dirty = true; if (S.usable) { draw(); progress(); } });
     ["timeupdate", "progress"].forEach((ev) => on(ev, progress));
@@ -7346,7 +7483,7 @@ function setupEventListeners() {
         stopPlaylist(); // back to the playlist's list (text) view with its Play button
         if (e.detail > 0) e.currentTarget.blur();
     });
-    document.getElementById("waveToggle").addEventListener("change", (e) => setWaveform(e.target.checked));
+    document.getElementById("waveStyleSel").addEventListener("change", (e) => setWaveMode(e.target.value));
     document.getElementById("crossfadeSel").addEventListener("change", (e) => setXfade(parseInt(e.target.value, 10)));
     document.getElementById("closeOutsideToggle").addEventListener("change", (e) => {
         closeOnOutsideClick = e.target.checked;
@@ -13993,7 +14130,7 @@ function palItems() {
     add("Settings", "Skip off-air streams", click("skipDeadToggle"), state("skipDeadToggle"), "playlist dead");
     add("Settings", "Close player on outside click", click("closeOutsideToggle"), state("closeOutsideToggle"), "modal");
     add("Settings", "Open playlists in the player", click("playlistToPlayerToggle"), state("playlistToPlayerToggle"), "m3u autoplay skip list");
-    add("Settings", "Waveform on the seek bar", click("waveToggle"), state("waveToggle"), "wave peaks soundcloud seek");
+    add("Settings", "Seek bar style (waveform, bar, visualizer)", cycleWaveMode, waveChoice === "random" ? "Random" : WAVE_LABELS[waveMode], "wave peaks soundcloud seek visualizer spectrum equalizer bars");
     add("Settings", "Interface text larger", click("fontIncrease"), currentFontSize + "px", "font size bigger");
     add("Settings", "Interface text smaller", click("fontDecrease"), currentFontSize + "px", "font size");
     add("Settings", "Preview text larger", click("previewFontIncrease"), "", "font size bigger");

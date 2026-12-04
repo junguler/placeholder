@@ -2724,6 +2724,9 @@ html[data-theme="concrete"] .view-btn[data-view="recent"]:not(.active) { --c: va
 html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
 .src-drop svg { width: 14px; height: 14px; flex: none; }
 .stats-bar { gap: 0.25rem 1rem; }
+#dropHint { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 1rem; pointer-events: none; text-align: center; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); background: color-mix(in srgb, var(--bg-primary) 85%, transparent); outline: 4px dashed var(--accent); outline-offset: -14px; }
+body.dropping #dropHint { display: flex; }
+@media (forced-colors: active) { #dropHint { background: Canvas; color: CanvasText; outline-color: Highlight; } }
 </style>
 </head>
 <body>
@@ -3147,7 +3150,13 @@ html[data-theme="concrete"] .tw-rectab { --c: var(--yellow); }
                     <div class="shortcut-row"><dt><kbd>Esc</kbd> (selecting)</dt><dd>Clear the selection</dd></div>
                     <div class="shortcut-row"><dt><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> (in preview)</dt><dd>Stop / play playlist track</dd></div>
                     <div class="shortcut-row"><dt><kbd>&larr;</kbd> / <kbd>&rarr;</kbd> (image gallery)</dt><dd>Previous / next image</dd></div>
-                    <div class="shortcut-row"><dt><kbd>&uarr;</kbd> / <kbd>&darr;</kbd> (in preview)</dt><dd>Scroll preview</dd></div>
+                    <div class="shortcut-row"><dt><kbd>&uarr;</kbd> / <kbd>&darr;</kbd> (text preview)</dt><dd>Scroll preview</dd></div>
+                    <div class="shortcut-row"><dt><kbd>&uarr;</kbd> / <kbd>&darr;</kbd> (player)</dt><dd>Volume up / down</dd></div>
+                    <div class="shortcut-row"><dt><kbd>M</kbd></dt><dd>Mute (play unmutes)</dd></div>
+                    <div class="shortcut-row"><dt><kbd>J</kbd> / <kbd>L</kbd></dt><dd>Back / forward 10 seconds</dd></div>
+                    <div class="shortcut-row"><dt><kbd>N</kbd> / <kbd>P</kbd></dt><dd>Next / previous track or station</dd></div>
+                    <div class="shortcut-row"><dt><kbd>F</kbd></dt><dd>Full screen (video)</dd></div>
+                    <div class="shortcut-row"><dt>Drag &amp; drop</dt><dd>A folder opens as a local folder, one file opens like Load, several files open as a selection</dd></div>
                     <div class="shortcut-row"><dt><kbd>Space</kbd> (in preview)</dt><dd>Play / pause media</dd></div>
                 </dl>
             </div>
@@ -5729,6 +5738,29 @@ function setupMediaSession(mediaEl, title) {
     navigator.mediaSession.setActionHandler("pause", () => softPause(mediaEl));
     navigator.mediaSession.setActionHandler("previoustrack", goToPrevTrack);
     navigator.mediaSession.setActionHandler("nexttrack", goToNextTrack);
+    // Lock-screen progress bar and scrubbing, only for files with a known length: a live stream has no position, so it keeps just play/pause/previous/next.
+    if (typeof navigator.mediaSession.setPositionState === "function" && !mediaEl._msPos) {
+        mediaEl._msPos = true;
+        const ms = navigator.mediaSession;
+        const setHandler = (name, fn) => { try { ms.setActionHandler(name, fn); } catch (e) { swallow(e); } };
+        let seekOn = null, lastPush = 0;
+        const pushPosition = () => {
+            try {
+                const dur = mediaEl.duration, known = isFinite(dur) && dur > 0;
+                if (known) ms.setPositionState({ duration: dur, playbackRate: mediaEl.playbackRate || 1, position: Math.max(0, Math.min(dur, mediaEl.currentTime || 0)) });
+                else ms.setPositionState();
+                if (known !== seekOn) {
+                    seekOn = known;
+                    setHandler("seekbackward", known ? (d) => mediaEl._seekBy && mediaEl._seekBy(-((d && d.seekOffset) || 10)) : null);
+                    setHandler("seekforward", known ? (d) => mediaEl._seekBy && mediaEl._seekBy((d && d.seekOffset) || 10) : null);
+                    setHandler("seekto", known ? (d) => { const t = d && d.seekTime, du = mediaEl.duration; if (isFinite(t) && isFinite(du) && du > 0) mediaEl.currentTime = Math.max(0, Math.min(du, t)); } : null);
+                }
+            } catch (e) { swallow(e); }
+        };
+        ["loadedmetadata", "durationchange", "seeked", "play", "pause", "ratechange", "emptied"].forEach((ev) => mediaEl.addEventListener(ev, pushPosition));
+        mediaEl.addEventListener("timeupdate", () => { const n = Date.now(); if (n - lastPush > 4000) { lastPush = n; pushPosition(); } });
+        pushPosition();
+    }
     const syncPlaybackState = () => {
         navigator.mediaSession.playbackState = mediaEl.paused ? "paused" : "playing";
     };
@@ -6562,8 +6594,32 @@ function wireMediaControls(mediaEl) {
     wireWaveform(mediaEl, seek, getSeekableRange);
     mediaEl.addEventListener("timeupdate", () => xfadeAutoAdvance(mediaEl));
 
-    const updateVolLabel = () => (volLabel.textContent = Math.round(elToVol(mediaEl.volume) * 100) + "%");
+    const updateVolLabel = () => (volLabel.textContent = mediaEl.muted ? "Mute" : Math.round(elToVol(mediaEl.volume) * 100) + "%");
     const stepVol = (d) => { mediaEl.muted = false; const pct = Math.max(0, Math.min(100, Math.round(elToVol(mediaEl.volume) * 100) + d)); mediaEl.volume = volToEl(pct / 100); };
+    // Seeks a file, or moves inside the cached window of a live stream. False when there is nothing to seek in.
+    const seekBy = (d) => {
+        const dur = mediaEl.duration;
+        if (isFinite(dur) && dur > 0) { mediaEl.currentTime = Math.max(0, Math.min(dur, mediaEl.currentTime + d)); return true; }
+        const r = getSeekableRange();
+        if (!r) return false;
+        mediaEl.currentTime = Math.max(r.start, Math.min(r.end, mediaEl.currentTime + d));
+        return true;
+    };
+    mediaEl._seekBy = seekBy;
+    // Hotkeys for the open player (the page-wide key handler calls this): Up/Down volume, M mute, J/L back/forward 10 s, N/P next/previous, F full screen (video). True = key used.
+    mediaEl._hotkey = (key) => {
+        switch (key) {
+            case "ArrowUp": stepVol(5); return true;
+            case "ArrowDown": stepVol(-5); return true;
+            case "m": case "M": mediaEl.muted = !mediaEl.muted; announce(mediaEl.muted ? "Muted" : "Unmuted"); return true;
+            case "j": case "J": return seekBy(-10);
+            case "l": case "L": return seekBy(10);
+            case "n": case "N": if (nextBtn.disabled) return false; goToNextTrack(); return true;
+            case "p": case "P": if (prevBtn.disabled) return false; goToPrevTrack(); return true;
+            case "f": case "F": { const b = document.getElementById("fullscreenBtn"); if (mediaEl.tagName !== "VIDEO" || !b || !b.classList.contains("fs-ok")) return false; b.click(); return true; }
+        }
+        return false;
+    };
     volDownBtn.addEventListener("click", () => {
         stepVol(-5);
     });
@@ -7216,6 +7272,10 @@ function setupEventListeners() {
                 toggleModalPlayback();
                 return;
             }
+        }
+        if (/^[mjlnpf]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+            const live = document.getElementById("modal").classList.contains("active") && TWIN.modalKeys() ? document.getElementById("modalBody").querySelector("audio, video") : null;
+            if (live && live._hotkey && live._hotkey(e.key)) { e.preventDefault(); return; }
         }
         if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
             const modalOpen = document.getElementById("modal").classList.contains("active") && TWIN.modalKeys();
@@ -14258,11 +14318,12 @@ function handleModalKeydown(key) {
     const modalBody = document.getElementById("modalBody");
     switch (key) {
         case "ArrowUp":
-            modalBody.scrollBy({ top: -120, behavior: "auto" });
+        case "ArrowDown": {
+            const m = modalBody.querySelector("audio, video");
+            if (m && m._hotkey && m._hotkey(key)) break; // a player: volume
+            modalBody.scrollBy({ top: key === "ArrowUp" ? -120 : 120, behavior: "auto" });
             break;
-        case "ArrowDown":
-            modalBody.scrollBy({ top: 120, behavior: "auto" });
-            break;
+        }
         case "ArrowLeft":
             // If a playlist is playing, stop it and fall back to the static preview rather than closing outright.
             if (gallery && gallery.kind === "image") { galleryStep(-1); break; }
@@ -16416,7 +16477,7 @@ function renderSourceRecent() {
         ? list.map((u) => `<button type="button" class="src-item" role="option" data-u="${escapeHtml(u)}" title="${escapeHtml(u)}">${escapeHtml(u)}</button>`).join("") + '<button type="button" class="src-item src-forget" data-forget="1">Forget these links</button>'
         : '<span class="src-empty">Nothing yet. Links you load show up here.</span>';
 }
-async function submitSource(picked) {
+async function submitSource(picked, fromDrop) {
     if (extraBusy) return;
     const $ = (id) => document.getElementById(id);
     let url = picked ? "" : $("sourceInput").value.trim();
@@ -16443,6 +16504,7 @@ async function submitSource(picked) {
         announce(`Opened ${r.name}`);
     } catch (err) {
         const status = err && err.status;
+        if (fromDrop && !document.getElementById("sourceModal").classList.contains("active")) openSourceModal(); // a dropped file that fails explains why in the Load window
         extraSetStatus(status ? `The server answered HTTP ${status}.` : err && err.name === "TypeError" ? "Couldn't read that link. The address may be wrong, or the site doesn't allow other sites to read it (CORS). Download the file and choose it here instead." : (err && err.message) || "Couldn't open that.", true);
     } finally {
         extraBusy = false;
@@ -16474,7 +16536,78 @@ function setupExtraSource() {
         $("sourceInput").focus();
     });
 }
+// Drag and drop: a folder opens as a local folder, one file opens like "Load extra source", several files open as a local selection.
+async function collectDirEntry(dirEntry, onCount, signal) {
+    const out = [];
+    const readAll = (r) => new Promise((res, rej) => { const all = []; const next = () => r.readEntries((b) => { if (!b.length) res(all); else { all.push(...b); next(); } }, rej); next(); });
+    const fileOf = (fe) => new Promise((res, rej) => fe.file(res, rej));
+    async function walk(de, prefix) {
+        for (const k of await readAll(de.createReader())) {
+            if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
+            if (k.isDirectory) { if (!LOCAL_SKIP_DIRS.has(k.name)) await walk(k, prefix + k.name + "/"); }
+            else if (!LOCAL_SKIP_FILES.has(k.name)) {
+                try { const f = await fileOf(k); Object.defineProperty(f, "webkitRelativePath", { value: prefix + k.name }); out.push(f); } catch (err) { swallow(err); }
+                if (out.length % 25 === 0) onCount(out.length);
+            }
+        }
+    }
+    await walk(dirEntry, dirEntry.name + "/");
+    return out;
+}
+async function dropFolder(handle, entry) {
+    const ctl = new AbortController(), progress = (n) => opUpdate(`Reading folder\u2026 ${n.toLocaleString()} files`);
+    opStart("Reading folder\u2026", () => ctl.abort());
+    try {
+        const res = handle && handle.kind === "directory" ? await buildFromDirHandle(handle, progress, ctl.signal) : buildFromFileList(await collectDirEntry(entry, progress, ctl.signal));
+        opDone();
+        if (!res.files.size) { openLocalModal("No readable files were found in that folder."); return; }
+        enterLocalMode(res.name, res.root, res.files);
+    } catch (err) {
+        opDone();
+        if (!(err && err.name === "AbortError")) { console.error(err); openLocalModal("The folder could not be read" + (err && err.message ? " (" + err.message + ")." : ".")); }
+    }
+}
+function handleDrop(dt) {
+    // Everything that needs the drop event is read now; the awaits come after.
+    const picks = Array.from(dt.items || []).filter((i) => i.kind === "file").map((i) => ({
+        handle: typeof i.getAsFileSystemHandle === "function" ? i.getAsFileSystemHandle().catch(() => null) : null,
+        entry: typeof i.webkitGetAsEntry === "function" ? i.webkitGetAsEntry() : null,
+        file: i.getAsFile(),
+    }));
+    if (!picks.length) return;
+    (async () => {
+        const handles = await Promise.all(picks.map((x) => x.handle));
+        const dir = picks.findIndex((x, i) => (handles[i] && handles[i].kind === "directory") || (x.entry && x.entry.isDirectory));
+        if (dir >= 0) { await dropFolder(handles[dir], picks[dir].entry); return; }
+        const files = picks.map((x) => x.file).filter(Boolean);
+        if (files.length === 1) { submitSource(files[0], true); return; }
+        const res = buildFromFileList(files);
+        if (!res.files.size) { openLocalModal("No readable files were found in that selection."); return; }
+        enterLocalMode(res.name, res.root, res.files);
+    })();
+}
+function setupDropOpen() {
+    const hint = document.createElement("div");
+    hint.id = "dropHint";
+    hint.setAttribute("aria-hidden", "true");
+    hint.innerHTML = "<span>Drop a folder or files to open them</span>";
+    document.body.appendChild(hint);
+    let depth = 0, timer = 0;
+    const hasFiles = (e) => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+    const hide = () => { depth = 0; clearTimeout(timer); document.body.classList.remove("dropping"); };
+    document.addEventListener("dragenter", (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; document.body.classList.add("dropping"); });
+    document.addEventListener("dragover", (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        clearTimeout(timer);
+        timer = setTimeout(hide, 1200); // a drag that left the window without a dragleave
+    });
+    document.addEventListener("dragleave", (e) => { if (hasFiles(e) && --depth <= 0) hide(); });
+    document.addEventListener("drop", (e) => { if (!hasFiles(e)) return; e.preventDefault(); hide(); handleDrop(e.dataTransfer); });
+}
 function setupNewFeatureListeners() {
+    setupDropOpen();
     setupExtraSource();
     document.getElementById("playlistQuality").addEventListener("click", () => { if (document.getElementById("qualityMenu")) closeQualityMenu(); else openQualityMenu(); });
     // Media events don't bubble, so catch them on the way down: picture size known or changed -> refresh the quality icon and label.

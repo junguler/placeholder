@@ -1071,7 +1071,7 @@ html[data-thumb="l"] .tw-pane .file-grid { grid-template-columns: repeat(auto-fi
     html[data-thumb="s"] .file-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); --gi: 2.25rem; }
     html[data-thumb="l"] .file-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); --gi: 5rem; }
 }
-.settings-control button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text, var(--accent)); }
+.settings-control button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 @media (max-width: 768px) { .file-grid { --gi: 3.25rem; } }
 .tw-pane .file-grid { --gi: 3.5rem; }
 
@@ -2093,6 +2093,8 @@ html[data-vivid],
 html[data-vivid] *,
 html[data-vivid] *::before,
 html[data-vivid] *::after { forced-color-adjust: none !important; }
+/* Vivid: the picked state must read stronger than its neighbors, not dimmer (accent text is a muted tint on the flat page color). */
+html[data-vivid] .settings-control button[aria-pressed="true"] { color: var(--text-primary); border-color: var(--text-primary); font-weight: 700; box-shadow: inset 0 0 0 1px var(--text-primary); }
 @media (forced-colors: active) {
     html[data-vivid] { --bw: 2px; }
     html[data-vivid] :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
@@ -2252,8 +2254,7 @@ html[data-theme="light"] .view-btn.active { box-shadow: inset 0 0 0 1px var(--bo
     :root:not([data-theme]) .view-btn.active { box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 }
 /* Active view button in the high-contrast themes (background and surface were identical, so nothing showed) */
-html[data-theme="hc-dark"] .view-btn.active, html[data-theme="hc-light"] .view-btn.active { background: var(--accent); color: var(--on-accent, #fff); }
-html[data-theme="hc-light"] .view-btn.active { color: #fff; }
+html[data-theme="hc-dark"] .view-btn.active, html[data-theme="hc-light"] .view-btn.active { background: var(--accent-solid, var(--accent)); color: var(--on-accent, #fff); }
 
 /* Selects: same flat look as the rest, with a themed chevron instead of the OS one (concrete keeps its own look) */
 html:not([data-theme="concrete"]) .sort-select, html:not([data-theme="concrete"]) .eq-preset {
@@ -2376,6 +2377,7 @@ html[data-theme="dialup"] input[type="number"] { border:0; box-shadow:var(--sk);
 html[data-theme="dialup"] .header { background:linear-gradient(90deg,var(--accent-solid),color-mix(in srgb,var(--accent-solid),#fff 38%)); border-bottom:0; color:var(--on-accent); }
 html[data-theme="dialup"] .header .logo, html[data-theme="dialup"] .header .breadcrumb-item, html[data-theme="dialup"] .header .breadcrumb-item.current,
 html[data-theme="dialup"] .header .breadcrumb-separator, html[data-theme="dialup"] .header .breadcrumb-pin-btn { color:var(--on-accent); }
+html[data-theme="dialup"] .settings-menu-title { color:var(--text-primary); }
 html[data-theme="dialup"] .header .breadcrumb-item:hover:not(.current) { background:rgba(0,0,0,0.28); }
 html[data-theme="dialup"] .tree-panel,
 html[data-theme="dialup"] .modal,
@@ -4393,8 +4395,8 @@ function applyTintColor() {
             const v = stock(k);
             if (!v) continue;
             const surface = k === "--on-control" ? (out["--control-surface"] || bg) : bg;
-            const need = Math.min(contrastRatio(v, k === "--on-control" ? (stock("--control-surface") || bgStock) : bgStock), 4.5) * 0.98;
-            out[k] = hc ? v : readableTextColor(tint(v, textAmt), surface, need);
+            const stockR = contrastRatio(v, k === "--on-control" ? (stock("--control-surface") || bgStock) : bgStock), need = stockR >= 4.5 ? 4.6 : stockR * 0.98; // stock text that passes AA keeps passing after the tint
+            out[k] = hc ? v : fitToSurfaces(tint(v, textAmt), k === "--on-control" ? [[surface, need]] : [[surface, need], [out["--bg-secondary"] || surface, need], [out["--bg-tertiary"] || surface, need]]); // shifts lightness only, so the hue stays the picked one (the old fallback flipped it)
         }
         const bAmt = Math.min(activeS * 0.5, 50);
         const bc = stock("--border-color");
@@ -4417,7 +4419,7 @@ function applyTintColor() {
         const hoverSurface = out["--control-surface-hover"] || fillSurface;
         // As for Vivid: content on buttons must read on the button and its hover color.
         if (out["--on-control"]) out["--on-control"] = fitToSurfaces(out["--on-control"], [[fillSurface, hc ? 7 : 4.5], [hoverSurface, hc ? 7 : 4.5]]);
-        out["--accent-text"] = fitToSurfaces(out["--accent-text"], [[bg, hc ? 7 : 4.5]]);
+        out["--accent-text"] = fitToSurfaces(out["--accent-text"], [[bg, hc ? 7 : 4.5], [out["--bg-secondary"] || bg, hc ? 7 : 4.5]]); // also reads on the header/sidebar tone
         out["--accent-on-control"] = fitToSurfaces(out["--accent-text"], [[fillSurface, hc ? 7 : 4.5], [hoverSurface, hc ? 7 : 4.5]]);
         out["--stat-fill"] = fitToSurfaces(hslToHex(h, Math.min(85, activeS * 1.2), dark ? 62 : 40), [[fillSurface, 3], [bg, 3]]);
         for (const [k, v] of Object.entries(out)) root.setProperty(k, v);

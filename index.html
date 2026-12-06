@@ -4202,7 +4202,11 @@ const PlayerGlyphs = (() => {
     }
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) { if (retryTimer) clearTimeout(retryTimer); retryTimer = 0; }
-        else if (canWork()) { pump(); scheduleRetry(); }
+        else if (canWork()) {
+            // a swap that was cut short by hiding the tab is picked up again here
+            for (const v of liveViews()) if (v.svg && v.gifFor !== v.tok && ready.has(v.idx)) putGif(v, v.tok);
+            pump(); scheduleRetry();
+        }
     });
 
     // ---- 6. showing a glyph on an .audio-icon tile
@@ -4284,10 +4288,10 @@ const PlayerGlyphs = (() => {
             }
             return;
         }
-        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) { URL.revokeObjectURL(url); return; }
+        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) { URL.revokeObjectURL(url); if (v.tok === tok) v.gifFor = -1; return; }
         const hadSvg = !!v.svg, w0 = performance.now();
         if (hadSvg) await atLoopEnd(v, tok);
-        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) { URL.revokeObjectURL(url); return; }
+        if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) { URL.revokeObjectURL(url); if (v.tok === tok) v.gifFor = -1; return; }
         placeAfterLast(v, img);
         await tick();
         if (v.tok !== tok || !v.el.isConnected || !canWork() || reduced()) {
@@ -4295,6 +4299,7 @@ const PlayerGlyphs = (() => {
             const at = v.els.indexOf(img);
             if (at >= 0) v.els.splice(at, 1);
             URL.revokeObjectURL(url);
+            if (v.tok === tok) v.gifFor = -1;
             return;
         }
         v.svg = null; v.anim = null;

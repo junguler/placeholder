@@ -3670,8 +3670,6 @@ const GLYPH_CSS = `.gl{display:block;width:100%;height:100%;overflow:hidden;font
 
 .gl .bb{animation-duration:1.1s}
 
-
-
 .gl .shake{animation-duration:.4s}
 
 @keyframes cwig{0%{transform:translate(0,0)}22%{transform:translate(1px,.6px)}47%{transform:translate(-.8px,.9px)}81%{transform:translate(.6px,-.6px)}}
@@ -6397,15 +6395,15 @@ const WAVE_KEY = "waveform", XFADE_KEY = "crossfadeSec";
 const WAVE_FAR_C = 12;    // how fast the log scale condenses beyond that
 // Seek bar styles: plain bar, live visualizer, or waveform. Waveform analysis runs only while the waveform is selected.
 const WAVE_LABELS = { wave: "Waveform", bar: "Plain bar", viz: "Visualizer" }, WAVE_SHORT = { wave: "Wave", bar: "Bar", viz: "Viz" };
-// waveChoice is the setting (bar, wave, viz, random; stored 0-3); waveMode is the style showing now. Random never repeats a style and re-rolls whenever a player is built.
-let waveChoice = "bar", waveMode = "bar", waveOn = false;
+// waveChoice is the setting (bar, wave, viz, random; stored 0-3; visualizer when nothing is stored); waveMode is the style showing now. Random never repeats a style and re-rolls whenever a player is built.
+let waveChoice = "viz", waveMode = "viz", waveOn = false;
 const WAVE_CODES = { bar: "0", wave: "1", viz: "2", random: "3" };
 function rollWave() {
     const others = ["bar", "wave", "viz"].filter((x) => x !== waveMode);
     waveMode = others[Math.floor(Math.random() * others.length)];
     waveOn = waveMode === "wave";
 }
-try { const v = store.getItem(WAVE_KEY); waveChoice = v === "1" ? "wave" : v === "2" ? "viz" : v === "3" ? "random" : "bar"; } catch (e) { swallow(e); }
+try { const v = store.getItem(WAVE_KEY); waveChoice = v === "0" ? "bar" : v === "1" ? "wave" : v === "3" ? "random" : "viz"; } catch (e) { swallow(e); }
 if (waveChoice !== "random") { waveMode = waveChoice; waveOn = waveMode === "wave"; }
 const waveInstances = new Set();
 function disposeWaveforms(scope) {

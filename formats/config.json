@@ -1,0 +1,7 @@
+{
+  "name": "regular-config",
+  "version": "1.0.0",
+  "enabled": true,
+  "retries": 3,
+  "tags": ["alpha", "beta"]
+}

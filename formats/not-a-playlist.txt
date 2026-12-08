@@ -1,0 +1,9 @@
+These are listening notes, not a playlist.
+
+The first track I checked today was the SoundHelix sample at
+https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3
+and it sounded great. Tomorrow I want to look into the Ogg demos
+from the Codeskulptor asset library as well.
+
+This file must NOT be detected as a playlist: it is prose, with a
+single link mentioned mid-sentence.

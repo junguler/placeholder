@@ -2871,7 +2871,7 @@ body.dropping #dropHint { display: flex; }
                                     <div class="settings-row">
                                         <span class="settings-label">Open playlists in the player</span>
                                         <label class="switch">
-                                            <input type="checkbox" id="playlistToPlayerToggle" aria-label="Skip the list view and start the player when you open a playlist (m3u, m3u8, pls, asx, xspf or wpl)" />
+                                            <input type="checkbox" id="playlistToPlayerToggle" aria-label="Skip the list view and start the player when you open a playlist (m3u, m3u8, pls, asx, xspf, wpl, or a txt/csv/json file that parses as one)" />
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
@@ -9907,10 +9907,12 @@ function parsePlaylistItems(text, base) {
         return console.error("Error parsing playlist:", err), [];
     }
 }
-// True when the text is one of the supported playlist formats with at least one playable entry (used to offer Play on txt/csv/json files).
+// True when the text is one of the supported playlist formats with at least two playable entries (used to offer
+// Play on txt/csv/json files). Two, not one: a prose text file that merely mentions a link parses as a one-entry
+// "playlist" through the csv row scan, and a single link alone doesn't make a data file a playlist.
 function looksLikePlaylistText(text) {
     try {
-        return parsePlaylistItems(text, "").length > 0;
+        return parsePlaylistItems(text, "").length > 1;
     } catch (err) {
         return false;
     }
@@ -15310,6 +15312,8 @@ async function openFile(filePath, fileType, fileName, plain) {
                     renderTextPreview(bodyEl, text, fileName, truncated);
                     // A txt/csv/json file that is really a playlist (a link per line or per row): offer Play like a real playlist file.
                     revealPlaylistPlay(filePath, text, truncated);
+                    // With "Open playlists in the player" on, a file that just turned out to be a playlist starts as well.
+                    if (playlistToPlayer && !plain && isPlaylistFile) { await startPlaylistMode(); break; }
                     bodyEl.classList.add("scrollable");
                 } catch (err) {
                     showUnavailable(bodyEl, fileName, fileUrl, err);
@@ -18912,6 +18916,16 @@ const TWIN = (() => {
             openPath: (q) => openPathIn(p, q),
         };
     }
+    // A csv/tsv/json/txt preview whose content parses as a playlist (a link per line or per row, or a JSON track list):
+    // offer Play here too, like a real playlist file. Regular data files parse as zero entries and keep the buttons hidden.
+    function revealInlinePlaylist(p, item, text, truncated) {
+        if (kindOf(item) === "playlist" || truncated || !text) return;
+        if (!looksLikePlaylistText(text)) return;
+        const view = paneEl(p.id).querySelector(".tw-view");
+        if (!view) return;
+        view.querySelector(".vb-play").hidden = false;
+        view.querySelector(".vb-playother").hidden = false;
+    }
     async function renderInline(p, item, full, body, mySeq) {
         const stale = () => p.seq !== mySeq;
         const c = ctxOf(p.source);
@@ -18960,6 +18974,7 @@ const TWIN = (() => {
                     const res = await fetchTextPreview(url);
                     if (stale()) return;
                     mountTable(body, res.text, res.truncated, item.name);
+                    revealInlinePlaylist(p, item, res.text, res.truncated);
                     body.classList.add("scrollable");
                     break;
                 }
@@ -18985,6 +19000,7 @@ const TWIN = (() => {
                     const { text, truncated } = await fetchTextPreview(url);
                     if (stale()) return;
                     renderTextPreview(body, text, item.name, truncated);
+                    revealInlinePlaylist(p, item, text, truncated);
                     body.classList.add("scrollable");
                     break;
                 }

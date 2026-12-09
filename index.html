@@ -1112,11 +1112,9 @@ html[data-theme="concrete"] .file-icon svg.ib { --bg-secondary: #ffffff; }
 #playlistQuality[data-manual="1"] { border-color: var(--accent); }
 .pv-actions { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
 
-/* Thumbnail size (S / M / L) in the main grid's stats line and in the head of a twin panel showing a grid */
+/* Thumbnail size (S / M / L) in the main grid's stats line only; a twin panel does it with its Thumbs button (see TWIN.setView) */
 .stats-bar .ts-ctl { margin-left: auto; align-items: center; }
 .ts-ctl button { padding: 0.1rem 0.45rem; line-height: 1.4; }
-.tw-tools .ts-ctl { gap: 0.15rem; }
-.tw-tools .ts-ctl button { padding: 0.15rem 0.35rem; }
 
 .file-card { transition: border-color var(--transition), background-color var(--transition); }
 
@@ -5343,7 +5341,7 @@ function applyThumbSize(v) {
     document.documentElement.dataset.thumb = thumbSize;
     document.querySelectorAll(".ts-ctl [data-ts]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ts === thumbSize)));
 }
-// The S/M/L control sits in each grid's bar: the main stats line and each twin panel's head (see thumbSizeCtl()).
+// The S/M/L control sits in the main grid's stats line only (see thumbSizeCtl()); in the twin panels the Thumbs button cycles the size instead.
 function thumbSizeCtl() {
     return `<span class="settings-control ts-ctl" role="group" aria-label="Thumbnail size (Ctrl + mouse wheel over a grid does the same)">${THUMB_SIZES.map((k) => `<button type="button" data-ts="${k}" aria-pressed="${k === thumbSize}" title="${THUMB_NAMES[k]} thumbnails" aria-label="${THUMB_NAMES[k]} thumbnails">${k.toUpperCase()}</button>`).join("")}</span>`;
 }
@@ -18133,14 +18131,13 @@ const TWIN = (() => {
             <span class="tw-tools">
                 <button type="button" class="settings-btn tw-favtab" data-tl="Stars" data-need aria-pressed="${p.tab === "fav"}" title="${p.tab === "fav" ? "Back to the files" : "Favorites and pinned folders"}" aria-label="${p.tab === "fav" ? "Back to the files of panel " : "Favorites of panel "}${p.id + 1}">${p.tab === "fav" ? icons.starFilled : icons.starOutline}</button>
                 <button type="button" class="settings-btn tw-rectab" data-tl="Recent" data-need aria-pressed="${p.tab === "recent"}" title="${p.tab === "recent" ? "Back to the files" : "Recently opened files"}" aria-label="${p.tab === "recent" ? "Back to the files of panel " : "Recently opened files of panel "}${p.id + 1}">${icons.clock}</button>
-                ${grid ? thumbSizeCtl() : ""}
                 ${grid ? `<select class="sort-select tw-sort" aria-label="Sort panel ${p.id + 1} by">${sorts.map(([v, l]) => `<option value="${v}"${v === p.sort ? " selected" : ""}>${l}</option>`).join("")}</select>` : ""}
                 ${canShuffle ? `<button type="button" class="settings-btn tw-shuf" data-tl="Shuffle" data-need title="Shuffle play: a random playlist, sound or video of this folder" aria-label="Shuffle play this folder in panel ${p.id + 1}">${icons.shuffleCtl}</button>` : ""}
                 ${canRandom ? `<button type="button" class="settings-btn tw-rand" data-tl="Random" data-need title="Random play from the whole ${p.source === "local" ? "local folder" : "library"}" aria-label="Random play from the whole ${p.source === "local" ? "local folder" : "library"} in panel ${p.id + 1}">${icons.dice}</button>` : ""}
                 <button type="button" class="settings-btn tw-zip" data-tl="Zip" data-need title="Download this folder as a zip" aria-label="Download this folder as a zip">${ICON.zip}</button>
                 <span class="view-toggle" role="group" aria-label="View of panel ${p.id + 1}">
                     <button type="button" class="view-btn tw-vbtn${grid ? "" : " active"}" data-v="list" data-tl="List" title="List" aria-label="List view" aria-pressed="${!grid}">${ICON.list}</button>
-                    <button type="button" class="view-btn tw-vbtn${grid ? " active" : ""}" data-v="grid" data-tl="Thumbs" title="Grid" aria-label="Grid view" aria-pressed="${grid}">${ICON.grid}</button>
+                    <button type="button" class="view-btn tw-vbtn${grid ? " active" : ""}" data-v="grid" data-tl="Thumbs" title="${grid ? "Thumbnails (click again to change their size)" : "Thumbnails (back at the normal size)"}" aria-label="${grid ? "Grid view, click again to change the thumbnail size" : "Grid view"}" aria-pressed="${grid}">${ICON.grid}</button>
                 </span>
             </span>
             ${T.menu === p.id ? menuHtml(p) : ""}`;
@@ -18721,8 +18718,13 @@ const TWIN = (() => {
         save();
     }
     function setView(p, v) {
-        if (p.view === v) return;
+        if (p.view === v) {
+            // Thumbnails already showing: the Thumbs button steps the size m -> l -> s -> m (a panel head has no S/M/L buttons).
+            if (v === "grid") { setThumbSize(THUMB_SIZES[(THUMB_SIZES.indexOf(thumbSize) + 1) % THUMB_SIZES.length]); announce(`${THUMB_NAMES[thumbSize]} thumbnails`); }
+            return;
+        }
         p.view = v;
+        if (v === "grid") setThumbSize("m"); // coming from the list: thumbnails return at the normal size, further clicks step m -> l -> s
         renderPane(p.id);
         save();
     }

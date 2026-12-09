@@ -8251,14 +8251,22 @@ function copyStreamInfo() {
     let text;
     if (currentPlaylist.length > 0) {
         const item = currentPlaylist[currentPlaylistIndex];
-        if (!item) return;
-        text = item.header ? `${item.header}\n${item.url}` : item.url;
+        if (!item || !item.url) return;
+
+        // M3U entries already carry their original directive block. Other
+        // playlist formats (PLS, ASX, XSPF, WPL, JSON, CSV and plain text)
+        // are normalized to { title, url } entries; synthesize the equivalent
+        // EXTINF line so the copy action always includes a usable stream header.
+        const header = String(item.header || "").trim();
+        const title = String(item.title || "").replace(/[\\r\\n]+/g, " ").trim();
+        const streamHeader = header || (title ? `#EXTINF:-1,${title}` : "");
+        text = streamHeader ? `${streamHeader}\\n${item.url}` : item.url;
     } else if (currentFilePath) {
         text = LOCAL.active ? currentFilePath : new URL(hostedUrl(currentFilePath), window.location.href).href;
     } else {
         return;
     }
-    text += "\n";
+    text += "\\n";
     const done = () => {
         if (btn) {
             btn.classList.add("copied");

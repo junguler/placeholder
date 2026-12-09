@@ -2018,7 +2018,8 @@ body.twin-on .header-actions { margin-left: auto; }
 /* The active panel (target of Tab, the keyboard and the copy-folder button) is framed in the accent colour with a tinted header; the other is quieter. */
 .tw-pane { transition: opacity 0.12s ease; }
 .tw-pane.active { border-top-color: var(--accent); outline: 2px solid var(--accent); outline-offset: calc(-1 * var(--bw) - 1px); z-index: 1; }
-.tw-pane:not(.active) .tw-scroll, .tw-pane:not(.active) .tw-status { opacity: 0.88; }
+/* 0.9, not lower: the dimming is also applied to the muted metadata text, which must stay readable (4.5:1) in the light themes, where 0.88 dipped just under. */
+.tw-pane:not(.active) .tw-scroll, .tw-pane:not(.active) .tw-status { opacity: 0.9; }
 .tw-pane:not(.active) .tw-head { background: var(--bg-secondary); color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) { .tw-pane { transition: none; } }
 .tw-head { position: relative; display: flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.4rem; background: var(--bg-secondary); border-bottom: var(--bw) solid var(--border-color); flex-shrink: 0; min-width: 0; }
@@ -2074,7 +2075,11 @@ body.twin-on .header-actions { margin-left: auto; }
 @container twp (max-width: 24em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 80px; } .tw-pane .col-time, .tw-pane .col-date, .tw-pane .col-ext { display: none; } .tw-src-text { display: none; } }
 @container twp (max-width: 30em) { .tw-tools .tw-zip { display: none; } }
 .tw-split { position: relative; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
-.tw-split.dragging, .tw-split:focus-visible { background: var(--accent); outline: none; }
+/* The separator role sits on a dedicated full-size handle: the strip keeps its drag/double-click behavior, and the tool buttons are its siblings
+   (not its children), because a separator must not contain interactive controls. The tools paint above the handle (later positioned sibling). */
+.tw-split-sep { position: absolute; inset: 0; }
+.tw-split-tools { position: relative; }
+.tw-split.dragging, .tw-split-sep:focus-visible { background: var(--accent); outline: none; }
 @media (hover: hover) {
 .tw-split:hover { background: var(--accent); outline: none; }
 }
@@ -5428,10 +5433,11 @@ function formatFileSize(bytes) {
     return parseFloat(v.toFixed(2)) + " " + SIZE_UNITS[i];
 }
 // "1.2 MB" text of a file, made on first use and kept ("—" while only the lean index has loaded). Folders have none.
+// The text is escaped on the way out: the index is untrusted, so a size text it may carry (or anything a future caller caches here) can never reach the markup raw.
 function sizeText(item) {
     let t = item.sizeFormatted;
     if (t === undefined && item.type === "file") t = item.sizeFormatted = typeof item.size === "number" ? formatFileSize(item.size) : "—";
-    return t;
+    return escapeHtml(t);
 }
 // A search result's folder trail, from its full path.
 function navPathOf(item) {
@@ -5441,11 +5447,20 @@ function isPlaylistExtension(e) {
     const t = e.toLowerCase();
     return t.endsWith(".m3u") || t.endsWith(".m3u8") || t.endsWith(".pls") || t.endsWith(".asx") || t.endsWith(".xspf") || t.endsWith(".wpl");
 }
+// The categories an index entry may carry (the same set CAT_EXT maps extensions to): anything else from an untrusted index is read as "other".
+const CAT_SET = new Set(["image", "video", "audio", "playlist", "document", "font", "archive", "code", "markup", "style", "data", "text", "other"]);
 function preprocessFiles(nodes, pathPrefix = "") {
     // The folder's lowercase/normalized forms are made once; each item adds only its short name.
     const parentLower = pathPrefix.toLowerCase();
     const parentNorm = parentLower.replace(/[^a-z0-9]+/g, " ").trim();
     for (const node of nodes) {
+        // The index is untrusted input: drop a size text it may carry (only its byte sizes are used) and keep its category among ours,
+        // because the category reaches class and data-category attributes raw wherever it falls back to (the icon type), and nodes are
+        // rendered both from allFiles and straight from the tree (twin panels), so they are cleaned here, once, in place.
+        if (node.type === "file") {
+            delete node.sizeFormatted;
+            if (!CAT_SET.has(node.category)) node.category = "other";
+        }
         const currentPathStr = pathPrefix ? `${pathPrefix}/${node.name}` : node.name;
         const nameLower = node.name.toLowerCase();
         const searchKey = pathPrefix ? parentLower + "/" + nameLower : nameLower;
@@ -9665,7 +9680,7 @@ function render() {
                     : `<img class="file-thumbnail file-thumbnail-inline lazy" ${LOCAL.active ? `data-lpath="${escapeHtml(clickPath)}"` : `data-src="${escapeHtml(hostedUrl(clickPath))}"`} alt="" loading="lazy" decoding="async">`;
             }
             html += `
-            <div class="file-card" data-file="${escapeHtml(clickPath)}" data-category="${item.category}" data-name="${escapeHtml(item.name)}" tabindex="0" role="link" aria-label="Open file ${escapeHtml(item.name)}">
+            <div class="file-card" data-file="${escapeHtml(clickPath)}" data-category="${escapeHtml(item.category)}" data-name="${escapeHtml(item.name)}" tabindex="0" role="link" aria-label="Open file ${escapeHtml(item.name)}">
               ${renderStarButton("file", clickPath)}
               ${thumbnailHtml}
               <div class="file-icon ${iconType}${xcAttr}">${iconSvg}</div>
@@ -15044,6 +15059,8 @@ function recentList() {
     try { l = JSON.parse(store.getItem(RECENT_KEY) || "[]"); } catch (e) { swallow(e); }
     const now = Date.now();
     recentCache = Array.isArray(l) ? l.filter((x) => x && typeof x.p === "string" && typeof x.n === "string" && typeof x.t === "number" && now - x.t < RECENT_KEEP_MS).slice(0, RECENT_MAX) : [];
+    // A stored category began life as index data, so it is held to the same whitelist before it reaches an icon class.
+    recentCache.forEach((x) => { if (!CAT_SET.has(x.c)) x.c = ""; });
     return recentCache;
 }
 function recentSave() { try { store.setItem(RECENT_KEY, JSON.stringify(recentCache || [])); } catch (e) { swallow(e); } }
@@ -18771,7 +18788,8 @@ const TWIN = (() => {
             lb.title = t; lb.setAttribute("aria-label", t); lb.dataset.tl = T.vert ? "Side" : "Stack";
         }
         sp.classList.toggle("centered", Math.abs(T.r - 50) < 0.05);
-        sp.setAttribute("aria-valuenow", String(Math.round(T.r)));
+        const sep = sp.querySelector(".tw-split-sep");
+        if (sep) sep.setAttribute("aria-valuenow", String(Math.round(T.r)));
         // Curtain: the panel in a collapsed track is tucked away, not closed (a player inside keeps playing).
         const cur = curtainId();
         if (T.panes.length) {
@@ -18791,7 +18809,8 @@ const TWIN = (() => {
             announce(cur !== -1 ? `Panel ${cur + 1} tucked away, still running. Drag the divider back to show it.` : "Both panels visible");
         }
         T.lastCurtain = cur;
-        sp.setAttribute("aria-orientation", isStacked() ? "horizontal" : "vertical");
+        const sepEl = sp.querySelector(".tw-split-sep");
+        if (sepEl) sepEl.setAttribute("aria-orientation", isStacked() ? "horizontal" : "vertical");
         if (T.ready && T.panes.length) syncInputs();
         const mx = sp.querySelector('[data-act="max"]');
         if (mx) { const on = T.max !== -1; mx.setAttribute("aria-pressed", String(on)); mx.title = on ? "Show both panels" : "Fill the window with this panel"; mx.setAttribute("aria-label", mx.title); mx.dataset.tl = on ? "Both" : "Fill"; }
@@ -19717,7 +19736,8 @@ const TWIN = (() => {
                     <div class="meta-bar tw-meta" tabindex="0" role="region" aria-label="File details" hidden></div>
                 </div>
                 <div class="tw-media"></div></section>`;
-            tw.innerHTML = shell(0) + `<div class="tw-split" role="separator" tabindex="0" aria-label="Resize the panels" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="Drag to resize. It snaps to 50/50 in the middle and tucks a panel away at either edge (it keeps playing). Double-click to reset.">
+            tw.innerHTML = shell(0) + `<div class="tw-split" title="Drag to resize. It snaps to 50/50 in the middle and tucks a panel away at either edge (it keeps playing). Double-click to reset.">
+                <span class="tw-split-sep" role="separator" tabindex="0" aria-label="Resize the panels" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></span>
                 <span class="tw-split-tools">
                     <button type="button" data-act="swap" data-tl="Swap" data-need title="Swap the two panels" aria-label="Swap the two panels">${ICON.swap}</button>
                     <button type="button" data-act="layout" data-tl="Stack" data-need title="Stack the panels top and bottom" aria-label="Stack the panels top and bottom">${ICON.rows}</button>
@@ -20993,7 +21013,8 @@ dbgBoot();
             if (i < 0) return null;
             const o = 10 + i + 45; // text + NUL
             if (o + 8 > tag.length) return null;
-            return (((tag[o] & 1) * 4294967296) + rd32(tag, o + 4)) / 90000;
+            // RFC 8216 §3.4: the low 32 bits are bytes 4-7 and the 33rd bit is the least-significant bit of byte 3.
+            return (((tag[o + 3] & 1) * 4294967296) + rd32(tag, o + 4)) / 90000;
         }
 
         // One ADTS or MPEG-audio frame header at b[i] -> { len, rate, ch, ... } or null.
@@ -21380,11 +21401,17 @@ dbgBoot();
             get autoLevelEnabled() { return this._auto; }
 
             loadSource(url) {
+                // A second loadSource starts over from the new manifest: without this the loading loop would keep the old levels and never fetch the new playlist.
                 this.url = absUrl(url, location.href);
-                if (this.media) this._run();
+                this.levels = [];
+                this._cur = -1;
+                this._shown = -1;
+                if (this.media) { this._resetPlayback(); this._run(); }
             }
             attachMedia(el) {
                 this.media = el;
+                clearInterval(this._timer); // a second attach must not leak the first watcher
+                this._resetPlayback(); // a new MediaSource means a new SourceBuffer: the old init-segment and placement state must not be reused
                 const ms = (this.ms = new MediaSource());
                 const obj = URL.createObjectURL(ms);
                 this._objUrl = obj;
@@ -21405,8 +21432,10 @@ dbgBoot();
                     if (this._objUrl && el.src === this._objUrl) el.removeAttribute("src");
                 }
                 try { if (this.ms && this.ms.readyState === "open") this.ms.endOfStream(); } catch (e) {}
+                if (this._objUrl) { try { URL.revokeObjectURL(this._objUrl); } catch (e) {} } // also covers an attach whose sourceopen never fired
                 this.media = this.ms = this.sb = null;
                 this._ev = {};
+                this._resetPlayback(); // and an attachMedia after this starts with a clean SourceBuffer, not the old init-segment key
             }
             // Rebuilds the MediaSource and carries on from the playhead (VOD) or the live edge.
             recoverMediaError() {
@@ -21564,7 +21593,8 @@ dbgBoot();
                     if (frag.key) data = await this._decrypt(data, frag, fc.signal);
                     if (this._pending || !ok()) return;
                     unit = await this._convert(data, frag, lv, d, fc.signal);
-                    if (this._pending || !ok() || !unit) return;
+                    if (this._pending || !ok()) return;
+                    if (!unit) { this.nextSn = frag.sn + 1; return; } // nothing usable in this segment (e.g. video without parameter sets yet): move on, or the same one would be refetched forever
                     await this._append(unit, fc.signal);
                     this._misses = 0;
                     this._afterAppend(frag, idx, unit, d);
@@ -21690,6 +21720,7 @@ dbgBoot();
                 else info = mp4Info(data);
                 let codecs = info.codecs.join(",") || lv.codecSet;
                 const mime = `${info.video || lv.videoCodec ? "video" : "audio"}/mp4${codecs ? `; codecs="${codecs}"` : ""}`;
+                if (frag.disc) { this._tsOff = null; this._base = frag.start; } // a discontinuity can restart the media clock: re-derive the offset for this run
                 if (this._tsOff === null) { // place the first segment of a run at the playlist position (VOD) or at 0 (live)
                     const t = firstDecodeTime(data, info.scales);
                     this._tsOff = t == null ? 0 : this._base - t;

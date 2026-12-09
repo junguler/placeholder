@@ -10054,7 +10054,8 @@ function parsePlaylistItems(text, base, asM3u) {
         if (plain.length) plFmt = "text";
         return plain;
     } catch (err) {
-        return console.error("Error parsing playlist:", err), [];
+        console.error("Error parsing playlist:", err);
+        return [];
     }
 }
 // True when the text is one of the supported playlist formats with at least two playable entries (used to offer
@@ -10073,8 +10074,9 @@ async function parsePlaylist(e, t) {
         const items = parsePlaylistItems(s, e.substring(0, e.lastIndexOf("/") + 1), /\.m3u8?(?:$|[?#])/i.test(e) || /^blob:/i.test(e));
         plLast = { name: decodeURIComponent(String(e).split(/[?#]/)[0].split("/").pop() || "").slice(0, 80), fmt: plFmt, n: items.length };
         return items;
-    } catch (e) {
-        return console.error("Error parsing playlist:", e), [];
+    } catch (err) {
+        console.error("Error parsing playlist:", err);
+        return [];
     }
 }
 function setPlaylistBuffering(isBuffering) {

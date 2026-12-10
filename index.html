@@ -17370,7 +17370,7 @@ async function fetchPreviewJson(url) {
 // Safety: only endpoints on the index's own origin and inside its own site folder are accepted, so the JSON cannot send the viewer elsewhere.
 // One catalogue reader feeds both entry points: "Load extra source" (a visitor feature, opens as a virtual folder, see apiLibrary)
 // and the hidden five-tap preview (see loadRadioApiIndex). Endpoints themselves are read by the ordinary playlist parser (parsePlaylistItems).
-const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 5000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
+const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 10000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
 const API_TITLE_HINT = /\b(?:station|radio|channel|service|display|title|names?|labels?|genre|category|collection|playlist)\b/;
 const API_STATS = { url: "", name: "", count: 0, unit: "playlists", opened: 0, failed: 0, last: "" }; // debug panel: the API library on screen and how its playlists fared
 

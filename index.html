@@ -5454,11 +5454,12 @@ function preprocessFiles(nodes, pathPrefix = "") {
     const parentLower = pathPrefix.toLowerCase();
     const parentNorm = parentLower.replace(/[^a-z0-9]+/g, " ").trim();
     for (const node of nodes) {
-        // The index is untrusted input: drop a size text it may carry (only its byte sizes are used) and keep its category among ours,
-        // because the category reaches class and data-category attributes raw wherever it falls back to (the icon type), and nodes are
-        // rendered both from allFiles and straight from the tree (twin panels), so they are cleaned here, once, in place.
+        // The index is untrusted input: keep its category among ours, because the category reaches class and data-category attributes raw
+        // wherever it falls back to (the icon type), and nodes are rendered both from allFiles and straight from the tree (twin panels),
+        // so they are cleaned here, once, in place. A size text is dropped only when the byte size makes it redundant (or it is not a string):
+        // older indexes carry only the text, and getItemSize/sizeText still need it. sizeText escapes it on the way out.
         if (node.type === "file") {
-            delete node.sizeFormatted;
+            if (typeof node.size === "number" || typeof node.sizeFormatted !== "string") delete node.sizeFormatted;
             if (!CAT_SET.has(node.category)) node.category = "other";
         }
         const currentPathStr = pathPrefix ? `${pathPrefix}/${node.name}` : node.name;
@@ -21406,9 +21407,10 @@ dbgBoot();
                 this.levels = [];
                 this._cur = -1;
                 this._shown = -1;
-                if (this.media) { this._resetPlayback(); this._run(); }
+                if (this.media) { this._rebuildMediaSource(); this._run(); }
             }
             attachMedia(el) {
+                if (this.media && this._onSeeking) this.media.removeEventListener("seeking", this._onSeeking); // a second attach must not leak the first listener
                 this.media = el;
                 clearInterval(this._timer); // a second attach must not leak the first watcher
                 this._resetPlayback(); // a new MediaSource means a new SourceBuffer: the old init-segment and placement state must not be reused
@@ -21442,6 +21444,13 @@ dbgBoot();
                 const el = this.media;
                 if (!el) return;
                 const t = el.currentTime;
+                this._rebuildMediaSource();
+                if (!this.live) this._resumeAt = t;
+                this._run();
+            }
+            // A fresh MediaSource on the attached element with clean per-run state (the old SourceBuffer goes with the old MediaSource).
+            _rebuildMediaSource() {
+                const el = this.media;
                 this._gen++;
                 if (this._abort) this._abort.abort();
                 try { if (this.ms.readyState === "open") this.ms.endOfStream(); } catch (e) {}
@@ -21450,9 +21459,7 @@ dbgBoot();
                 const obj = (this._objUrl = URL.createObjectURL(ms));
                 this._opened = new Promise((res) => ms.addEventListener("sourceopen", () => { URL.revokeObjectURL(obj); res(); }, { once: true }));
                 this._resetPlayback();
-                if (!this.live) this._resumeAt = t;
                 el.src = obj;
-                this._run();
             }
 
             _resetPlayback() {
@@ -21720,7 +21727,10 @@ dbgBoot();
                 else info = mp4Info(data);
                 let codecs = info.codecs.join(",") || lv.codecSet;
                 const mime = `${info.video || lv.videoCodec ? "video" : "audio"}/mp4${codecs ? `; codecs="${codecs}"` : ""}`;
-                if (frag.disc) { this._tsOff = null; this._base = frag.start; } // a discontinuity can restart the media clock: re-derive the offset for this run
+                // A discontinuity can restart the media clock: re-derive the offset so the segment lands where the buffered media ends.
+                // frag.start is relative to the current playlist window (it shifts on every live reload), so it is not used here; with nothing
+                // buffered yet, _base already holds the start position (seek or run start).
+                if (frag.disc) { this._tsOff = null; if (this._ring.length) this._base = this._ring[this._ring.length - 1].end; }
                 if (this._tsOff === null) { // place the first segment of a run at the playlist position (VOD) or at 0 (live)
                     const t = firstDecodeTime(data, info.scales);
                     this._tsOff = t == null ? 0 : this._base - t;

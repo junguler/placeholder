@@ -2018,7 +2018,8 @@ body.twin-on .header-actions { margin-left: auto; }
 /* The active panel (target of Tab, the keyboard and the copy-folder button) is framed in the accent colour with a tinted header; the other is quieter. */
 .tw-pane { transition: opacity 0.12s ease; }
 .tw-pane.active { border-top-color: var(--accent); outline: 2px solid var(--accent); outline-offset: calc(-1 * var(--bw) - 1px); z-index: 1; }
-.tw-pane:not(.active) .tw-scroll, .tw-pane:not(.active) .tw-status { opacity: 0.88; }
+/* 0.9, not lower: the dimming is also applied to the muted metadata text, which must stay readable (4.5:1) in the light themes, where 0.88 dipped just under. */
+.tw-pane:not(.active) .tw-scroll, .tw-pane:not(.active) .tw-status { opacity: 0.9; }
 .tw-pane:not(.active) .tw-head { background: var(--bg-secondary); color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) { .tw-pane { transition: none; } }
 .tw-head { position: relative; display: flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.4rem; background: var(--bg-secondary); border-bottom: var(--bw) solid var(--border-color); flex-shrink: 0; min-width: 0; }
@@ -2074,7 +2075,11 @@ body.twin-on .header-actions { margin-left: auto; }
 @container twp (max-width: 24em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 80px; } .tw-pane .col-time, .tw-pane .col-date, .tw-pane .col-ext { display: none; } .tw-src-text { display: none; } }
 @container twp (max-width: 30em) { .tw-tools .tw-zip { display: none; } }
 .tw-split { position: relative; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
-.tw-split.dragging, .tw-split:focus-visible { background: var(--accent); outline: none; }
+/* The separator role sits on a dedicated full-size handle: the strip keeps its drag/double-click behavior, and the tool buttons are its siblings
+   (not its children), because a separator must not contain interactive controls. The tools paint above the handle (later positioned sibling). */
+.tw-split-sep { position: absolute; inset: 0; }
+.tw-split-tools { position: relative; }
+.tw-split.dragging, .tw-split-sep:focus-visible { background: var(--accent); outline: none; }
 @media (hover: hover) {
 .tw-split:hover { background: var(--accent); outline: none; }
 }
@@ -5428,10 +5433,11 @@ function formatFileSize(bytes) {
     return parseFloat(v.toFixed(2)) + " " + SIZE_UNITS[i];
 }
 // "1.2 MB" text of a file, made on first use and kept ("—" while only the lean index has loaded). Folders have none.
+// The text is escaped on the way out: the index is untrusted, so a size text it may carry (or anything a future caller caches here) can never reach the markup raw.
 function sizeText(item) {
     let t = item.sizeFormatted;
     if (t === undefined && item.type === "file") t = item.sizeFormatted = typeof item.size === "number" ? formatFileSize(item.size) : "—";
-    return t;
+    return escapeHtml(t);
 }
 // A search result's folder trail, from its full path.
 function navPathOf(item) {
@@ -5441,11 +5447,21 @@ function isPlaylistExtension(e) {
     const t = e.toLowerCase();
     return t.endsWith(".m3u") || t.endsWith(".m3u8") || t.endsWith(".pls") || t.endsWith(".asx") || t.endsWith(".xspf") || t.endsWith(".wpl");
 }
+// The categories an index entry may carry (the same set CAT_EXT maps extensions to): anything else from an untrusted index is read as "other".
+const CAT_SET = new Set(["image", "video", "audio", "playlist", "document", "font", "archive", "code", "markup", "style", "data", "text", "other"]);
 function preprocessFiles(nodes, pathPrefix = "") {
     // The folder's lowercase/normalized forms are made once; each item adds only its short name.
     const parentLower = pathPrefix.toLowerCase();
     const parentNorm = parentLower.replace(/[^a-z0-9]+/g, " ").trim();
     for (const node of nodes) {
+        // The index is untrusted input: keep its category among ours, because the category reaches class and data-category attributes raw
+        // wherever it falls back to (the icon type), and nodes are rendered both from allFiles and straight from the tree (twin panels),
+        // so they are cleaned here, once, in place. A size text is dropped only when the byte size makes it redundant (or it is not a string):
+        // older indexes carry only the text, and getItemSize/sizeText still need it. sizeText escapes it on the way out.
+        if (node.type === "file") {
+            if (typeof node.size === "number" || typeof node.sizeFormatted !== "string") delete node.sizeFormatted;
+            if (!CAT_SET.has(node.category)) node.category = "other";
+        }
         const currentPathStr = pathPrefix ? `${pathPrefix}/${node.name}` : node.name;
         const nameLower = node.name.toLowerCase();
         const searchKey = pathPrefix ? parentLower + "/" + nameLower : nameLower;
@@ -9665,7 +9681,7 @@ function render() {
                     : `<img class="file-thumbnail file-thumbnail-inline lazy" ${LOCAL.active ? `data-lpath="${escapeHtml(clickPath)}"` : `data-src="${escapeHtml(hostedUrl(clickPath))}"`} alt="" loading="lazy" decoding="async">`;
             }
             html += `
-            <div class="file-card" data-file="${escapeHtml(clickPath)}" data-category="${item.category}" data-name="${escapeHtml(item.name)}" tabindex="0" role="link" aria-label="Open file ${escapeHtml(item.name)}">
+            <div class="file-card" data-file="${escapeHtml(clickPath)}" data-category="${escapeHtml(item.category)}" data-name="${escapeHtml(item.name)}" tabindex="0" role="link" aria-label="Open file ${escapeHtml(item.name)}">
               ${renderStarButton("file", clickPath)}
               ${thumbnailHtml}
               <div class="file-icon ${iconType}${xcAttr}">${iconSvg}</div>
@@ -15044,6 +15060,8 @@ function recentList() {
     try { l = JSON.parse(store.getItem(RECENT_KEY) || "[]"); } catch (e) { swallow(e); }
     const now = Date.now();
     recentCache = Array.isArray(l) ? l.filter((x) => x && typeof x.p === "string" && typeof x.n === "string" && typeof x.t === "number" && now - x.t < RECENT_KEEP_MS).slice(0, RECENT_MAX) : [];
+    // A stored category began life as index data, so it is held to the same whitelist before it reaches an icon class.
+    recentCache.forEach((x) => { if (!CAT_SET.has(x.c)) x.c = ""; });
     return recentCache;
 }
 function recentSave() { try { store.setItem(RECENT_KEY, JSON.stringify(recentCache || [])); } catch (e) { swallow(e); } }
@@ -17198,7 +17216,18 @@ function closeLocalModal() {
     restoreModalFocus("localModal");
 }
 
-const PREVIEW = { active: false, base: "", label: "", url: "", saved: null, busy: false, pending: null };
+const PREVIEW = { active: false, base: "", label: "", url: "", saved: null, busy: false, pending: null, radioPaths: [], radioApiActive: false };
+// The radio API is an optional source for the five-tap preview menu. Its catalogue is adapted to the
+// existing file-index shape; each virtual .json entry still points to its real API endpoint.
+const RADIO_API_INDEX_URL = "https://junguler.github.io/m3u-rest-api/api/index.json";
+const RADIO_API_BASE = "https://junguler.github.io/m3u-rest-api/";
+function clearPreviewRadioPlaylistMarks() {
+    for (const item of PREVIEW.radioPaths) {
+        if (item.had) PLAYLIST_LIKE.add(item.path);
+        else PLAYLIST_LIKE.delete(item.path);
+    }
+    PREVIEW.radioPaths = [];
+}
 let previewTaps = [];
 function previewTap() {
     const now = Date.now();
@@ -17250,6 +17279,7 @@ function previewFilesBase(spec, data, jsonUrl) {
     return jsonUrl.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
 }
 function previewLabel(base) {
+    if (base === RADIO_API_BASE) return "Radio API";
     const m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+\/[^/]+)\/(.+?)\/?$/.exec(base);
     if (m) { try { return `${m[1]}@${decodeURIComponent(m[2])}`; } catch (err) { return `${m[1]}@${m[2]}`; } }
     try { return new URL(base).host; } catch (err) { return "index"; }
@@ -17260,6 +17290,269 @@ async function fetchPreviewJson(url) {
     catch (err) { throw new Error("Could not reach that link. Check it, and that the file is in a public repo or gist."); }
     if (!res.ok) throw new Error(`GitHub answered ${res.status}. Check the link${res.status === 404 ? " (private repos cannot be read)" : ""}.`);
     try { return await res.json(); } catch (err) { throw new Error("That file is not valid JSON."); }
+}
+function isRadioApiIndexInput(input) {
+    const value = String(input || "").trim();
+    if (value.toLowerCase() === "radio-api") return true;
+    try {
+        const u = new URL(/^https?:\/\//i.test(value) ? value : "https://" + value);
+        const api = new URL(RADIO_API_INDEX_URL);
+        return u.origin === api.origin && u.pathname.replace(/\/+$/, "") === api.pathname;
+    } catch (err) { return false; }
+}
+// The adapter deliberately discovers fields by meaning rather than by a fixed API schema.
+// It still accepts endpoints only from this API's own playlist directory; JSON cannot redirect the viewer elsewhere.
+const RADIO_BAD_LINK_HINT = /(?:logo|image|icon|avatar|thumbnail|cover|banner|artwork|facebook|instagram|twitter|tiktok|telegram|whatsapp|website|homepage|profile|privacy|terms|documentation|docs|api[_-]?doc)/i;
+const RADIO_STREAM_HINT = /(?:streams?|listens?|radios?|stations?|channels?|audio|media|broadcasts?|mounts?|tunes?|players?|playback|playlists?|live|hls|shoutcast|icecast|m3u|mp3|aac|ogg|opus|urls?)/i;
+const RADIO_URL_KEY_HINT = /(?:\burls?\b|\buris?\b|\bhrefs?\b|\bsrcs?\b|\blinks?\b|\bendpoint\w*\b|\baddresses?\b|\b(?:listen|stream|audio|media|source|mount|feed)(?:s|url|uri|link|endpoint)?\b)/i;
+const RADIO_TITLE_HINT = /(?:\b(?:station|radio|channel|service|display|call.?sign|title|names?|labels?|genre|category|collection|playlist)\b)/i;
+const RADIO_MEDIA_EXT = /\.(?:mp3|aac|aacp|m4a|m4b|ogg|oga|opus|flac|wav|wma|aiff|m3u|m3u8|pls|asx|xspf|wpl|mp4|m4v|webm|mpd)(?:$|[?#])/i;
+const RADIO_ASSET_EXT = /\.(?:png|jpe?g|gif|webp|avif|svg|ico|bmp|css|js|mjs|pdf|woff2?|ttf|eot|zip|gz|json)(?:$|[?#])/i;
+const RADIO_MAX_DISCOVERY_NODES = 120000;
+const RADIO_MAX_DISCOVERY_DEPTH = 14;
+const RADIO_MAX_STATIONS = 30000;
+
+function radioKeyText(parts) {
+    return parts.map((part) => String(part).replace(/([a-z0-9])([A-Z])/g, "$1 $2")).join(" ").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function radioSafeLabel(value) {
+    if (typeof value !== "string") return "";
+    const text = value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!text || text.length > 180 || /^https?:\/\//i.test(text) || /^[\[{]/.test(text)) return "";
+    if (/^(?:null|undefined|unknown|untitled|n\/a|none|true|false)$/i.test(text)) return "";
+    return text;
+}
+function radioCollectLeaves(value, path, out, depth) {
+    if (depth > 6 || !value || typeof value !== "object" || Array.isArray(value)) return;
+    for (const [key, child] of Object.entries(value)) {
+        const next = path.concat(key);
+        if (typeof child === "string" && child.trim()) out.push({ value: child.trim(), path: next });
+        else if (child && typeof child === "object" && !Array.isArray(child)) radioCollectLeaves(child, next, out, depth + 1);
+    }
+}
+function radioTitleScore(value, path) {
+    const label = radioSafeLabel(value);
+    if (!label) return -100;
+    const key = radioKeyText(path);
+    if (/\b(?:url|uri|href|src|link|endpoint|address|stream|listen|audio|media|source|logo|image|icon|id|uuid|count|size|updated|generated|file|path)\b/.test(key)) return -100;
+    let score = 0;
+    const leaf = radioKeyText(path.slice(-1));
+    if (/\b(?:station|radio|channel|display|call sign|callsign)\b.*\b(?:name|title|label)\b/.test(key)) score += 9;
+    else if (/\b(?:names?|titles?|labels?)\b/.test(leaf)) score += 7;
+    else if (/\b(?:station|radio|channel|service)\b/.test(leaf)) score += 5;
+    else if (RADIO_TITLE_HINT.test(key)) score += 3;
+    if (/\b(?:description|summary|caption)\b/.test(key)) score += 1.2;
+    if (label.length < 2) score -= 2;
+    if (/^(?:stream|listen|live|radio station|station|channel|playlist|music)$/i.test(label)) score -= 2;
+    return score;
+}
+function radioResolveStreamUrl(value, baseUrl) {
+    if (typeof value !== "string" || !value.trim() || value.length > 4096) return null;
+    const raw = value.trim();
+    if (/^(?:javascript|data|blob|file|ftp|mailto):/i.test(raw)) return null;
+    let url;
+    try { url = new URL(raw, baseUrl); } catch (err) { return null; }
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (!url.hostname || url.username || url.password) return null;
+    if (RADIO_ASSET_EXT.test(url.pathname)) return null;
+    if (/^(?:localhost|127\.|0\.|10\.|192\.168\.|169\.254\.)/i.test(url.hostname)) return null;
+    if (/(?:facebook\.com|instagram\.com|twitter\.com|x\.com|tiktok\.com|telegram\.me|t\.me|youtube\.com|youtu\.be|wa\.me)$/i.test(url.hostname)) return null;
+    url.hash = "";
+    return url.href;
+}
+function radioUrlScore(value, path, inArray, titleScore, baseUrl) {
+    const url = radioResolveStreamUrl(value, baseUrl);
+    if (!url) return null;
+    const key = radioKeyText(path), leaf = radioKeyText(path.slice(-1));
+    if (RADIO_BAD_LINK_HINT.test(key)) return null;
+    let score = 0;
+    if (RADIO_URL_KEY_HINT.test(key)) score += 3.1;
+    if (RADIO_STREAM_HINT.test(key)) score += 4.2;
+    if (/\b(?:url|uri|href|src|link|endpoint|address)\b/.test(leaf)) score += 1.1;
+    if (inArray) score += 1.1;
+    if (titleScore >= 6) score += 1.1;
+    if (titleScore >= 8 && /\b(?:source|feed|endpoint|address)\b/.test(key)) score += 1.7;
+    if (RADIO_MEDIA_EXT.test(url)) score += 3.2;
+    if (/(?:\/stream|\/listen|\/live|\/radio|\/broadcast|\/audio)(?:\/|$|[?#])/i.test(url)) score += 2.2;
+    if (/[?&](?:listen|stream|mount|radio|audio)=/i.test(url)) score += 1.5;
+    // A generic `url` field in a station-like array is still a valid common shape (including extensionless root streams).
+    if (score < 4.3) return null;
+    return { url, score };
+}
+function radioFallbackTitle(url) {
+    try {
+        const u = new URL(url), tail = decodeURIComponent(u.pathname.split("/").filter(Boolean).pop() || "");
+        const cleaned = tail.replace(/\.(?:mp3|aac|aacp|m4a|ogg|oga|opus|flac|wav|m3u8?|pls|asx|xspf|wpl)$/i, "").replace(/[_-]+/g, " ").trim();
+        return cleaned || u.hostname;
+    } catch (err) { return String(url); }
+}
+function radioDiscoverStations(data, baseUrl) {
+    const found = new Map();
+    let visited = 0;
+    function add(url, title, titleScore, urlScore) {
+        if (!url || found.size >= RADIO_MAX_STATIONS) return;
+        const cleanTitle = radioSafeLabel(title) || radioFallbackTitle(url);
+        const old = found.get(url);
+        if (!old || titleScore > old.titleScore || (titleScore === old.titleScore && urlScore > old.urlScore)) {
+            found.set(url, { url, title: cleanTitle, titleScore, urlScore });
+        }
+    }
+    function walk(value, path, inArray, depth) {
+        if (++visited > RADIO_MAX_DISCOVERY_NODES || depth > RADIO_MAX_DISCOVERY_DEPTH || value == null) return;
+        if (Array.isArray(value)) {
+            for (let i = 0; i < value.length && visited < RADIO_MAX_DISCOVERY_NODES; i++) walk(value[i], path.concat(String(i)), true, depth + 1);
+            return;
+        }
+        if (typeof value === "string") {
+            const candidate = radioUrlScore(value, path, inArray, 0, baseUrl);
+            if (candidate) add(candidate.url, "", 0, candidate.score);
+            return;
+        }
+        if (typeof value !== "object") return;
+
+        const leaves = [];
+        radioCollectLeaves(value, [], leaves, 0);
+        let bestTitle = "", bestTitleScore = 0;
+        for (const leaf of leaves) {
+            const score = radioTitleScore(leaf.value, leaf.path);
+            if (score > bestTitleScore) { bestTitle = leaf.value; bestTitleScore = score; }
+        }
+        let bestUrl = null;
+        for (const leaf of leaves) {
+            const candidate = radioUrlScore(leaf.value, leaf.path, inArray, bestTitleScore, baseUrl);
+            if (candidate && (!bestUrl || candidate.score > bestUrl.score)) bestUrl = candidate;
+        }
+        if (bestUrl) add(bestUrl.url, bestTitle, bestTitleScore, bestUrl.score);
+
+        for (const [key, child] of Object.entries(value)) {
+            if (child && typeof child === "object") walk(child, path.concat(key), Array.isArray(child), depth + 1);
+            else if (typeof child === "string") {
+                // Direct URL-valued strings are already considered with their local object context above.
+                // Standalone URLs in named arrays are handled by the string branch when walking that array.
+                continue;
+            }
+        }
+    }
+    walk(data, [], false, 0);
+    return Array.from(found.values()).map((item) => plMake(item.url, item.title));
+}
+function radioCatalogueCandidates(data) {
+    const apiBase = new URL(RADIO_API_BASE), allowedPrefix = apiBase.pathname.replace(/\/?$/, "/") + "api/playlists/";
+    const byUrl = new Map();
+    let visited = 0;
+    function resolveEndpoint(raw) {
+        if (typeof raw !== "string" || !raw.trim() || raw.length > 2048) return null;
+        let value = raw.trim();
+        // Accept common relative forms without depending on which property contains them.
+        if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value) && !value.startsWith("/")) {
+            if (/^playlists\//i.test(value)) value = "api/" + value;
+            else if (/^[^/]+\.json(?:[?#].*)?$/i.test(value)) value = "api/playlists/" + value;
+        }
+        let endpoint;
+        try { endpoint = new URL(value, apiBase); } catch (err) { return null; }
+        if (endpoint.origin !== apiBase.origin || endpoint.protocol !== apiBase.protocol || !endpoint.pathname.startsWith(allowedPrefix) || !/\.json$/i.test(endpoint.pathname)) return null;
+        if (endpoint.username || endpoint.password) return null;
+        endpoint.search = ""; endpoint.hash = "";
+        return endpoint;
+    }
+    function walk(value, path, inArray, depth) {
+        if (++visited > RADIO_MAX_DISCOVERY_NODES || depth > RADIO_MAX_DISCOVERY_DEPTH || value == null) return;
+        if (Array.isArray(value)) {
+            for (let i = 0; i < value.length && visited < RADIO_MAX_DISCOVERY_NODES; i++) walk(value[i], path.concat(String(i)), true, depth + 1);
+            return;
+        }
+        if (typeof value === "string") {
+            const endpoint = resolveEndpoint(value);
+            if (endpoint) {
+                const key = endpoint.href;
+                const name = radioFallbackTitle(key);
+                if (!byUrl.has(key)) byUrl.set(key, { endpoint, name, nameScore: 0 });
+            }
+            return;
+        }
+        if (typeof value !== "object") return;
+        const leaves = [];
+        radioCollectLeaves(value, [], leaves, 0);
+        for (const leaf of leaves) {
+            const endpoint = resolveEndpoint(leaf.value);
+            if (!endpoint) continue;
+            const key = endpoint.href;
+            let bestName = "", bestScore = 0;
+            for (const label of leaves) {
+                const candidateScore = radioTitleScore(label.value, label.path);
+                if (candidateScore > bestScore) { bestName = label.value; bestScore = candidateScore; }
+            }
+            const current = byUrl.get(key);
+            if (!current || bestScore > current.nameScore) {
+                byUrl.set(key, { endpoint, name: radioSafeLabel(bestName) || radioFallbackTitle(key), nameScore: bestScore });
+            }
+        }
+        for (const child of Object.values(value)) if (child && typeof child === "object") walk(child, path, Array.isArray(child), depth + 1);
+    }
+    walk(data, [], false, 0);
+    return Array.from(byUrl.values());
+}
+async function loadRadioApiIndex() {
+    const data = await fetchPreviewJson(RADIO_API_INDEX_URL);
+    if (!data || typeof data !== "object") throw new Error("The radio API returned an empty or invalid catalogue.");
+    const candidates = radioCatalogueCandidates(data);
+    const apiBase = new URL(RADIO_API_BASE), children = [], radioPaths = [], usedNames = new Set();
+    for (let i = 0; i < candidates.length; i++) {
+        const candidate = candidates[i], endpoint = candidate.endpoint;
+        let repoPath;
+        try { repoPath = endpoint.pathname.slice(apiBase.pathname.length).split("/").map((part) => decodeURIComponent(part)).join("/"); }
+        catch (err) { continue; }
+        if (!repoPath || repoPath.split("/").some((part) => !part || part === "." || part === "..")) continue;
+        let stem = String(candidate.name || "").replace(/[\/\\\u0000-\u001f\u007f]/g, "_").replace(/\s+/g, " ").trim();
+        stem = stem.replace(/\.json$/i, "").slice(0, 150) || `playlist-${i + 1}`;
+        const baseName = stem;
+        let fileName = stem + ".json", suffix = 2;
+        while (usedNames.has(fileName.toLowerCase())) fileName = `${baseName} (${suffix++}).json`;
+        usedNames.add(fileName.toLowerCase());
+        children.push({ name: fileName, type: "file", category: "playlist", repo: repoPath });
+        radioPaths.push(fileName);
+    }
+    if (!children.length) throw new Error("The radio API catalogue loaded, but no playlist JSON endpoints could be discovered under its playlist directory.");
+    return {
+        index: { generated: data.generatedAt || data.generated || "", root: children },
+        url: RADIO_API_INDEX_URL,
+        base: RADIO_API_BASE,
+        full: null,
+        radioApi: true,
+        radioPaths,
+        radioCount: children.length
+    };
+}
+
+// Install a source-scoped parser bridge. It normalizes only this API's genre JSON while the Radio API
+// preview is active; the ordinary playlist parser and all other sources retain their original behavior.
+const RADIO_API_ORIGINAL_PARSE = parsePlaylistForCurrent;
+let radioApiParserInstalled = false;
+function radioApiOwnsPlaylistUrl(value) {
+    try {
+        const u = new URL(value, location.href), base = new URL(RADIO_API_BASE);
+        return u.origin === base.origin && u.pathname.startsWith(base.pathname.replace(/\/?$/, "/") + "api/playlists/") && /\.json$/i.test(u.pathname);
+    } catch (err) { return false; }
+}
+function setRadioApiParser(enabled) {
+    if (enabled && !radioApiParserInstalled) {
+        parsePlaylistForCurrent = async function (url, path) {
+            if (PREVIEW.radioApiActive && radioApiOwnsPlaylistUrl(url)) {
+                const raw = await fetchTextCached(url);
+                let json;
+                try { json = JSON.parse(raw.replace(/^\uFEFF/, "")); }
+                catch (err) { throw new Error("This Radio API playlist endpoint did not return valid JSON."); }
+                const items = radioDiscoverStations(json, url);
+                plLast = { name: radioFallbackTitle(url), fmt: "radio-json", n: items.length };
+                return items;
+            }
+            return RADIO_API_ORIGINAL_PARSE(url, path);
+        };
+        radioApiParserInstalled = true;
+    } else if (!enabled && radioApiParserInstalled) {
+        parsePlaylistForCurrent = RADIO_API_ORIGINAL_PARSE;
+        radioApiParserInstalled = false;
+    }
 }
 function checkPreviewFull(data) {
     if (!data || !Array.isArray(data.root)) throw new Error("That JSON has no \u201croot\u201d list, so it does not look like a file_index.json.");
@@ -17277,6 +17570,7 @@ function previewShortSpec(input) {
     return { urls: [site + "file_index.json", rawOf("main"), rawOf("master")] };
 }
 async function loadPreviewIndex(jsonIn, filesIn) {
+    if (isRadioApiIndexInput(jsonIn)) return loadRadioApiIndex();
     const sh = previewShortSpec(jsonIn);
     if (sh) {
         let firstErr = null;
@@ -17347,6 +17641,9 @@ function previewPathExists(pathArr) {
 }
 function enterPreview(index, url, base, pending) {
     if (document.getElementById("modal").classList.contains("active")) closeModal();
+    setRadioApiParser(false);
+    PREVIEW.radioApiActive = false;
+    clearPreviewRadioPlaylistMarks();
     const parked = installPreviewIndex(index);
     PREVIEW.active = true; PREVIEW.url = url; PREVIEW.base = base; PREVIEW.label = previewLabel(base); PREVIEW.pending = pending || null;
     fetchCache.clear();
@@ -17359,6 +17656,9 @@ function enterPreview(index, url, base, pending) {
 }
 function exitPreview() {
     if (!PREVIEW.active) return;
+    setRadioApiParser(false);
+    PREVIEW.radioApiActive = false;
+    clearPreviewRadioPlaylistMarks();
     if (document.getElementById("modal").classList.contains("active")) closeModal();
     const saved = PREVIEW.saved, parked = LOCAL.active && LOCAL.hosted ? LOCAL.hosted : null;
     PREVIEW.active = false; PREVIEW.saved = null; PREVIEW.base = ""; PREVIEW.url = ""; PREVIEW.label = ""; PREVIEW.pending = null;
@@ -17391,10 +17691,10 @@ function openPreviewModal() {
     if (!$("previewJsonInput").value) $("previewJsonInput").value = store.getItem("previewJsonUrl") || "";
     if (!$("previewFilesInput").value) $("previewFilesInput").value = store.getItem("previewFilesFrom") || "";
     // Developer shortcuts (an intentional easter egg for quick testing; visitors never open this dialog). Do NOT remove them in a cleanup or audit.
-    // Each fills the box with the short user/repo form, which loadPreviewIndex expands.
+    // Each fills the box with a known source; Radio API is adapted locally, the repo presets use the normal index loader.
     const presets = $("pvPresets");
     presets.textContent = "";
-    for (const [label, spec] of [["placeholder", "junguler/placeholder"], ["m3u-repo", "junguler/m3u-radio-music-playlists"]]) {
+    for (const [label, spec] of [["placeholder", "junguler/placeholder"], ["m3u-repo", "junguler/m3u-radio-music-playlists"], ["radio-api", RADIO_API_INDEX_URL]]) {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "theme-reset-btn local-pick";
@@ -17427,11 +17727,24 @@ async function submitPreview() {
     previewSetStatus("Loading\u2026");
     try {
         const res = await loadPreviewIndex(jsonIn, filesIn);
-        try { store.setItem("previewJsonUrl", jsonIn.trim()); store.setItem("previewFilesFrom", filesIn.trim()); } catch (err) { /* storage blocked: the links are just not remembered */ }
+        try {
+            store.setItem("previewJsonUrl", res.radioApi ? res.url : jsonIn.trim());
+            if (res.radioApi) store.removeItem("previewFilesFrom");
+            else store.setItem("previewFilesFrom", filesIn.trim());
+        } catch (err) { /* storage blocked: the links are just not remembered */ }
+        if (res.radioApi) $("previewFilesInput").value = ""; // the API catalogue supplies its own endpoint base
         enterPreview(res.index, res.url, res.base, res.full ? res : null);
+        if (res.radioApi) {
+            PREVIEW.radioApiActive = true;
+            setRadioApiParser(true);
+        }
+        if (res.radioPaths) {
+            PREVIEW.radioPaths = res.radioPaths.map((path) => ({ path, had: PLAYLIST_LIKE.has(path) }));
+            for (const path of res.radioPaths) PLAYLIST_LIKE.add(path);
+        }
         if (res.full) previewFinishFull(res);
         closePreviewModal();
-        announce(`Previewing ${PREVIEW.label}`);
+        announce(`Previewing ${PREVIEW.label}${res.radioApi ? ` · ${res.radioCount.toLocaleString()} playlists` : ""}`);
     } catch (err) {
         previewSetStatus((err && err.message) || "Could not load that index.", true);
     } finally {
@@ -18771,7 +19084,8 @@ const TWIN = (() => {
             lb.title = t; lb.setAttribute("aria-label", t); lb.dataset.tl = T.vert ? "Side" : "Stack";
         }
         sp.classList.toggle("centered", Math.abs(T.r - 50) < 0.05);
-        sp.setAttribute("aria-valuenow", String(Math.round(T.r)));
+        const sep = sp.querySelector(".tw-split-sep");
+        if (sep) sep.setAttribute("aria-valuenow", String(Math.round(T.r)));
         // Curtain: the panel in a collapsed track is tucked away, not closed (a player inside keeps playing).
         const cur = curtainId();
         if (T.panes.length) {
@@ -18791,7 +19105,8 @@ const TWIN = (() => {
             announce(cur !== -1 ? `Panel ${cur + 1} tucked away, still running. Drag the divider back to show it.` : "Both panels visible");
         }
         T.lastCurtain = cur;
-        sp.setAttribute("aria-orientation", isStacked() ? "horizontal" : "vertical");
+        const sepEl = sp.querySelector(".tw-split-sep");
+        if (sepEl) sepEl.setAttribute("aria-orientation", isStacked() ? "horizontal" : "vertical");
         if (T.ready && T.panes.length) syncInputs();
         const mx = sp.querySelector('[data-act="max"]');
         if (mx) { const on = T.max !== -1; mx.setAttribute("aria-pressed", String(on)); mx.title = on ? "Show both panels" : "Fill the window with this panel"; mx.setAttribute("aria-label", mx.title); mx.dataset.tl = on ? "Both" : "Fill"; }
@@ -19717,7 +20032,8 @@ const TWIN = (() => {
                     <div class="meta-bar tw-meta" tabindex="0" role="region" aria-label="File details" hidden></div>
                 </div>
                 <div class="tw-media"></div></section>`;
-            tw.innerHTML = shell(0) + `<div class="tw-split" role="separator" tabindex="0" aria-label="Resize the panels" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="Drag to resize. It snaps to 50/50 in the middle and tucks a panel away at either edge (it keeps playing). Double-click to reset.">
+            tw.innerHTML = shell(0) + `<div class="tw-split" title="Drag to resize. It snaps to 50/50 in the middle and tucks a panel away at either edge (it keeps playing). Double-click to reset.">
+                <span class="tw-split-sep" role="separator" tabindex="0" aria-label="Resize the panels" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></span>
                 <span class="tw-split-tools">
                     <button type="button" data-act="swap" data-tl="Swap" data-need title="Swap the two panels" aria-label="Swap the two panels">${ICON.swap}</button>
                     <button type="button" data-act="layout" data-tl="Stack" data-need title="Stack the panels top and bottom" aria-label="Stack the panels top and bottom">${ICON.rows}</button>
@@ -20993,7 +21309,8 @@ dbgBoot();
             if (i < 0) return null;
             const o = 10 + i + 45; // text + NUL
             if (o + 8 > tag.length) return null;
-            return (((tag[o] & 1) * 4294967296) + rd32(tag, o + 4)) / 90000;
+            // RFC 8216 §3.4: the low 32 bits are bytes 4-7 and the 33rd bit is the least-significant bit of byte 3.
+            return (((tag[o + 3] & 1) * 4294967296) + rd32(tag, o + 4)) / 90000;
         }
 
         // One ADTS or MPEG-audio frame header at b[i] -> { len, rate, ch, ... } or null.
@@ -21380,11 +21697,18 @@ dbgBoot();
             get autoLevelEnabled() { return this._auto; }
 
             loadSource(url) {
+                // A second loadSource starts over from the new manifest: without this the loading loop would keep the old levels and never fetch the new playlist.
                 this.url = absUrl(url, location.href);
-                if (this.media) this._run();
+                this.levels = [];
+                this._cur = -1;
+                this._shown = -1;
+                if (this.media) { this._rebuildMediaSource(); this._run(); }
             }
             attachMedia(el) {
+                if (this.media && this._onSeeking) this.media.removeEventListener("seeking", this._onSeeking); // a second attach must not leak the first listener
                 this.media = el;
+                clearInterval(this._timer); // a second attach must not leak the first watcher
+                this._resetPlayback(); // a new MediaSource means a new SourceBuffer: the old init-segment and placement state must not be reused
                 const ms = (this.ms = new MediaSource());
                 const obj = URL.createObjectURL(ms);
                 this._objUrl = obj;
@@ -21405,14 +21729,23 @@ dbgBoot();
                     if (this._objUrl && el.src === this._objUrl) el.removeAttribute("src");
                 }
                 try { if (this.ms && this.ms.readyState === "open") this.ms.endOfStream(); } catch (e) {}
+                if (this._objUrl) { try { URL.revokeObjectURL(this._objUrl); } catch (e) {} } // also covers an attach whose sourceopen never fired
                 this.media = this.ms = this.sb = null;
                 this._ev = {};
+                this._resetPlayback(); // and an attachMedia after this starts with a clean SourceBuffer, not the old init-segment key
             }
             // Rebuilds the MediaSource and carries on from the playhead (VOD) or the live edge.
             recoverMediaError() {
                 const el = this.media;
                 if (!el) return;
                 const t = el.currentTime;
+                this._rebuildMediaSource();
+                if (!this.live) this._resumeAt = t;
+                this._run();
+            }
+            // A fresh MediaSource on the attached element with clean per-run state (the old SourceBuffer goes with the old MediaSource).
+            _rebuildMediaSource() {
+                const el = this.media;
                 this._gen++;
                 if (this._abort) this._abort.abort();
                 try { if (this.ms.readyState === "open") this.ms.endOfStream(); } catch (e) {}
@@ -21421,9 +21754,7 @@ dbgBoot();
                 const obj = (this._objUrl = URL.createObjectURL(ms));
                 this._opened = new Promise((res) => ms.addEventListener("sourceopen", () => { URL.revokeObjectURL(obj); res(); }, { once: true }));
                 this._resetPlayback();
-                if (!this.live) this._resumeAt = t;
                 el.src = obj;
-                this._run();
             }
 
             _resetPlayback() {
@@ -21564,7 +21895,8 @@ dbgBoot();
                     if (frag.key) data = await this._decrypt(data, frag, fc.signal);
                     if (this._pending || !ok()) return;
                     unit = await this._convert(data, frag, lv, d, fc.signal);
-                    if (this._pending || !ok() || !unit) return;
+                    if (this._pending || !ok()) return;
+                    if (!unit) { this.nextSn = frag.sn + 1; return; } // nothing usable in this segment (e.g. video without parameter sets yet): move on, or the same one would be refetched forever
                     await this._append(unit, fc.signal);
                     this._misses = 0;
                     this._afterAppend(frag, idx, unit, d);
@@ -21690,6 +22022,10 @@ dbgBoot();
                 else info = mp4Info(data);
                 let codecs = info.codecs.join(",") || lv.codecSet;
                 const mime = `${info.video || lv.videoCodec ? "video" : "audio"}/mp4${codecs ? `; codecs="${codecs}"` : ""}`;
+                // A discontinuity can restart the media clock: re-derive the offset so the segment lands where the buffered media ends.
+                // frag.start is relative to the current playlist window (it shifts on every live reload), so it is not used here; with nothing
+                // buffered yet, _base already holds the start position (seek or run start).
+                if (frag.disc) { this._tsOff = null; if (this._ring.length) this._base = this._ring[this._ring.length - 1].end; }
                 if (this._tsOff === null) { // place the first segment of a run at the playlist position (VOD) or at 0 (live)
                     const t = firstDecodeTime(data, info.scales);
                     this._tsOff = t == null ? 0 : this._base - t;

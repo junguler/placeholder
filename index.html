@@ -2907,9 +2907,9 @@ body.dropping #dropHint { display: flex; }
                                         </label>
                                     </div>
                                     <div class="settings-row">
-                                        <span class="settings-label">Close player on outside click</span>
+                                        <span class="settings-label">Close windows on outside click</span>
                                         <label class="switch">
-                                            <input type="checkbox" id="closeOutsideToggle" aria-label="Close the player and file preview when you click on the dark area outside it" />
+                                            <input type="checkbox" id="closeOutsideToggle" aria-label="Close windows, the player and the sound panel when you click outside them. The Settings and Theme menus always close" />
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
@@ -6394,6 +6394,7 @@ function openEqPanel(mediaEl, host) {
     const onOutside = (e) => {
         if (!document.getElementById("eqPanel")) { document.removeEventListener("pointerdown", onOutside, true); return; }
         if (panel.contains(e.target) || (e.target.closest && e.target.closest("#eqBtn"))) return;
+        if (!closeOnOutsideClick) return; // stays open; the listener stays armed for the setting being turned on
         document.removeEventListener("pointerdown", onOutside, true);
         closeEqPanel();
     };
@@ -8110,26 +8111,26 @@ function setupEventListeners() {
         if (e.detail > 0) fsBtn.blur();
     });
     document.getElementById("modal").addEventListener("click", (e) => {
-        if (e.target === e.currentTarget && closeOnOutsideClick) closeModal();
+        if (backdropHit(e)) closeModal();
     });
     document.getElementById("modalContent").addEventListener("click", (e) => e.stopPropagation());
     document.getElementById("modal").addEventListener("keydown", trapModalFocus);
     document.getElementById("shortcutsBtn").addEventListener("click", openShortcutsModal);
     document.getElementById("shortcutsCloseBtn").addEventListener("click", closeShortcutsModal);
     document.getElementById("shortcutsModal").addEventListener("click", (e) => {
-        if (e.target === e.currentTarget) closeShortcutsModal();
+        if (backdropHit(e)) closeShortcutsModal();
     });
     document.getElementById("shortcutsModal").addEventListener("keydown", (e) => trapModalFocus(e, "shortcutsModalContent"));
     document.getElementById("legendBtn").addEventListener("click", openLegendModal);
     document.getElementById("legendCloseBtn").addEventListener("click", closeLegendModal);
     document.getElementById("legendModal").addEventListener("click", (e) => {
-        if (e.target === e.currentTarget) closeLegendModal();
+        if (backdropHit(e)) closeLegendModal();
     });
     document.getElementById("legendModal").addEventListener("keydown", (e) => trapModalFocus(e, "legendModalContent"));
     document.getElementById("statsBtn").addEventListener("click", openStatsModal);
     document.getElementById("statsCloseBtn").addEventListener("click", closeStatsModal);
     document.getElementById("statsModal").addEventListener("click", (e) => {
-        if (e.target === e.currentTarget) closeStatsModal();
+        if (backdropHit(e)) closeStatsModal();
     });
     document.getElementById("statsModal").addEventListener("keydown", (e) => trapModalFocus(e, "statsModalContent"));
     wirePalette();
@@ -8319,7 +8320,7 @@ function setupEventListeners() {
     document.getElementById("playlistSearch").addEventListener("input", renderPlaylistList);
     document.getElementById("playlistListBody").addEventListener("click", playlistRowClick);
     document.getElementById("playlistModal").addEventListener("click", (e) => {
-        if (e.target === e.currentTarget) closePlaylistModal();
+        if (backdropHit(e)) closePlaylistModal();
     });
     document.getElementById("playlistModal").addEventListener("keydown", (e) => trapModalFocus(e, "playlistModalContent"));
     document.getElementById("songsCloseBtn").addEventListener("click", closeSongsModal);
@@ -8330,7 +8331,7 @@ function setupEventListeners() {
     recInit();
     metaInit();
     document.getElementById("songsModal").addEventListener("click", (e) => {
-        if (e.target === e.currentTarget) closeSongsModal();
+        if (backdropHit(e)) closeSongsModal();
     });
     document.getElementById("songsModal").addEventListener("keydown", (e) => trapModalFocus(e, "songsModalContent"));
     document.getElementById("playPlaylistBtn").addEventListener("click", startPlaylistMode);
@@ -10514,8 +10515,11 @@ const BTNSTYLE_KEY = "playerBtnStyle";
 const BTN_STYLES = ["icons", "mixed", "labels", "full"];
 
 let skipDeadStreams = true;
-let closeOnOutsideClick = false; // off by default: a stray click outside the player no longer closes it
-const CLOSE_OUTSIDE_KEY = "closeOnOutsideClick";
+let closeOnOutsideClick = false; // off by default: a stray click outside a window no longer closes it
+const CLOSE_OUTSIDE_KEY = "closeOnOutsideClick"; // key kept from when it only covered the player, so saved choices carry over
+// One rule for every window and panel (player, shortcuts, legend, stats, recordings, playlist, songs, palette, Load extra source, Preview an index, local folder, confirmations, sound panel):
+// a press outside closes it only while the setting is on. Settings and Theme menus are the exception and always close (setupDropdown); do not route them through this.
+function backdropHit(e) { return closeOnOutsideClick && e.target === e.currentTarget; }
 let playlistToPlayer = false; // off by default: opening an m3u/m3u8 shows its list (text) first, and Play starts it
 const PL_TO_PLAYER_KEY = "playlistToPlayer";
 let playSession = null;
@@ -13446,7 +13450,7 @@ function recInit() {
         }
     });
     recEl("recCloseBtn").addEventListener("click", closeRecModal);
-    recEl("recModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeRecModal(); });
+    recEl("recModal").addEventListener("click", (e) => { if (backdropHit(e)) closeRecModal(); });
     recEl("recModal").addEventListener("keydown", (e) => {
         if (e.key === "Escape") { e.stopPropagation(); closeRecModal(); } else trapModalFocus(e, "recModalContent");
     });
@@ -13504,7 +13508,7 @@ function notice(text, ms = 6000) {
     opStart(text);
     opDone(text, ms);
 }
-// A non-freezing confirmation. Resolves true for the main button, false for the other, Esc or an outside click.
+// A non-freezing confirmation. Resolves true for the main button, false for the other, Esc or (when the outside-click setting is on) an outside click.
 let askResolve = null;
 function askInline(message, okLabel = "OK", noLabel = "Cancel") {
     return new Promise((resolve) => {
@@ -13532,7 +13536,7 @@ function askClose(result) {
 (function wireAsk() {
     document.getElementById("askOk").addEventListener("click", () => askClose(true));
     document.getElementById("askNo").addEventListener("click", () => askClose(false));
-    document.getElementById("askModal").addEventListener("click", (e) => { if (e.target.id === "askModal") askClose(false); });
+    document.getElementById("askModal").addEventListener("click", (e) => { if (closeOnOutsideClick && e.target.id === "askModal") askClose(false); });
     document.getElementById("askModal").addEventListener("keydown", (e) => {
         if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); askClose(false); }
         else trapModalFocus(e, "askModalContent");
@@ -15282,7 +15286,7 @@ function palItems() {
     add("Settings", "Icon color per file type", click("extColorsToggle"), state("extColorsToggle"), "colors extension");
     add("Settings", "Change color on every visit", click("randomColorToggle"), state("randomColorToggle"), "random theme colour");
     add("Settings", "Skip off-air streams", click("skipDeadToggle"), state("skipDeadToggle"), "playlist dead");
-    add("Settings", "Close player on outside click", click("closeOutsideToggle"), state("closeOutsideToggle"), "modal");
+    add("Settings", "Close windows on outside click", click("closeOutsideToggle"), state("closeOutsideToggle"), "modal player popup dialog backdrop");
     add("Settings", "Open playlists in the player", click("playlistToPlayerToggle"), state("playlistToPlayerToggle"), "m3u autoplay skip list");
     add("Settings", "Seek bar style (waveform, bar, visualizer)", cycleWaveMode, waveChoice === "random" ? "Random" : WAVE_LABELS[waveMode], "wave peaks soundcloud seek visualizer spectrum equalizer bars");
     add("Settings", "Interface text larger", click("fontIncrease"), currentFontSize + "px", "font size bigger");
@@ -15392,7 +15396,7 @@ function wirePalette() {
     const $ = (id) => document.getElementById(id), inp = $("paletteInput");
     $("paletteBtn").addEventListener("click", palOpen);
     $("paletteClose").addEventListener("click", palClose);
-    $("paletteModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) palClose(); });
+    $("paletteModal").addEventListener("click", (e) => { if (backdropHit(e)) palClose(); });
     $("paletteModal").addEventListener("keydown", (e) => trapModalFocus(e, "paletteModalContent"));
     inp.addEventListener("input", () => { PAL.q = inp.value; PAL.sel = 0; palRender(); $("paletteList").scrollTop = 0; });
     inp.addEventListener("keydown", (e) => {
@@ -18218,7 +18222,7 @@ async function submitSource(picked, fromDrop) {
 function setupExtraSource() {
     $("extraBtn").addEventListener("click", openSourceModal);
     $("sourceModalClose").addEventListener("click", closeSourceModal);
-    $("sourceModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeSourceModal(); });
+    $("sourceModal").addEventListener("click", (e) => { if (backdropHit(e)) closeSourceModal(); });
     $("sourceModal").addEventListener("keydown", (e) => trapModalFocus(e, "sourceModalContent"));
     $("sourceLoadBtn").addEventListener("click", () => submitSource());
     $("sourceInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submitSource(); } });
@@ -18323,7 +18327,7 @@ function setupNewFeatureListeners() {
     $("localCloseBtn").addEventListener("click", closeLocalFolder);
     $("modeChipClose").addEventListener("click", () => { if (LOCAL.active) closeLocalFolder(); else exitPreview(); });
     $("previewModalClose").addEventListener("click", closePreviewModal);
-    $("previewModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closePreviewModal(); });
+    $("previewModal").addEventListener("click", (e) => { if (backdropHit(e)) closePreviewModal(); });
     $("previewModal").addEventListener("keydown", (e) => trapModalFocus(e, "previewModalContent"));
     $("previewLoadBtn").addEventListener("click", submitPreview);
     $("pvPresets").addEventListener("click", (e) => {
@@ -18338,7 +18342,7 @@ function setupNewFeatureListeners() {
     $("localDirInput").addEventListener("change", handleDirInput);
     $("localPickBtn").addEventListener("click", () => { $("localDirInput").click(); });
     $("localModalClose").addEventListener("click", closeLocalModal);
-    $("localModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeLocalModal(); });
+    $("localModal").addEventListener("click", (e) => { if (backdropHit(e)) closeLocalModal(); });
     $("localModal").addEventListener("keydown", (e) => trapModalFocus(e, "localModalContent"));
     const rail = $("galleryRail");
     rail.addEventListener("click", (e) => {
@@ -20845,6 +20849,7 @@ function dbgBuild() {
             kv("variant", "mode " + E(g("themeMode") || "default") + " \u00b7 data-variant=" + E(de.getAttribute("data-variant") || "\u2014") + " \u00b7 data-vivid=" + E(de.getAttribute("data-vivid") || "\u2014") + " \u00b7 data-depth=" + E(de.getAttribute("data-depth") || "\u2014"));
             kv("custom color", E(g("themeCustomColor") || "none") + " \u00b7 intensity " + E(g("themeColorIntensity") || "default") + " \u00b7 muted " + E(g("themeMutedColors") || "\u2014") + " \u00b7 random per visit " + E(g("themeRandomColor") || "off"));
             kv("system", [mq("(prefers-color-scheme: dark)") ? "dark" : "light", mq("(forced-colors: active)") ? "forced colors" : "", mq("(prefers-reduced-motion: reduce)") ? "reduced motion" : "", mq("(prefers-contrast: more)") ? "more contrast" : "", mq("(pointer: coarse)") ? "touch" : "mouse"].filter(Boolean).join(" \u00b7 ") + " \u00b7 " + innerWidth + "\u00d7" + innerHeight + " @" + devicePixelRatio);
+            kv("outside click", closeOnOutsideClick ? "closes windows (Settings and Theme menus always close)" : "windows stay open (Settings and Theme menus still close)");
             kv("text size", currentFontSize + " px interface \u00b7 " + previewFontSize + " preview");
             kv("view", E(currentView) + " \u00b7 sort " + E(sortBy) + " \u00b7 thumbs " + E(thumbSize) + " \u00b7 compact " + E(g("compactDensity") || "off") + " \u00b7 tree " + (treeHidden ? "hidden" : "shown"));
             kv("source", (LOCAL.active ? (LOCAL.virtual ? LOCAL.vlabel + " library" : "local folder") : PREVIEW.active ? "preview " + E(PREVIEW.label) : "hosted repo") + " \u00b7 /" + E(currentPath.join("/")) + (searchQuery ? " \u00b7 search \u201c" + E(searchQuery) + "\u201d" : "") + " \u00b7 " + allFiles.length + " files indexed");

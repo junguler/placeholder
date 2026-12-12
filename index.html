@@ -19006,7 +19006,7 @@ const TWIN = (() => {
         updateSearchClearVisibility();
     }
 
-    const pinKeys = new WeakMap(); // pinned array -> Set of JSON keys; the array is only ever reassigned, never mutated
+    const pinKeys = new WeakMap(); // pinned array -> { length, set }; length detects in-place additions
     function starHtml(c, type, val) {
         const folder = type === "folder";
         const on = folder ? pinSetOf(c.pinned).has(JSON.stringify(val)) : (c.favorites || []).includes(val);
@@ -19016,9 +19016,12 @@ const TWIN = (() => {
     const EMPTY_SET = new Set();
     function pinSetOf(pinned) {
         if (!pinned) return EMPTY_SET;
-        let s = pinKeys.get(pinned);
-        if (!s) { s = new Set(pinned.map((x) => JSON.stringify(x))); pinKeys.set(pinned, s); }
-        return s;
+        let cached = pinKeys.get(pinned);
+        if (!cached || cached.length !== pinned.length) {
+            cached = { length: pinned.length, set: new Set(pinned.map((x) => JSON.stringify(x))) };
+            pinKeys.set(pinned, cached);
+        }
+        return cached.set;
     }
     function renderFavs(p, top) {
         const pn = paneEl(p.id);

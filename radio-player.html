@@ -1706,7 +1706,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
             <div class="modal-header">
                 <span class="modal-title" id="modalTitle" role="heading" aria-level="2">Radio Player</span>
                 <div class="modal-actions">
-                    <div class="sa-imports" role="group" aria-label="Import"><button type="button" class="modal-btn sa-import" data-act="saFiles" data-lbl="Files" data-need title="Play audio or video files from this device" aria-label="Play audio or video files from this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3h8l4 4v14H6zM13 3v5h5M9 14h6M9 17h4"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saDir" data-lbl="Folder" data-need title="Play a whole folder from this device (subfolders included)" aria-label="Play a whole folder from this device (subfolders included)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h7l2 3h9v10H3z"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saM3u" data-lbl="M3U" data-need title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more" aria-label="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h12M4 12h12M4 18h7M18 15v5M18 15l3-1"/><circle cx="17" cy="19" r="2.2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saLink" data-lbl="Link" data-need title="Open a playlist, a stream or a file from a link, or paste playlist text" aria-label="Open a playlist, a stream or a file from a link, or paste playlist text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 14l4-4M8 12l-2 2a3 3 0 004 4l2-2M16 12l2-2a3 3 0 00-4-4l-2 2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saGit" data-lbl="GitHub" data-need title="Import playlists from a GitHub repository" aria-label="Import playlists from a GitHub repository"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M7 5v14M7 12c0-4 10-1 10-6M5 3h4v4H5zM5 17h4v4H5zM15 3h4v4h-4z"/></svg></button></div>
+                    <div class="sa-imports" role="group" aria-label="Import"><button type="button" class="modal-btn sa-import" data-act="saFiles" data-lbl="Files" data-need title="Play audio or video files from this device" aria-label="Play audio or video files from this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3h8l4 4v14H6zM13 3v5h5M9 14h6M9 17h4"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saDir" data-lbl="Folder" data-need title="Play a whole folder from this device (subfolders included)" aria-label="Play a whole folder from this device (subfolders included)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h7l2 3h9v10H3z"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saM3u" data-lbl="Playlist" data-need title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more" aria-label="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h12M4 12h12M4 18h7M18 15v5M18 15l3-1"/><circle cx="17" cy="19" r="2.2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saLink" data-lbl="Link" data-need title="Open a playlist, a stream or a file from a link, or paste playlist text" aria-label="Open a playlist, a stream or a file from a link, or paste playlist text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 14l4-4M8 12l-2 2a3 3 0 004 4l2-2M16 12l2-2a3 3 0 00-4-4l-2 2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saGit" data-lbl="GitHub" data-need title="Import playlists from a GitHub repository" aria-label="Import playlists from a GitHub repository"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M7 5v14M7 12c0-4 10-1 10-6M5 3h4v4H5zM5 17h4v4H5zM15 3h4v4h-4z"/></svg></button></div>
                     <button class="modal-btn" id="focusBtn" data-lbl="Clean" data-need aria-pressed="false" title="Hide the side panel and player buttons" aria-label="Hide the side panel and player buttons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
                     <button class="modal-btn" id="fitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit video to view" aria-label="Fit video to view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M8 8h8v8H8z"/></svg></button>
                     <button class="modal-btn" id="fullscreenBtn" data-lbl="Full" aria-pressed="false" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
@@ -1952,7 +1952,6 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                     <div class="shortcut-row"><dt><kbd>F</kbd></dt><dd>Full screen (video)</dd></div>
                     <div class="shortcut-row"><dt><kbd>?</kbd></dt><dd>Show this help</dd></div>
                     <div class="shortcut-row"><dt><kbd>Esc</kbd></dt><dd>Close the open menu or dialog</dd></div>
-                    <div class="shortcut-row"><dt>Drag &amp; drop</dt><dd>Drop files, playlists or whole folders on the player</dd></div>
                 </dl>
             </div>
         </div>
@@ -2065,7 +2064,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
     <input type="file" id="saFileInput" class="sr-only" multiple accept="audio/*,video/*,.m3u,.m3u8,.pls,.xspf,.asx,.wax,.wvx,.wpl,.ram,.csv,.tsv,.json,.txt,.mp3,.aac,.m4a,.ogg,.opus,.flac,.wav,.mp4,.webm,.mkv" tabindex="-1" aria-hidden="true" />
     <input type="file" id="saM3uInput" class="sr-only" multiple accept=".m3u,.m3u8,.pls,.xspf,.asx,.wax,.wvx,.wpl,.ram,.rpm,.csv,.tsv,.txt,.json,audio/x-mpegurl,application/vnd.apple.mpegurl" tabindex="-1" aria-hidden="true" />
     <input type="file" id="saDirInput" class="sr-only" webkitdirectory directory multiple tabindex="-1" aria-hidden="true" />
-    <template id="saEmpty"><div class="sa-empty"><h2>Nothing playing yet</h2><p>Add something to play. Drop files, playlists or a whole folder anywhere on this window.</p><div class="sa-row"><button type="button" class="theme-reset-btn local-pick" data-act="saFiles" title="Play audio or video files from this device">Files</button><button type="button" class="theme-reset-btn local-pick" data-act="saDir" title="Play a whole folder from this device (subfolders included)">Folder</button><button type="button" class="theme-reset-btn local-pick" data-act="saM3u" title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more">M3U</button><button type="button" class="theme-reset-btn local-pick" data-act="saLink" title="Open a playlist, a stream or a file from a link, or paste playlist text">Link</button><button type="button" class="theme-reset-btn local-pick" data-act="saGit" title="Import playlists from a GitHub repository">GitHub</button></div></div></template>
+    <template id="saEmpty"><div class="sa-empty"><h2>Nothing playing yet</h2><p>Play audio or video files, whole folders, playlists, direct links or a whole GitHub repository with the buttons below.</p><div class="sa-row"><button type="button" class="theme-reset-btn local-pick" data-act="saFiles" title="Play audio or video files from this device">Files</button><button type="button" class="theme-reset-btn local-pick" data-act="saDir" title="Play a whole folder from this device (subfolders included)">Folder</button><button type="button" class="theme-reset-btn local-pick" data-act="saM3u" title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more">Playlist</button><button type="button" class="theme-reset-btn local-pick" data-act="saLink" title="Open a playlist, a stream or a file from a link, or paste playlist text">Link</button><button type="button" class="theme-reset-btn local-pick" data-act="saGit" title="Import playlists from a GitHub repository">GitHub</button></div></div></template>
     <div id="srAnnouncer" class="sr-only" aria-live="polite" role="status"></div>
 <script>
 "use strict";
@@ -7413,6 +7412,7 @@ function renderNpStatus() {
     if (song) {
         let hint = "";
         if (s && s.reconnecting) hint = `Reconnecting ${s.retries}/${RECONNECT_MAX}…`;
+        else if (s && s.blocked && !s.everPlayed) hint = "Press play to start";
         else if (s && !s.everPlayed) hint = "Connecting…";
         if (hint) song.setAttribute("data-hint", hint);
         else song.removeAttribute("data-hint");
@@ -10211,6 +10211,25 @@ async function startOwnBuffer(session, el, url, onBlocked, fallback) {
         try { ms.endOfStream(); } catch (e) { swallow(e); }
     }
 }
+// A loaded track can sit paused because the browser refused autoplay (a drop carries no
+// activation in some browsers). The next press anywhere outside a control starts it, so
+// dropping a file plays like pressing play; controls keep acting on their own.
+function resumeOnGesture(session) {
+    if (session.gestureResume) return;
+    const kick = (e) => {
+        document.removeEventListener("pointerdown", kick, true);
+        session.gestureResume = null;
+        if (playSession !== session) return;
+        const el = session.el;
+        if (!el || !el.paused) return;
+        const t = e.target;
+        if (t && t.closest && t.closest("button, input, select, textarea, a, label, video, audio, [role='button'], .settings-dropdown")) return;
+        const p = el.play();
+        if (p && p.catch) p.catch(() => {});
+    };
+    session.gestureResume = kick;
+    document.addEventListener("pointerdown", kick, true);
+}
 function attachStream(session, el, url) {
     const lower = url.toLowerCase();
     session.attemptStartedAt = performance.now();
@@ -10221,10 +10240,14 @@ function attachStream(session, el, url) {
     streamTimeout = setTimeout(() => attemptTimedOut(session), STREAM_TIMEOUT_MS);
     const onBlocked = (err) => {
         // Autoplay was refused: wait for the person to press play instead of skipping.
+        // Some browsers give a drop no activation, so the first press anywhere starts it.
         if (err && err.name === "NotAllowedError" && playSession === session) {
             clearStreamTimeout();
             setPlaylistBuffering(false);
-            announce("Press play to start.");
+            session.blocked = true;
+            announce("Press play (or tap anywhere) to start.");
+            renderNpStatus();
+            resumeOnGesture(session);
         }
     };
     const startHls = () => {
@@ -10334,6 +10357,7 @@ async function playPlaylistTrack(e) {
         nativeHls: false, // HLS handed to the browser's own player (no permission needed)
         video: false, // the stream has pictures (HLS with a video level): played in a <video>, not the sound-only player
         everPlayed: false,
+        blocked: false, // autoplay was refused: waiting for a press (resumeOnGesture) instead of connecting
         glyphHeard: false,
         glyphAcc: 0,
         retries: 0,
@@ -10777,7 +10801,7 @@ function metaStreamUpdate() {
     v.station = item.title;
     if (currentPlaylist.length) v.listpos = (currentFileName ? currentFileName + " · " : "") + (s.index + 1) + " of " + currentPlaylist.length;
     if (s.song) { v.nowplaying = s.song; if (s.songSource) t.nowplaying = s.song + "\nSource: " + s.songSource; }
-    let st = !live ? "Stopped" : s.reconnecting ? "Reconnecting " + s.retries + "/" + RECONNECT_MAX : !s.everPlayed ? "Connecting…" : el && el.paused ? "Paused" : "Playing";
+    let st = !live ? "Stopped" : s.reconnecting ? "Reconnecting " + s.retries + "/" + RECONNECT_MAX : s.blocked && !s.everPlayed ? "Press play to start (autoplay blocked)" : !s.everPlayed ? "Connecting…" : el && el.paused ? "Paused" : "Playing";
     if (s.everPlayed && s.startMs) st += " · started in " + (s.startMs / 1000).toFixed(1) + " s";
     v.status = st;
     const info = liveStreamInfo(s), a = s.audio || {}, ai = {};
@@ -12023,17 +12047,38 @@ async function importFiles(list) {
     return openPlaylistItems(items, media.length === 1 ? saName(media[0].name) : dir || "Local files", made);
 }
 // Folder drops: walk the entries so subfolders count (the browser gives paths through webkitGetAsEntry).
+// Every callback is raced against a timeout, so an engine that never answers can't hang the drop.
+function saEntry(p) {
+    return new Promise((res) => {
+        let done = false;
+        const fin = (v) => { if (!done) { done = true; res(v); } };
+        const t = setTimeout(() => fin(null), 5000);
+        p((v) => { clearTimeout(t); fin(v); }, () => { clearTimeout(t); fin(null); });
+    });
+}
 async function saWalk(entry, prefix, out) {
-    if (entry.isFile) { const f = await new Promise((res) => entry.file(res, () => res(null))); if (f) { f._path = prefix + f.name; out.push(f); } }
+    if (entry.isFile) { const f = await saEntry((ok, err) => entry.file(ok, err)); if (f) { f._path = prefix + f.name; out.push(f); } }
     else if (entry.isDirectory) {
         const rd = entry.createReader(); let batch;
-        do { batch = await new Promise((res) => rd.readEntries(res, () => res([]))); for (const e of batch) await saWalk(e, prefix + entry.name + "/", out); } while (batch.length);
+        do { batch = (await saEntry((ok, err) => rd.readEntries(ok, err))) || []; for (const e of batch) await saWalk(e, prefix + entry.name + "/", out); } while (batch.length);
     }
 }
 async function importDrop(dt) {
     const out = [], ents = [];
-    for (const it of dt.items || []) { const e = it.webkitGetAsEntry && it.webkitGetAsEntry(); if (e) ents.push(e); }
-    if (ents.length) for (const e of ents) await saWalk(e, "", out); else out.push(...dt.files);
+    // Files and entries must be read here, while the drop event is still being handled.
+    const direct = Array.from(dt.files || []); // plain file list: valid right now on every engine
+    // Indexed walk (not for...of): some engines don't give DataTransferItemList an iterator.
+    const items = dt.items;
+    if (items) for (let i = 0; i < items.length; i++) { const e = items[i].webkitGetAsEntry && items[i].webkitGetAsEntry(); if (e) ents.push(e); }
+    const hasDir = ents.some((e) => e.isDirectory);
+    if (hasDir) notice("Reading the folder\u2026", 8000);
+    if (ents.length) {
+        for (const e of ents) await saWalk(e, "", out);
+        // Some engines retire the entry walk once the event is done: fall back to the plain list.
+        if (!out.length && direct.length) out.push(...direct);
+    } else out.push(...direct);
+    // A folder never appears in dt.files, so an empty result here means the entry walk failed.
+    if (!out.length) { notice(hasDir ? "Couldn't read that folder \u2014 the Folder button reads folders reliably." : "Couldn't read what you added \u2014 try the Files or Folder button instead."); return; }
     return importFiles(out);
 }
 // Links go through the viewer's own loader (loadExtraSource): it tells playlists, direct streams, HLS, whole APIs and GitHub repos apart.
@@ -12128,6 +12173,34 @@ async function ghFind() {
 
 // ---- Wiring ----
 function wireImport() {
+    // Files dropped anywhere on the player; folders are walked (importDrop below).
+    // Wired first, so nothing wired after it can keep drag & drop from registering.
+    const hasFiles = (e) => {
+        const dt = e.dataTransfer;
+        if (!dt) return false;
+        const types = Array.from(dt.types || []);
+        // "application/x-moz-file" (Firefox) and item.kind checks cover drags whose type list omits "Files".
+        if (types.includes("Files") || types.includes("application/x-moz-file")) return true;
+        const items = dt.items;
+        if (items) for (let i = 0; i < items.length; i++) { if (items[i].kind === "file") return true; }
+        return false;
+    };
+    const dragIn = (e) => { if (hasFiles(e)) { e.preventDefault(); $("modalContent").classList.add("sa-drop"); } };
+    // Both dragenter and dragover are cancelled: WebKit delivers the drop only when both are.
+    // Capture phase on window: ours before anything under the cursor could swallow the drop.
+    window.addEventListener("dragenter", dragIn, true);
+    window.addEventListener("dragover", dragIn, true);
+    window.addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("modalContent").classList.remove("sa-drop"); }, true);
+    let saDropLock = 0;
+    window.addEventListener("drop", (e) => {
+        $("modalContent").classList.remove("sa-drop");
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        const now = Date.now();
+        if (now - saDropLock < 250) return; // one import per drop, even if a second listener ever fires
+        saDropLock = now;
+        importDrop(e.dataTransfer).catch(() => notice("Couldn't read what you added."));
+    }, true);
     const pick = (id, fn) => $(id).addEventListener("change", (e) => { const f = Array.from(e.target.files || []); e.target.value = ""; if (f.length) fn(f); });
     pick("saFileInput", importFiles); pick("saM3uInput", importFiles); pick("saDirInput", importFiles);
     const acts = {
@@ -12154,11 +12227,6 @@ function wireImport() {
     $("saLibModal").addEventListener("keydown", (e) => trapModalFocus(e, "saLibContent"));
     $("saLinkModal").addEventListener("keydown", (e) => trapModalFocus(e, "saLinkContent"));
     $("saGitModal").addEventListener("keydown", (e) => trapModalFocus(e, "saGitContent"));
-    // Files dropped anywhere on the player; folders are walked.
-    const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
-    document.addEventListener("dragover", (e) => { if (hasFiles(e)) { e.preventDefault(); $("modalContent").classList.add("sa-drop"); } });
-    document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("modalContent").classList.remove("sa-drop"); });
-    document.addEventListener("drop", (e) => { $("modalContent").classList.remove("sa-drop"); if (hasFiles(e)) { e.preventDefault(); importDrop(e.dataTransfer); } });
 }
 function wirePlayerWindow() {
     const mc = $("modalContent");

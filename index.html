@@ -6494,7 +6494,7 @@ const WAVE_KEY = "waveform", XFADE_KEY = "crossfadeSec";
 const WAVE_FAR_C = 12;    // how fast the log scale condenses beyond that
 // Seek styles: bar, visualizer, waveform (analysis only when waveform is active).
 const WAVE_LABELS = { wave: "Waveform", bar: "Plain bar", viz: "Visualizer" }, WAVE_SHORT = { wave: "Wave", bar: "Bar", viz: "Viz" };
-// waveChoice is the stored setting (bar, wave, viz, random; 0-3, visualizer when unset); waveMode is the style showing now. Random re-rolls whenever a player is built.
+// waveChoice is the setting (bar, wave, viz, random; stored 0-3; visualizer when nothing is stored); waveMode is the style showing now. Random never repeats a style and re-rolls whenever a player is built.
 let waveChoice = "viz", waveMode = "viz", waveOn = false;
 const WAVE_CODES = { bar: "0", wave: "1", viz: "2", random: "3" };
 function rollWave() {
@@ -13955,7 +13955,7 @@ function bindSessionEvents(session, el) {
     };
 }
 // ---- Own buffer: the page downloads the stream itself and feeds the player through MediaSource ----
-// Browsers stop reading a paused stream, so here pausing stops only the playhead; the cache keeps growing (OWN_BUFFER_AHEAD_S ahead, the last OWN_BUFFER_BEHIND_S rewindable).
+// Browsers stop reading a paused stream, so the cache never grew while paused. Here pausing stops only the playhead; the cache keeps growing (up to OWN_BUFFER_AHEAD_S ahead, the last OWN_BUFFER_BEHIND_S stay rewindable).
 const OWN_BUFFER_AHEAD_S = 1800;
 const OWN_BUFFER_BEHIND_S = 600;
 // A MediaSource holds about 12 MB of audio (less on some phones), and near that Chromium evicts things the page wouldn't choose.
@@ -21766,7 +21766,8 @@ dbgBoot();
             return { samples, sps, pps };
         }
 
-        // Splits a transport stream into audio / video / ID3 streams -> { audio, video, id3, unsupported }.
+        // Splits a transport stream into audio / video / ID3 streams.
+        // -> { audio: {kind, frames, cfg, pts}, video: {samples, sps, pps, ...}, id3: [{data, pts}], unsupported: [kinds] }
         function demuxTs(d) {
             const out = { audio: null, video: null, id3: [], unsupported: [] };
             let step = 188, start = -1;

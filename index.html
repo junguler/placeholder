@@ -7993,7 +7993,11 @@ let btnFitRaf = 0;
 const twinFitRO = typeof ResizeObserver === "function" ? new ResizeObserver(() => scheduleBtnFit()) : null;
 function scheduleBtnFit() {
     if (btnFitRaf) return;
-    btnFitRaf = requestAnimationFrame(() => { btnFitRaf = 0; fitBtnLabels(); });
+    btnFitRaf = requestAnimationFrame(() => {
+        btnFitRaf = 0;
+        fitBtnLabels();
+        syncPlayerToolVisibility(); // Responsive CSS can hide/show every tool; keep its wrapper in sync after layout.
+    });
 }
 function initBtnLabelFit() {
     window.addEventListener("resize", scheduleBtnFit);

@@ -5412,8 +5412,8 @@ const BUTTON_VISIBILITY_GROUPS = [
         { key: "twinSource", label: "Panel source selector", selectors: [".tw-src"] }
     ]},
     { title: "Twin-panel tools", items: [
-        { key: "twinFavorites", label: "Favorites tab", selectors: [".tw-favtab"], compactSelectors: [".tw-favtab"] },
-        { key: "twinRecent", label: "Recently opened tab", selectors: [".tw-rectab"], compactSelectors: [".tw-rectab"] },
+        { key: "twinFavorites", label: "Favorites tab", selectors: [".tw-favtab"], compactSelectors: ['.tw-pane:not([data-tab="fav"]) .tw-favtab'] },
+        { key: "twinRecent", label: "Recently opened tab", selectors: [".tw-rectab"], compactSelectors: ['.tw-pane:not([data-tab="recent"]) .tw-rectab'] },
         { key: "twinZip", label: "Download folder ZIP", selectors: [".tw-zip"], compactSelectors: [".tw-zip"] }
     ]},
     { title: "Twin-panel view mode", items: [
@@ -5447,7 +5447,7 @@ function installButtonVisibilityCss() {
     const compactSelectors = BUTTON_VISIBILITY_OPTIONS.flatMap((item) => (item.compactSelectors || []).map((selector) => `body.trim-buttons-compact ${selector}`));
     if (compactSelectors.length) {
         rules.push(`@media (max-width: 760px) {\n${compactSelectors.join(",\n")} { display: none !important; }\n}`);
-        rules.push('@container twp (max-width: 24em) { body.trim-buttons-compact .tw-tools .tw-favtab, body.trim-buttons-compact .tw-tools .tw-rectab, body.trim-buttons-compact .tw-tools .tw-zip { display: none !important; } }');
+        rules.push('@container twp (max-width: 24em) { body.trim-buttons-compact .tw-pane:not([data-tab="fav"]) .tw-tools .tw-favtab, body.trim-buttons-compact .tw-pane:not([data-tab="recent"]) .tw-tools .tw-rectab, body.trim-buttons-compact .tw-tools .tw-zip { display: none !important; } }');
         rules.push('@container preview-modal (max-width: 34em) { body.trim-buttons-compact #focusBtn, body.trim-buttons-compact #fitBtn, body.trim-buttons-compact #imgFitBtn, body.trim-buttons-compact #imgActualBtn, body.trim-buttons-compact #infoBtn, body.trim-buttons-compact #copyLinkBtn, body.trim-buttons-compact #downloadBtn, body.trim-buttons-compact #rawBtn { display: none !important; } }');
         rules.push('@container single-player (max-width: 34em) { body.trim-buttons-compact .player-ab-btn, body.trim-buttons-compact .player-speed-btn, body.trim-buttons-compact .player-wave-btn, body.trim-buttons-compact #infoBtn, body.trim-buttons-compact #copyLinkBtn, body.trim-buttons-compact #downloadBtn, body.trim-buttons-compact #rawBtn { display: none !important; } }');
     }

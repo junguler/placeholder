@@ -555,6 +555,14 @@ html:not([data-theme="concrete"]):not([data-theme="hc-dark"]):not([data-theme="h
 #main[data-cols="size"] .list-columns .col-time, #main[data-cols="size"] .list-columns .col-date, #main[data-cols="size"] .list-columns .col-ext { display: none; }
 #main[data-cols] .list-columns .file-list-header, #main[data-cols] .list-columns .file-card { gap: 0.35rem; }
 #main[data-cols="all"] .list-columns .file-list-header, #main[data-cols="all"] .list-columns .file-card { gap: 0.5rem; }
+/* Hiding stars must also remove their grid track; otherwise the icon/name shift into the wrong columns. */
+body.hide-btn-fileStars #main .list-columns { --list-cols: 24px 1fr 70px 90px 100px 80px; }
+body.hide-btn-fileStars #main[data-cols="no-time"] .list-columns { --list-cols: 24px 1fr 70px 90px 100px; }
+body.hide-btn-fileStars #main[data-cols="ext-size"] .list-columns { --list-cols: 24px 1fr 60px 80px; }
+body.hide-btn-fileStars #main[data-cols="size"] .list-columns { --list-cols: 24px 1fr 80px; }
+body.hide-btn-fileStars .file-list-header > .col-star-spacer,
+body.hide-btn-fileStars .file-card.parent-dir > .card-star-spacer,
+body.hide-btn-fileStars .tw-pane .file-card.parent-dir > span[aria-hidden="true"] { display: none !important; }
 .empty-state { text-align: center; padding: 2rem; color: var(--text-secondary); }
 .empty-state svg:not(.empty-state-illustration) { width: 40px; height: 40px; margin-bottom: 0.5rem; opacity: 0.5; }
 .empty-state h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.25rem; color: var(--text-primary); }
@@ -2167,6 +2175,11 @@ body.twin-on .header-actions { margin-left: auto; }
 @container twp (max-width: 40em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 56px 84px 96px; } .tw-pane .col-time { display: none; } }
 @container twp (max-width: 32em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 56px 84px; } .tw-pane .col-time, .tw-pane .col-date { display: none; } }
 @container twp (max-width: 24em) { .tw-pane .list-columns { --list-cols: 24px 24px 1fr 80px; } .tw-pane .col-time, .tw-pane .col-date, .tw-pane .col-ext { display: none; } .tw-src-text { display: none; } }
+/* Twin-panel list rows have the same star/icon/name grid; reclaim the star track at each responsive column tier. */
+body.hide-btn-fileStars .tw-pane .list-columns { --list-cols: 24px 1fr 56px 84px 96px 72px; }
+@container twp (max-width: 40em) { body.hide-btn-fileStars .tw-pane .list-columns { --list-cols: 24px 1fr 56px 84px 96px; } }
+@container twp (max-width: 32em) { body.hide-btn-fileStars .tw-pane .list-columns { --list-cols: 24px 1fr 56px 84px; } }
+@container twp (max-width: 24em) { body.hide-btn-fileStars .tw-pane .list-columns { --list-cols: 24px 1fr 80px; } }
 @container twp (max-width: 30em) { .tw-tools .tw-zip { display: none; } }
 .tw-split { position: relative; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); cursor: col-resize; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* The drag handle and tool buttons are siblings so the separator contains no interactive controls. */
@@ -5361,10 +5374,17 @@ const BUTTON_VISIBILITY_GROUPS = [
         { key: "viewTwin", label: "Twin panels", selectors: ["#twinBtn"] }
     ]},
     { title: "Player extras", items: [
-        { key: "playerExtras", label: "A-B repeat, speed and seek-bar style", selectors: [".player-ab-btn", ".player-speed-btn", ".player-wave-btn"], compactSelectors: [".player-ab-btn", ".player-speed-btn", ".player-wave-btn"] }
+        { key: "playerAbRepeat", label: "A-B repeat", selectors: [".player-ab-btn"], compactSelectors: [".player-ab-btn"] },
+        { key: "playerSpeed", label: "Playback speed", selectors: [".player-speed-btn"], compactSelectors: [".player-speed-btn"] },
+        { key: "playerWaveStyle", label: "Seek-bar style", selectors: [".player-wave-btn"], compactSelectors: [".player-wave-btn"] }
     ]},
     { title: "Playlist tools", items: [
-        { key: "playlistTools", label: "Track stepper, test, playlist, songs, quality and recording", selectors: [".goto-step-btn", "#playlistTest", "#playlistList", "#playlistSongs", "#playlistQuality", "#playlistRec"], compactSelectors: [".goto-step-btn", "#playlistTest", "#playlistList", "#playlistSongs", "#playlistQuality", "#playlistRec"] }
+        { key: "playlistStepper", label: "Track stepper", selectors: [".goto-step-btn"], compactSelectors: [".goto-step-btn"] },
+        { key: "playlistTest", label: "Test playlist", selectors: ["#playlistTest"], compactSelectors: ["#playlistTest"] },
+        { key: "playlistList", label: "Show playlist", selectors: ["#playlistList"], compactSelectors: ["#playlistList"] },
+        { key: "playlistSongs", label: "Songs heard", selectors: ["#playlistSongs"], compactSelectors: ["#playlistSongs"] },
+        { key: "playlistQuality", label: "Stream quality", selectors: ["#playlistQuality"], compactSelectors: ["#playlistQuality"] },
+        { key: "playlistRecording", label: "Recording", selectors: ["#playlistRec"], compactSelectors: ["#playlistRec"] }
     ]},
     { title: "Preview display", items: [
         { key: "previewDisplay", label: "Clean view, fit, actual size and fullscreen", selectors: ["#focusBtn", "#fitBtn", "#imgFitBtn", "#imgActualBtn", "#fullscreenBtn", ".vb-imgfit", ".vb-imgactual"], compactSelectors: ["#focusBtn", "#fitBtn", "#imgFitBtn", "#imgActualBtn", ".vb-imgfit", ".vb-imgactual"] }
@@ -5388,8 +5408,13 @@ const BUTTON_VISIBILITY_GROUPS = [
             '.tw-selbar [data-sel="all"]', '.tw-selbar [data-sel="invert"]', '.tw-selbar [data-sel="m3u"]', '.tw-selbar [data-sel="zip"]', '.tw-selbar [data-sel="star"]', '.tw-selbar [data-sel="copy"]', '.tw-selbar [data-sel="share"]', '.tw-selbar [data-sel="clear"]'
         ] }
     ]},
-    { title: "Twin-panel navigation", items: [
-        { key: "twinNavigation", label: "Panel source, favorites, recent and ZIP", selectors: [".tw-src", ".tw-favtab", ".tw-rectab", ".tw-zip"], compactSelectors: [".tw-favtab", ".tw-rectab", ".tw-zip"] }
+    { title: "Twin-panel source", items: [
+        { key: "twinSource", label: "Panel source selector", selectors: [".tw-src"] }
+    ]},
+    { title: "Twin-panel tools", items: [
+        { key: "twinFavorites", label: "Favorites tab", selectors: [".tw-favtab"], compactSelectors: [".tw-favtab"] },
+        { key: "twinRecent", label: "Recently opened tab", selectors: [".tw-rectab"], compactSelectors: [".tw-rectab"] },
+        { key: "twinZip", label: "Download folder ZIP", selectors: [".tw-zip"], compactSelectors: [".tw-zip"] }
     ]},
     { title: "Twin-panel view mode", items: [
         { key: "twinGrid", label: "Thumbnail view", selectors: ['.tw-vbtn[data-v="grid"]'] }
@@ -5406,8 +5431,8 @@ const BUTTON_VISIBILITY_ESSENTIAL_KEYS = new Set(["headerFolder", "headerLoad", 
 const BUTTON_VISIBILITY_PRESETS = [
     { key: "hideAll", label: "Hide all", hidden: () => BUTTON_VISIBILITY_OPTIONS.filter((item) => !BUTTON_VISIBILITY_ESSENTIAL_KEYS.has(item.key)).map((item) => item.key) },
     { key: "hideNone", label: "Hide none", hidden: [] },
-    { key: "musicLover", label: "Music lover", hidden: ["headerShortcuts", "headerCommands", "headerStats", "headerLegend", "previewDisplay", "selectionTools", "folderTools", "twinNavigation"] },
-    { key: "viewerNerd", label: "Viewer nerd", hidden: ["playerExtras", "playlistTools", "mediaTools"] }
+    { key: "musicLover", label: "Music lover", hidden: ["headerShortcuts", "headerCommands", "headerStats", "headerLegend", "previewDisplay", "selectionTools", "folderTools", "twinSource", "twinFavorites", "twinRecent", "twinZip"] },
+    { key: "viewerNerd", label: "Viewer nerd", hidden: ["playerAbRepeat", "playerSpeed", "playerWaveStyle", "playlistStepper", "playlistTest", "playlistList", "playlistSongs", "playlistQuality", "playlistRecording", "mediaTools"] }
 ];
 let hiddenButtonKeys = new Set();
 let compactButtonVisibility = false;
@@ -5433,7 +5458,13 @@ function readHiddenButtonKeys() {
     try {
         const value = JSON.parse(store.getItem(BUTTON_VISIBILITY_KEY) || "[]");
         const known = new Set(BUTTON_VISIBILITY_OPTIONS.map((item) => item.key));
-        return new Set(Array.isArray(value) ? value.filter((key) => known.has(key)) : []);
+        // Expand the two former grouped settings so existing preferences survive the finer controls.
+        const legacyGroups = {
+            playerExtras: ["playerAbRepeat", "playerSpeed", "playerWaveStyle"],
+            playlistTools: ["playlistStepper", "playlistTest", "playlistList", "playlistSongs", "playlistQuality", "playlistRecording"],
+            twinNavigation: ["twinSource", "twinFavorites", "twinRecent", "twinZip"]
+        };
+        return new Set(Array.isArray(value) ? value.flatMap((key) => legacyGroups[key] || [key]).filter((key) => known.has(key)) : []);
     } catch (e) { return new Set(); }
 }
 function saveHiddenButtonKeys() {

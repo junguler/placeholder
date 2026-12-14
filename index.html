@@ -13769,7 +13769,7 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
             }
             updateMediaSessionTitle(title);
         }
-        // A reused element carries no per-open state: restore the audio graph and, for audio, the glyph wiring if closing the player disposed it.
+        // A reused element carries no per-open state: restore the audio graph (releaseMediaElement stops its leveler but keeps the source node) and, for audio, the glyph wiring if closing the player disposed it.
         // Both no-op while the element is still fully wired, so reconnect attempts change nothing.
         if (cors) setupAudioNormalization(el);
         if (kind === "audio") wirePlayerIconTap(n, session);

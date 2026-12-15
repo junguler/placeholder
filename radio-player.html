@@ -22,7 +22,7 @@
     --text-muted: #9e9e9e;
     --accent: #9b5de5;
     --accent-hover: #b280ea;
-    /* --accent: rings, borders, bars; accent text uses --accent-text, filled buttons --accent-solid + --on-accent; all pass WCAG AA. */
+    /* --accent is for rings, borders and bars; accent text uses --accent-text (lighter on dark), filled buttons --accent-solid (darker) with --on-accent; all clear WCAG AA. */
     --accent-text: #bb8cef;
     --accent-on-control: var(--accent-text);
     --accent-solid: #8648d6;
@@ -170,7 +170,7 @@ html[data-theme="hc-light"] {
 }
 html[data-theme="light"], html[data-theme="hc-light"] { --zebra-up: 0%; --zebra-down: 3%; }
 @media (prefers-color-scheme: light) { :root:not([data-theme]) { --zebra-up: 0%; --zebra-down: 3%; } }
-/* Corner rounding: one axis from square (default) to round (5); radius only, independent of theme. */
+/* Corner rounding: one axis from the flat default (level 1, "square", no attribute) to "round" (5). Only radius changes, independent of light/dark/HC/custom. */
 html[data-depth="2"] {
     --radius: 4px; --radius-sm: 3px; --radius-lg: 7px; --radius-full: 10px;
 }
@@ -203,7 +203,7 @@ body {
 .header { background: var(--bg-secondary); border-bottom: var(--bw) solid var(--border-color); padding: 0.5rem 0.5rem; flex-shrink: 0; }
 .logo { display: flex; align-items: center; gap: 0.5rem; background: none; border: 0; padding: 0; margin: 0; font-family: inherit; line-height: inherit; text-align: left; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: var(--text-primary); cursor: pointer; flex-shrink: 0; }
 .logo svg { width: 20px; height: 20px; }
-/* Top bar: logo and tool buttons share one row and are never hidden or clipped. */
+/* The search box takes most of the top bar (the path keeps about a quarter of the free room and scrolls when longer); each twin panel gets its own box. */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .settings-dropdown { position: relative; }
 .settings-menu { position: absolute; top: 100%; right: 0; margin-top: 0.75rem; min-width: 280px; z-index: 100; display: none; }
@@ -302,7 +302,7 @@ body {
 #themeToggle .theme-btn-label, #variantToggle .theme-btn-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 #variantToggle .variant-btn.active, #themeToggle .theme-btn.active { box-shadow: inset 0 0 0 1px var(--border-strong); }
 .theme-btn[data-theme="custom"] svg { color: var(--custom-theme-swatch, #8b5cf6); }
-/* With a custom color active the light/dark/HC buttons dim: they only change the hidden base. Custom stays full strength. */
+/* While a custom color is active the light/dark/HC buttons all look the same (the custom color overrides them), so they dim to show they only change the hidden base. Custom stays full strength. */
 .theme-toggle.custom-color-active .theme-btn:not(.theme-btn-custom) { opacity: 1; }
 @media (hover: hover) {
 .theme-toggle.custom-color-active .theme-btn:not(.theme-btn-custom):hover { opacity: 1; }
@@ -339,23 +339,23 @@ body {
 @media (hover: hover) {
 .theme-reset-btn:hover { color: var(--text-primary); border-color: var(--accent); }
 }
-/* Pinned/favorite labels truncate from the start (keep the tail) via direction:rtl + text-align:left; the path end distinguishes most. */
+/* Single-line label for pinned/favorite entries, truncated from the start (keeping the tail, e.g. "…9/00.m3u") via direction:rtl + text-align:left, since the end of a path distinguishes it most. */
 /* The open control of a pinned folder / favorite file: a real button filling the row beside the unpin button. */
 .main { flex: 1; overflow: auto; padding: 0.75rem; display: flex; flex-direction: column; }
 .stat { display: flex; align-items: center; gap: 0.25rem; }
 .stat svg { width: 12px; height: 12px; color: var(--accent-text, var(--accent)); }
-/* content-visibility skips layout/paint/style for off-screen cards; contain-intrinsic-size (auto) holds the space until the real size is known. */
+/* content-visibility lets the browser skip layout/paint/style for off-screen cards (like virtualization); contain-intrinsic-size is a first-layout placeholder ("auto" remembers the real size) that keeps scroll position stable. */
 /* Unstarred cards show the star at low opacity until hovered/focused (not 0, so it stays discoverable on touch). Starred cards stay fully visible. */
-/* Zebra striping: rows are nudged lighter/darker than --bg-secondary via color-mix(); --card-bg keeps the base so hover blends from the right tone. */
+/* Zebra striping: alternating cards/rows are nudged lighter or darker than --bg-secondary via color-mix(), adapting to every theme. --card-bg keeps the base so hover and other states blend from the right tone. */
 /* Zebra striping is optional (default on): disabling it flattens cards to the panel color. --card-bg is still set so hover blends from the flat tone. */
-/* Per-extension icon colors: each distinct extension gets a slot from this twelve-color palette (alphabetical, so colors stay put when the sort changes). */
+/* Per-extension icon colors: each distinct extension in the folder gets a slot from this twelve-color palette (alphabetical, so colors stay put when the sort changes). */
 :root { --x0:#e2765c; --x1:#6fa8dc; --x2:#e08fb0; --x3:#8fc25a; --x4:#e0994f; --x5:#c58ce0; --x6:#4fc3a1; --x7:#e5675b; --x8:#dcae4e; --x9:#7c8cf0; --x10:#5dd0d8; --x11:#b8cfe0; }
 /* Same-extension variation: consecutive files of one extension cycle through four hue shifts (zig-zag) so neighbors differ. */
 @supports (color: hsl(from red h s l)) {
     /* Relative color syntax: without it --xcv never set; var(--xcv, var(--xc)) below falls back to --xc. */
 }
-/* Plain rows rely on zebra + gap alone; a border on every row made folders heavier. Hover and focus still draw the accent border. */
-/* Right-aligned columns: the arrow sits left of the label inside the clipped column, so each label ends where its values end. */
+/* Plain-theme rows rely on the zebra stripe and gap alone; a border on every row made folders look heavier. Hover and focus still draw the accent border. */
+/* Right-aligned columns: the arrow sits inside the column, left of the label, so each label still ends where its values end (the column clips anything outside). */
 /* In list/tree mode the star sits inline as its own grid column, not floating over the card. */
 /* Progressive column thinning as the window narrows; each band is bounded on both ends so bands can't conflict regardless of source order. */
 @media (max-width: 1024px) and (min-width: 769px) {
@@ -370,7 +370,9 @@ body {
 /* Video "clean view": the button exists only while a video is open and hides side panel, player buttons and details bar, leaving the picture. */
 #focusBtn, #fitBtn, #fullscreenBtn { display: none; }
 /* The list-view button exists only while a playlist plays, whatever "Open playlists in the player" says. */
-/* Image "fit to view": a lone picture grows to fill the preview. */
+/* Image "fit to view": a lone picture grows to fill the preview (pictures with a rail already do). */
+/* With a picture rail the picture already fills the area; the button then switches to normal size (img-actual). */
+/* Twin panels: a lone picture in a panel's preview fills the panel when fit is on. */
 /* Image "actual size" (1:1): every pixel at its own size; a bigger picture scrolls (drag with the mouse). */
 .modal.video-modal #focusBtn, .modal.video-modal #fitBtn { display: flex; }
 .modal.video-modal #fullscreenBtn.fs-ok { display: flex; }
@@ -387,7 +389,7 @@ body {
 .modal.video-modal.focus-view .player-bar, .modal.video-modal.focus-view .player-info-btn, .modal.video-modal.focus-view .playlist-bar, .modal.video-modal.focus-view .meta-bar { display: none !important; }
 /* Audio preview content tops out at 500px (.preview-audio-container) but the modal defaults to 95vw, leaving wide gutters; cap the modal to match. */
 .modal.compact-modal { max-width: 560px; }
-#modal .modal:not(.video-modal):where(:has(#playlistBar.active):has(.preview-audio-container)) { max-width: 680px; }
+#modal:not(.tw-embedded) .modal:not(.has-gallery):not(.video-modal):where(:has(#playlistBar.active):has(.preview-audio-container)) { max-width: 680px; }
 .modal-overlay.active .modal { transform: scale(1); }
 .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.85rem; background: var(--bg-tertiary); border-bottom: var(--bw) solid var(--border-color); gap: 0.5rem; flex-shrink: 0; }
 .modal-title { font-size: 0.95rem; line-height: 1.4; font-weight: 700; letter-spacing: -0.005em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
@@ -420,7 +422,7 @@ body {
 }
 .lbl-short { display: none; }
 .bico-x { display: none; }
-/* Button style (Settings > Appearance): icons | mixed | labels | full. Only the playlist bar's Test / Playlist / Songs / Quality / Record buttons and the recording panel follow it; playback controls never carry labels. */
+/* Button style (Settings > Appearance): icons (default) | mixed = icon + label | labels = text instead of icons | full = icon + label everywhere. Here only the playlist bar's Test / Playlist / Songs / Quality / Record buttons and the recording panel follow it; playback controls never carry labels. */
 body[data-btn-style="labels"] .playlist-bar :is(#playlistTest, #playlistList, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) svg, body[data-btn-style="labels"] .rec-panel .playlist-btn svg { display: none !important; }
 body[data-btn-style="full"] .rec-panel .playlist-btn svg { display: block !important; }
 body[data-btn-style="icons"] .playlist-bar :is(#playlistTest, #playlistList, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) .btn-txt, body[data-btn-style="icons"] .rec-panel .playlist-btn .blabel, body[data-btn-style="icons"] .rec-panel .playlist-btn .lbl-long, body[data-btn-style="icons"] .rec-panel .playlist-btn .lbl-short { display: none !important; }
@@ -472,7 +474,7 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .player-seek:focus-visible { outline: 2px solid var(--on-control); outline-offset: 2px; }
 .player-seek:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Waveform: two canvases under the transparent slider. The dim one holds the whole picture, the lit one is clipped (clip-path) to the played part, so playing moves a clip edge instead of redrawing. As tall as the plain bar, so switching moves nothing. */
+/* Waveform on the seek bar: two canvases under the transparent slider. The dim one holds the whole picture, the lit one the same picture clipped (clip-path) to the played part, so playing moves a clip edge instead of redrawing. As tall as the plain bar (--seek-h), so switching moves nothing. */
 :root { --seek-h: 22px; }
 .player-seek-row .player-wave { position: absolute; display: none; pointer-events: none; z-index: 0; color: var(--seek-fill, var(--stat-fill, var(--accent))); }
 .player-seek-row.wave-on .player-wave { display: block; }
@@ -488,7 +490,7 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .playlist-btn[hidden] { display: none !important; }
 .playlist-bar .bar-tool .btn-val { font-size: 0.72rem; font-weight: 700; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .playlist-bar .bar-tool .btn-val:empty { display: none; }
-/* On/pressed states sit on the control surface, so they use --accent-on-control (fitted to that surface); --accent-text is fitted to the page color. */
+/* On/pressed states of these buttons sit on the control surface, so they use --accent-on-control (fitted to that surface in Vivid); --accent-text is fitted to the page color and --accent is the page color itself there. */
 .player-wave-btn[data-style="wave"], .player-wave-btn[data-style="viz"] { border-color: var(--accent-on-control, var(--accent)); color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 .xf-ghost { display: none; }
 .player-controls-row { display: flex; align-items: center; justify-content: center; gap: 0.35rem 0.4rem; width: 100%; flex-wrap: wrap; }
@@ -574,7 +576,7 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 }
 @media (max-width: 640px) {
     .modal-overlay { padding: 0; }
-    /* No forced 100vh on modals: short content would stretch over a blank void. Video gets full height from .modal.video-modal; other previews use their own max-height rules. */
+    /* No forced 100vh on modals: short content (audio player, stats, shortcuts) would stretch over a blank void. Video gets full height from .modal.video-modal above; image/pdf/text previews use their own max-height rules. */
     .modal { width: 100vw; max-width: 100vw; max-height: 100vh; max-height: 100dvh; border-radius: 0; position: relative; }
     .modal > .rec-panel { position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); z-index: 3; }
     .modal.meta-on > .rec-panel { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--ml, 2) * 1.45 * var(--data-size) + 0.8rem + var(--bw)); }
@@ -639,7 +641,7 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
     .playlist-bar { gap: 0.4rem; }
     .playlist-bar #playlistTest, .playlist-bar #playlistList, .playlist-bar #playlistSongs, .playlist-bar #playlistQuality, .playlist-bar #playlistRec, .playlist-bar .bar-tool { padding-left: 0.35rem; padding-right: 0.35rem; }
 }
-/* Mobile: station + song under the glyph are the one place the station is named; the header and bar title lines hide, leaving track controls and Test / Songs / Record on one row. */
+/* Mobile: station + song under the glyph are the one place the station is named, so the header title and the bar's title line are hidden, leaving track controls and Test / Songs / Record on one row. */
 @container (max-width: 400px) {
     .playlist-bar #playlistTest:not(.active) .btn-txt, .playlist-bar #playlistList .btn-txt, .playlist-bar #playlistSongs .btn-txt, .playlist-bar #playlistQuality .btn-txt, .playlist-bar #playlistRec:not(.rec-on) .btn-txt, .playlist-bar .bar-tool .btn-txt { display: none; }
 }
@@ -647,7 +649,7 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 @media (max-width: 640px) {
     .modal:has(.playlist-bar.active) .modal-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; flex: none; }
     .modal:has(.playlist-bar.active) .modal-actions { margin-left: auto; }
-    /* The station name is already under the glyph, so the info row carries track position and stream status; it wraps rather than cuts the status. */
+    /* The station name is already under the glyph, so the info row carries the rest: track number of total and stream status (on air / format / start time). A full-width row under the controls that may wrap rather than cut the status. */
     #playlistBar .bar-break { display: none; }
     #playlistBar .playlist-info { display: block; order: 2; flex: 0 0 100%; min-width: 0; overflow: visible; white-space: normal; font-size: 0.8rem; line-height: 1.4; }
     #playlistBar .playlist-track { display: inline; overflow: visible; }
@@ -656,9 +658,9 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 }
 /* Recording panel: same bar language as the playlist bar above it. Left = what is happening, right = what you can press. */
 .rec-panel { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.75rem; padding: 0.45rem 0.75rem; min-height: var(--rec-h, 2.55rem); box-sizing: border-box; background: var(--bg-tertiary); border-top: var(--bw) solid var(--border-color); flex-shrink: 0; }
-/* Player window (station list): the details bar and recording row take space only while open. The window stays centred, so they grow and shrink it evenly. On phones the recording row overlays the empty space under the controls (see the max-width: 640px rules). */
+/* Player window (station list): the details bar and recording row take space only while open. The window stays centred (page or twin panel), so they grow and shrink it evenly. On phones the recording row overlays the empty space under the controls (see the max-width: 640px rules). */
 .rec-panel.rec-on { box-shadow: inset 3px 0 0 var(--danger); }
-/* File details bar: two lines at a fixed height, so opening it never moves the window. Facts fill it two to a column; the rest scrolls sideways. */
+/* File details bar: two lines at a fixed height on every screen, so opening it or stepping to the next file never moves the window. Facts fill it two to a column and the rest scrolls sideways; a soft edge shadow shows there is more. */
 .meta-bar { display: flex; flex-flow: row nowrap; align-items: center; gap: 0.1rem 1.1rem; height: calc(var(--ml, 2) * 1.45 * var(--data-size) + 0.8rem + var(--bw)); box-sizing: border-box; padding: 0.4rem 0.75rem; overflow: hidden; scrollbar-width: none; flex-shrink: 0; border-top: var(--bw) solid var(--border-color); font-size: var(--data-size); line-height: 1.45;
     background:
         linear-gradient(to right, var(--bg-tertiary), var(--bg-tertiary)) left center / 1.2rem 100% no-repeat local,
@@ -731,16 +733,16 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 .plist-row.current .plist-title { font-weight: 600; color: var(--accent-text, var(--accent)); }
 .plist-row.current .plist-num { color: var(--accent-text, var(--accent)); }
 .songs-empty { padding: 1rem 0; text-align: center; font-size: 0.8rem; color: var(--text-muted); }
-/* Compact density: tighter spacing for people who prefer more rows over larger touch targets. */
+/* Compact density: tighter grid/list/tree spacing for people who prefer more rows over larger touch targets. */
 kbd { background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); padding: 0.1rem 0.45rem; font-size: 0.75rem; font-family: inherit; color: var(--text-primary); }
 
 html { font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; }
-/* Grid view: every tile has the same 4:3 picture box; images fill it with the thumbnail, everything else gets a big centered icon. Name and size start at the same height. */
-/* The size / item count is a caption under the icon or preview (never on top, so badges stay visible), in the same place on every card. Grid cards stay one flat shade; search results keep the size in the text. */
+/* Grid view, like a desktop file manager: every tile has the same 4:3 picture box. An image fills it with its thumbnail (icon until it loads); everything else gets a big centered icon. Name and size start at the same height, so neighbors stay even. */
+/* The size / item count is a caption directly under the icon or preview (never on top, so badges and artwork stay visible), in the same place on every card. Grid cards stay one flat shade: stripes mean nothing without rows. Search results keep the size in the text, since they also show the folder path. */
 /* Thumbnail sizes (Settings > Density, or Ctrl + wheel over a grid). Medium is the original look and needs no rules. */
 .settings-control button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 
-/* Large file icons: grid view draws the detailed artwork (ibIcon) straight on the card, without the tinted tile (Concrete keeps its tile). */
+/* Large file icons: grid view draws the detailed 64-unit artwork (ibIcon) straight on the card, without the tinted tile behind it (Concrete keeps its tile). */
 /* the "paper" of the big icons (extension tag, folder sheet, radio display) was the near-black panel colour, so black ink vanished on it */
 .pv-label { display: block; margin: 0.8rem 0 0.3rem; font-size: var(--label-size, 0.75rem); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: var(--label-track, 0.04em); }
 .pv-label span { text-transform: none; font-weight: 400; letter-spacing: 0; }
@@ -759,6 +761,7 @@ html { font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-colo
 #playlistQuality[data-manual="1"] { border-color: var(--accent); }
 .pv-actions { display: flex; gap: 0.5rem; margin-top: 0.8rem; }
 
+/* Thumbnail size (S / M / L) in the main grid's stats line only; a twin panel does it with its Thumbs button (see TWIN.setView) */
 
 .header { position: relative; z-index: 10; }
 .noscript-msg { padding: 1rem; color: var(--text-primary); }
@@ -772,12 +775,12 @@ html { font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-colo
 .audio-icon { position: relative; outline: var(--bw) solid var(--border-color); outline-offset: calc(var(--bw) * -1); width: 152px; height: 152px; }
 @media (max-height: 640px) { .audio-icon { width: 120px; height: 120px; } }
 @media (max-height: 520px) { .audio-icon { width: 96px; height: 96px; } }
-/* The animated glyph fills the tile with its own fixed colors; corner tags and status bars sit above it. GLYPH_CSS (injected on first use) styles the svg. */
+/* The animated glyph (live svg, later its GIF) fills the whole tile with its own fixed colors; the corner tags and the status bars sit above it. GLYPH_CSS (injected on first use) styles the svg itself. */
 .audio-icon > .gl { position: absolute; inset: 0; width: 100%; height: 100%; }
 .audio-icon::before, .audio-icon::after, .audio-icon .stream-tag, .audio-icon .cache-tag { z-index: 1; }
 .gl-host { position: fixed; left: -9999px; top: 0; width: 200px; height: 200px; overflow: hidden; visibility: hidden; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .gl.gl.gl * { animation: none !important; } }
-/* Connecting / Reconnecting n/m is a bar along the bottom edge; cached time hides while it shows and, when recording, starts after the REC tag. */
+/* Connecting / Reconnecting n/m is a bar along the bottom edge so the glyph stays visible. Cached time is hidden while it shows, and while recording it starts after the REC tag, so nothing overlaps. */
 .preview-audio-container .audio-icon[data-hint]::before { content: attr(data-hint); position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 0.15rem 0.4rem; border-top: var(--bw) solid var(--border-color); border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); background: var(--bg-primary); color: var(--text-secondary); font-size: 0.75rem; line-height: 1.3; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; animation: recPulse 1.6s ease-in-out infinite; }
 body.is-recording .preview-audio-container .audio-icon[data-hint]::before { left: 3.2rem; border-left: var(--bw) solid var(--border-color); border-bottom-left-radius: 0; }
 @media (prefers-reduced-motion: reduce) { .preview-audio-container .audio-icon[data-hint]::before { animation: none; } }
@@ -855,11 +858,14 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
     :root { --seek-h: 26px; }
 }
 
+/* --- Selecting several items --- */
+/* Twin panels: each panel has its own selection bar, in the panel itself (not floating over the page) */
+/* A panel with a preview or player open gives it the whole height: the Repo / breadcrumb bar is hidden until the preview closes. */
 /* --- Print: the file list, or just the open preview when one is open; no app chrome, black on white --- */
 @media print {
     html, body { height: auto !important; overflow: visible !important; display: block !important; font-size: 11pt; }
     html, body, .main, .modal, .modal-body, .modal-header { background: #fff !important; color: #000 !important; }
-    .header, .modal-actions, .playlist-bar, .player-bar, .player-info-btn, .settings-menu, .op-toast, .modal-overlay:not(.active) { display: none !important; }
+    .header, #twin, .modal-actions, .playlist-bar, .player-bar, .player-info-btn, .settings-menu, .op-toast, .modal-overlay:not(.active) { display: none !important; }
     .main { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; }
     body:has(#modal.active) .header { display: none !important; }
     .modal-overlay.active { position: static !important; display: block !important; opacity: 1 !important; visibility: visible !important; background: none !important; padding: 0 !important; }
@@ -874,7 +880,7 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
     .playlist-track.buffering::after { animation: none; }
     .modal-overlay, .modal { transition: none; }
     .switch-slider, .switch-slider::before { transition: none; }
-    /* The narrow-screen variants of these come later in the sheet and would win the cascade over the earlier reduced-motion rules. */
+    /* The narrow-screen and twin-pane variants of these come later in the sheet and would win the cascade over the earlier reduced-motion rules. */
     .preview-audio-container .np-song, .preview-audio-container .np-stack, .preview-audio-container .np-stack .playlist-now-playing { transition: none !important; }
     .rec-panel:not([hidden]) { animation: none !important; }
 }
@@ -884,7 +890,7 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
 @media (pointer: coarse) { :root { --ctl: 2.25rem; } }
 .player-controls-row .playlist-btn:not(.player-play-btn), .playlist-bar .playlist-controls .playlist-btn, #modalContent .modal-actions .modal-btn:not(.play-playlist-btn):not(.text-btn) { width: var(--ctl); height: var(--ctl); min-width: 0; min-height: 0; padding: 0; flex-shrink: 0; }
 .playlist-bar .playlist-btn .btn-txt { padding-right: 0.2rem; }
-/* Header action buttons are a little larger than playlist-bar ones; Play and Close shrank 25%, so the header is no taller. */
+/* Header action buttons (star, info, link, download, open) are a little larger than playlist-bar ones; Play and Close shrank by 25%, so the header is no taller than before. */
 #modalContent .modal-actions .modal-btn:not(.play-playlist-btn):not(.text-btn) { width: max(var(--ctl), 2rem); height: max(var(--ctl), 2rem); }
 #modalContent .modal-actions .modal-btn:not(.play-playlist-btn):not(.text-btn) svg { width: 17px; height: 17px; }
 /* Desktop: the preview header hugs its buttons (the 0.6rem top and bottom padding was dead space). */
@@ -898,7 +904,7 @@ body.is-recording .audio-icon .cache-tag { max-width: calc(100% - 3.2rem); }
 #modalContent > .modal-header .modal-actions.has-lbl .modal-btn[data-lbl] { width: auto; padding: 0 0.55rem; gap: 0.35rem; }
 body[data-btn-style="mixed"] #modalContent > .modal-header .modal-actions.has-lbl .modal-btn[data-lbl]:not([data-need])::before { display: none; }
 body[data-btn-style="mixed"] #modalContent > .modal-header .modal-actions.has-lbl .modal-btn[data-lbl]:not([data-need]) { width: max(var(--ctl), 2rem); padding: 0; gap: 0; }
-/* A-B repeat and speed grow with their text instead of staying one control wide (A-B stays round while empty). */
+/* A-B repeat and speed: the shared "round control" size rule above is more specific, so these stayed one control wide and squeezed glyph and text. They now grow with their text (A-B stays round while empty). */
 .player-controls-row .playlist-btn:is(.player-ab-btn, .player-speed-btn):not(.player-play-btn) { width: auto; min-width: var(--ctl); padding: 0; gap: 0.3rem; }
 .player-controls-row .playlist-btn:is(.player-ab-btn, .player-speed-btn):not(.player-play-btn):has(.btn-val:not(:empty)) { padding: 0 0.65rem; }
 .player-controls-row .player-speed-btn .btn-val { min-width: 3.1em; text-align: center; }
@@ -908,7 +914,7 @@ body[data-btn-style="mixed"] #modalContent > .modal-header .modal-actions.has-lb
 .player-controls-row::-webkit-scrollbar { display: none; }
 .player-controls-row .player-divider { margin: 0 0.1rem; flex-shrink: 0; }
 .player-controls-row .player-vol { flex-shrink: 0; min-width: 2.4em; text-align: center; }
-/* Fit steps, set by fitControlsRow while the row is wider than the player: the speed glyph goes first, gaps close, buttons shrink slightly. */
+/* Fit steps, set by fitControlsRow only while the row is wider than the player: first the speed glyph goes (its text says enough) and gaps close up, then the buttons shrink slightly. */
 .player-controls-row.tight1 { gap: 0.2rem; }
 .player-controls-row.tight1 .player-speed-btn > svg { display: none; }
 .player-controls-row.tight1 .playlist-btn.player-speed-btn:not(.player-play-btn) { min-width: calc(var(--ctl) * 1.5); padding: 0 0.45rem; }
@@ -920,7 +926,15 @@ body[data-btn-style="labels"] #modalContent > .modal-header .modal-actions .moda
 body:is([data-btn-style="labels"], [data-btn-style="full"]) #modalContent > .modal-header .modal-actions { flex-wrap: wrap; justify-content: flex-end; row-gap: 0.25rem; }
 /* Page toolbars (header tools, view buttons): ::before keeps ::after free for the touch hit area; wide screens only, narrow ones keep glyphs. */
 
-/* --- Button style for the rest of the page: the same four choices (icons / mixed / labels / full). The player's own controls keep their own rules. --- */
+/* --- Button style for the rest of the page: every button outside the player follows the same four choices (icons / icons + labels where an icon alone is unclear / labels / icons + labels on all). The player's own controls keep their own rules. --- */
+/* Twin viewer header: a copy of the preview header, so it works the same (the fit script puts has-lbl on its .modal-actions). */
+.tw-vhead .modal-actions .modal-btn[data-lbl]::before { content: attr(data-lbl); display: none; font-size: 0.75rem; font-weight: 600; line-height: 1; white-space: nowrap; }
+.tw-vhead .modal-actions.has-lbl .modal-btn[data-lbl]::before { display: inline; }
+.tw-vhead .modal-actions.has-lbl .modal-btn[data-lbl] { width: auto; padding: 0.375rem 0.55rem; gap: 0.35rem; }
+body[data-btn-style="mixed"] .tw-vhead .modal-actions.has-lbl .modal-btn[data-lbl]:not([data-need])::before { display: none; }
+body[data-btn-style="mixed"] .tw-vhead .modal-actions.has-lbl .modal-btn[data-lbl]:not([data-need]) { width: auto; padding: 0.375rem; gap: 0; }
+body[data-btn-style="labels"] .tw-vhead .modal-actions .modal-btn[data-lbl] > svg { display: none; }
+body:is([data-btn-style="labels"], [data-btn-style="full"]) .tw-vhead .modal-actions { flex-wrap: wrap; justify-content: flex-end; row-gap: 0.25rem; }
 /* Windows (shortcuts, stats, recordings, playlist, songs heard, folder, preview, load source): the close button. */
 .modal-overlay:not(#modal) .modal-btn[data-lbl]::before { content: attr(data-lbl); display: none; font-size: 0.75rem; font-weight: 600; line-height: 1; white-space: nowrap; }
 body:is([data-btn-style="labels"], [data-btn-style="full"]) .modal-overlay:not(#modal) .modal-btn[data-lbl]::before { display: inline; }
@@ -928,6 +942,8 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .modal-overlay:not(#
 body[data-btn-style="labels"] .modal-overlay:not(#modal) .modal-btn[data-lbl] > svg { display: none; }
 /* Small buttons of the page: breadcrumb pin / zip, the tree's collapse, the Settings / Theme menu close. */
 body:is([data-btn-style="labels"], [data-btn-style="full"]) .settings-menu-close[data-lbl] { gap: 0.3rem; padding: 0.3rem 0.55rem; }
+/* Twin panel head (data-tl): labels appear only while the panel is wide enough, so the path and search box never get squeezed. */
+/* The tools on the divider: beside each other when stacked; side by side panels have a slim divider, so the text runs sideways. */
 
 /* --- Mobile: previews are full-screen pages; the player keeps desktop sizes and a fixed layout ---
    Station name in the header (as on desktop); the song replaces it in one fixed slot, the status line is one fixed line, spare room is simply empty. */
@@ -945,12 +961,21 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .settings-menu-close
     .preview-audio-container .np-song:empty { height: auto; max-height: 0; }
 }
 .op-toast[hidden], #opToastCancel[hidden] { display: none !important; }
-/* Header: logo and tool buttons share one row and are never hidden or clipped. */
+/* Header: search box and tool buttons share one row and are never hidden or clipped (Local folder stays on phones); on a really narrow screen the tools drop under the search box. */
 @media (max-width: 640px) {
     .header { padding: 0.5rem 0.625rem; }
+    /* Local folder mode shows its name chip: it gets the logo row, and the path moves to its own row so neither is squeezed */
 }
 
+/* ---- Gallery: an open image, audio file or video gets a rail of the other files of the same kind in its folder: left on wide screens, a strip along the bottom on phones. ---- */
 .modal-main { display: contents; }
+.gal-item { position: relative; flex: none; display: flex; align-items: center; gap: 0.5rem; width: 100%; box-sizing: border-box; margin: 0; padding: 0; overflow: hidden; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-secondary); font: inherit; font-size: 0.8rem; line-height: 1.3; text-align: left; cursor: pointer; }
+@media (hover: hover) {
+.gal-item:hover { border-color: var(--accent); color: var(--text-primary); }
+}
+.gal-item.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--bg-hover); color: var(--text-primary); }
+.gal-item:focus-visible { outline-offset: -2px; }
+.gal-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings-row .theme-reset-btn { flex: none; }
 .local-msg { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem; line-height: 1.45; }
 .local-pick { flex: none; padding: 0.4rem 0.9rem; font-size: 0.85rem; }
@@ -968,14 +993,14 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .settings-menu-close
 html[data-theme="concrete"] {
     --cc-page: #2b2b2b; --cc-panel: #1a1a1a; --cc-line: #e6e6e6; --cc-accent: #ffd100; --cc-text: #ffffff; --cc-muted: #bdbdbd;
     --concrete: var(--cc-page); --panel: var(--cc-panel); --line: var(--cc-line); --ink: #000000;
-    /* --ink: black ink on colored fills; --ink-bg: the ink SURFACE (black here, white in the light variant); --fill: neutral button / icon fill. */
+    /* --ink is the black ink on colored fills; --ink-bg is the "ink" SURFACE (headers, player, even rows: black here, white in the light variant); --fill is the neutral button / icon fill. */
     --ink-bg: var(--ink); --fill: var(--cc-fill, var(--cc-line));
     --text: var(--cc-text); --muted: var(--cc-muted);
     --orange: #ff6a1a; --pink: #ff4fa3; --violet: #a77bff; --green: #3ddc84;
     --yellow: var(--cc-accent); --red: #ff3b30; --blue: #3d8bff; --cyan: #1fd1ee; --lime: #b6f23a;
     --bw: 2px;
 }
-/* !important on purpose: the color engine writes these variables inline on <html>, and inline beats any stylesheet rule that isn't !important. */
+/* These tokens are !important on purpose: the color engine writes the same variables inline on <html>, and an inline value beats any stylesheet rule that isn't !important. Without it a picked color would repaint Concrete instead of tinting it. */
 html[data-theme="concrete"] {
     --bg-primary: var(--cc-page) !important;
     --bg-secondary: var(--cc-panel) !important;
@@ -1014,7 +1039,7 @@ html[data-theme="concrete"] {
 html[data-theme="concrete"] *,
 html[data-theme="concrete"] *::before,
 html[data-theme="concrete"] *::after { text-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-/* Windows high contrast replaces every color with the Windows palette, leaving this theme's colored keys as black boxes. Concrete ships its own palette (white 2px edges, black on solid color, white on black). */
+/* Windows high contrast ("forced colors" in Brave/Edge/Chrome) replaces every color with the Windows palette, turning this theme's colored keys into black boxes with invisible icons. Concrete ships its own high-contrast palette (white 2px edges, black on solid color, white on black). */
 html[data-theme="concrete"],
 html[data-theme="concrete"] *,
 html[data-theme="concrete"] *::before,
@@ -1131,8 +1156,11 @@ html[data-theme="concrete"] #settingsBtn { --c: var(--cyan); }
 html[data-theme="concrete"] #themeColorBtn { --c: var(--pink); }
 html[data-theme="concrete"] #infoBtn,
 html[data-theme="concrete"] #playlistPrev,
-html[data-theme="concrete"] #playlistNext { --c: var(--cyan); }
-html[data-theme="concrete"] #focusBtn { --c: var(--violet); }
+html[data-theme="concrete"] #playlistNext,
+html[data-theme="concrete"] .tw-vhead [data-vact="prev"],
+html[data-theme="concrete"] .tw-vhead [data-vact="next"] { --c: var(--cyan); }
+html[data-theme="concrete"] #focusBtn,
+html[data-theme="concrete"] .tw-vhead [data-vlink="raw"] { --c: var(--violet); }
 html[data-theme="concrete"] #fitBtn,
 html[data-theme="concrete"] #playlistShuffle:not([aria-pressed="true"]) { --c: var(--lime); }
 html[data-theme="concrete"] #fullscreenBtn { --c: var(--blue); }
@@ -1179,6 +1207,7 @@ html[data-theme="concrete"] .modal { box-shadow: none; }
 }
 html[data-theme="concrete"] .op-toast { background: var(--panel); border: var(--bw) solid var(--line); box-shadow: 4px 4px 0 var(--ink); }
 html[data-theme="concrete"] .preview-unavailable h3 { text-transform: uppercase; font-weight: 900; letter-spacing: 0.04em; }
+html[data-theme="concrete"] .gal-item.active { box-shadow: none; }
 html[data-theme="concrete"] kbd { border-width: 2px; background: var(--ink-bg); color: var(--text); }
 html[data-theme="concrete"] .spinner { border: var(--bw) solid var(--line); border-top-color: var(--yellow); }
 html[data-theme="concrete"] .audio-icon .stream-tag,
@@ -1214,6 +1243,17 @@ html[data-theme="concrete"] #playlistRec:hover:not(:disabled) { background: var(
 .mq-on > .mq-t::after { content: attr(data-mq); content: attr(data-mq) / ""; padding-inline-start: 3em; }
 @media (prefers-reduced-motion: reduce) { .mq-on > .mq-t { will-change: auto; } }
 
+.twin { display: none; flex: 1; min-width: 0; min-height: 0; --tw-a: 50fr; --tw-b: 50fr; --tw-gut: 2rem; grid-template-columns: minmax(0, var(--tw-a)) var(--tw-gut) minmax(0, var(--tw-b)); grid-template-rows: minmax(0, 1fr); }
+.twin[data-max] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+/* The active panel (target of Tab, the keyboard and the copy-folder button) is framed in the accent colour with a tinted header; the other is quieter. */
+/* 0.9, not lower: the dimming is also applied to the muted metadata text, which must stay readable (4.5:1) in the light themes, where 0.88 dipped just under. */
+/* The Favorites tab replaces one panel's file list; the view and zip tools mean nothing there, so only the tab button stays. */
+/* The separator role sits on a dedicated full-size handle: the strip keeps its drag/double-click behavior, and the tool buttons are its siblings
+   (not its children), because a separator must not contain interactive controls. The tools paint above the handle (later positioned sibling). */
+@media (max-width: 640px) {
+    .twin { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, var(--tw-a)) var(--tw-gut-h, 1.75rem) minmax(0, var(--tw-b)); }
+    .twin[data-max] { grid-template-rows: minmax(0, 1fr); }
+}
 
 /* Vivid under Windows high contrast ("forced colors"): like Concrete, Vivid keeps its own contrast-checked palette instead of the Windows one (which turned the flat color black and hid the controls).
    Edges get a stronger 2px width and the focus ring uses the text color, since the flat accent equals the background. */
@@ -1228,15 +1268,75 @@ html[data-vivid] .settings-control button[aria-pressed="true"] { color: var(--te
     html[data-vivid] :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
 }
 
+.twin[data-stack] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, var(--tw-a)) var(--tw-gut-h, 1.75rem) minmax(0, var(--tw-b)); }
+.twin[data-stack][data-max] { grid-template-rows: minmax(0, 1fr); }
+/* Curtain: dragged all the way to an edge, a panel slides behind it instead of closing. It stays mounted, so a player in it keeps playing; the divider stays in view to pull it back. */
+.tw-vhead { padding: 0.35rem 0.5rem; }
+.tw-vhead a.modal-btn { text-decoration: none; }
+.tw-vhead [data-vact][hidden] { display: none; }
 /* A picture with its rail: rail on the left, picture filling the rest (the rail drops to a bottom strip in a narrow panel or on a phone). */
+/* Twin panels, image actual size (1:1). */
+/* Windows opened from the player (playlist, songs heard, recordings) follow it: inside a panel they open inside that panel, over the player, with the normal-window look. */
+.modal-overlay.tw-embedded:not(#modal) { position: absolute; inset: 0; z-index: 6; transition: none; touch-action: auto; }
+.modal-overlay.tw-embedded:not(#modal) .modal { max-width: min(560px, 100%); max-height: 100%; transform: none; transition: none; }
+.modal-overlay.tw-embedded.tw-narrow:not(#modal) { padding: 0; }
+.modal-overlay.tw-embedded.tw-narrow:not(#modal) .modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
+/* The player keeps its normal-window look inside a panel (backdrop, centered card, same size limits, playlist window anchored near the top), with the panel standing in for the browser window. A panel up to 640px wide gets the phone layout (class tw-narrow, set by the page from the panel width). */
+#modal.tw-embedded { position: absolute; inset: 0; z-index: 5; transition: none; touch-action: auto; }
+#modal.tw-embedded .modal { max-width: 100%; max-height: 100%; transform: none; transition: none; }
+#modal.tw-embedded .modal.compact-modal { max-width: min(560px, 100%); }
+#modal.tw-embedded .modal.video-modal { height: 100%; }
+#modal.tw-embedded.tw-narrow, #modal.tw-embedded.tw-narrow:has(.playlist-bar.active) { padding: 0; align-items: center; }
+#modal.tw-embedded.tw-narrow .modal, #modal.tw-embedded.tw-narrow .modal.compact-modal, #modal.tw-embedded.tw-narrow .modal.video-modal { width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; }
+#modal.tw-narrow .preview-audio-container .np-stack { display: block; min-height: 0; }
+#modal.tw-narrow .preview-audio-container .np-stack > * { grid-area: auto; }
+#modal.tw-narrow .preview-audio-container .np-stack:has(.np-song:not(:empty)) .playlist-now-playing { opacity: 1; visibility: visible; }
+#modal.tw-narrow .modal:has(.playlist-bar.active) .modal-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; flex: none; }
+#modal.tw-narrow .modal:has(.playlist-bar.active) .modal-actions { margin-left: auto; }
+#modal.tw-narrow #playlistBar .bar-break { display: none; }
+#modal.tw-narrow #playlistBar .playlist-info { display: block; order: 2; flex: 0 0 100%; min-width: 0; overflow: visible; white-space: normal; font-size: 0.8rem; line-height: 1.4; }
+#modal.tw-narrow #playlistBar .playlist-track { display: inline; overflow: visible; }
+#modal.tw-narrow #playlistBar .playlist-health { display: inline; overflow: visible; padding-left: 0; }
+#modal.tw-narrow #playlistBar .playlist-controls { margin-right: auto; }
+#modal.tw-narrow .preview-audio-container .np-stack .playlist-now-playing { font-size: 1.05rem; font-weight: 600; line-height: 1.35; letter-spacing: normal; text-transform: none; color: var(--text-primary); padding: 0 0.25rem; }
+#modal.tw-narrow .preview-audio-container .np-song { margin-top: 0.1rem; }
+#modal.tw-narrow .preview-audio-container .np-song:empty { height: 0; margin-top: 0; padding-top: 0; padding-bottom: 0; opacity: 0; }
+#modal.tw-narrow .preview-audio-container .np-stack { transition: margin-top 0.18s ease; }
+#modal.tw-narrow .preview-audio-container .np-stack:has(.np-song:not(:empty)) { margin-top: 0.4rem; }
+#modal.tw-narrow .preview-audio-container { padding-top: 0.6rem; }
+#modal.tw-narrow .preview-audio-container .np-song { font-size: 1rem; }
+#modal.tw-narrow .preview-audio-container .player-bar { margin-top: 0.7rem; }
+#modal.tw-narrow .player-bar { padding: 0.3rem 0.5rem; gap: 0.2rem; }
+#modal.tw-narrow .player-controls-row { gap: 0.4rem; }
+#modal.tw-narrow .modal:has(.playlist-bar.active) .modal-title { position: static; width: auto; height: auto; margin: 0; clip-path: none; overflow: hidden; white-space: nowrap; flex: 1 1 0; min-width: 0; }
+#modal.tw-narrow .modal:has(.playlist-bar.active) .modal-actions { margin-left: 0; }
+#modal.tw-narrow #playlistBar .playlist-info { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.4em; }
+#modal.tw-narrow .rec-panel:not([hidden]) { animation: recSlide 0.3s ease-out; overflow: hidden; }
+#modal.tw-narrow .modal-body > .preview-audio-container { height: 100%; box-sizing: border-box; justify-content: center; align-items: center; overflow-y: auto; }
+#modal.tw-narrow .preview-audio-container .audio-icon { width: 152px; height: 152px; flex-shrink: 0; }
+#modal.tw-narrow .preview-audio-container .np-song { max-height: 4.5rem; overflow: hidden; transition: max-height 0.35s ease, opacity 0.35s ease, margin-top 0.35s ease; }
+#modal.tw-narrow .preview-audio-container .np-song:empty { height: auto; max-height: 0; }
+/* File details bar inside a panel: one line; facts wider than the bar scroll like titles (see Marquee.fitBar). */
+#modal.tw-embedded .modal.meta-on { --ml: 1; }
+#modal.tw-embedded .meta-bar { flex-flow: row nowrap; align-items: center; overflow: hidden; }
 .mb-run { display: flex; align-items: center; width: max-content; flex-shrink: 0; will-change: auto; }
 .mb-t { display: flex; align-items: center; flex-shrink: 0; column-gap: 1.1rem; white-space: nowrap; }
 .mb-t[hidden] { display: none; }
 .mb-on .mb-t { padding-inline-end: 3em; }
 .mb-fade { --mq-fade: 0.9em; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--mq-fade), #000 calc(100% - var(--mq-fade)), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 var(--mq-fade), #000 calc(100% - var(--mq-fade)), transparent 100%); }
 
+/* Compact rows reach the twin panels too (their own row sizes would otherwise beat the page-wide compact rules). */
+/* While a player fills a panel, its sort / zip / list / grid controls have nothing to act on. */
 html[data-theme="concrete"] .modal-btn.copied { --c: var(--green); }
 
+/* Twin mode keeps one search box per panel head at every width (see TWIN.placeBoxes); the top-bar row belongs to the main view only.
+   The boxes size from .search-container here: a panel head has no row-splitting rules of its own. */
+/* A panel too narrow for a search bar does what a narrow screen does to the top bar: the box waits as a little
+   square (icon only, one per panel) and opens over the row when used; the path gives its room back while it is open,
+   and keeps only a sliver when idle (it scrolls, pinned to the tail, so the current folder stays readable).
+   The too-narrow mark is set in JS (see TWIN.alignBoxes), not a container query: container-gated rules did not
+   restyle when focus or typing flipped their pseudo-classes, only when the panel was resized.
+   Tier "2" (below 24em) also drops the shuffle and random-play buttons, the same tier where the ext column goes. */
 
 /* --- Buttons that move when hovered or pressed keep a hit area that does not move ---
    Concrete lifts a button 1px on hover and sinks it 2px on press; at a button's edge that slid it out from under the pointer, so hover flickered and a press near the top or left edge could lose its click.
@@ -1264,6 +1364,8 @@ html:not([data-theme="concrete"]) .sort-select, html:not([data-theme="concrete"]
     #modal .modal:has(.preview-unavailable) { max-width: min(760px, 95vw); }
 }
 
+/* Phones: search starts as an icon button next to the tools (one row instead of two) and opens full width when used.
+   Twin mode is left out on purpose: its boxes live in the panel heads and follow the panel-width rules instead. */
 
 /* === STRUCTURAL THEMES: Phosphor, Dial-Up, Dither, Pivot, Neon Chalk (Settings > Theme). Dark by default; light twins are defined further down. ===
    Each is a stock palette (the same tokens as dark / light, so the color engine tints them with the picked hue, lightness kept) plus a few scoped rules for what a palette can't change.
@@ -1604,7 +1706,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
             <div class="modal-header">
                 <span class="modal-title" id="modalTitle" role="heading" aria-level="2">Radio Player</span>
                 <div class="modal-actions">
-                    <div class="sa-imports" role="group" aria-label="Import"><button type="button" class="modal-btn sa-import" data-act="saFiles" data-lbl="Files" data-need title="Play audio or video files from this device" aria-label="Play audio or video files from this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3h8l4 4v14H6zM13 3v5h5M9 14h6M9 17h4"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saDir" data-lbl="Folder" data-need title="Play a whole folder from this device (subfolders included)" aria-label="Play a whole folder from this device (subfolders included)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h7l2 3h9v10H3z"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saM3u" data-lbl="Playlist" data-need title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more" aria-label="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h12M4 12h12M4 18h7M18 15v5M18 15l3-1"/><circle cx="17" cy="19" r="2.2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saLink" data-lbl="Link" data-need title="Open a playlist, a stream or a file from a link, or paste playlist text" aria-label="Open a playlist, a stream or a file from a link, or paste playlist text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 14l4-4M8 12l-2 2a3 3 0 004 4l2-2M16 12l2-2a3 3 0 00-4-4l-2 2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saGit" data-lbl="GitHub" data-need title="Import playlists from a GitHub repository" aria-label="Import playlists from a GitHub repository"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M7 5v14M7 12c0-4 10-1 10-6M5 3h4v4H5zM5 17h4v4H5zM15 3h4v4h-4z"/></svg></button></div>
+                    <div class="sa-imports" role="group" aria-label="Import"><button type="button" class="modal-btn sa-import" data-act="saFiles" data-lbl="Files" data-need title="Play audio or video files from this device" aria-label="Play audio or video files from this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3h8l4 4v14H6zM13 3v5h5M9 14h6M9 17h4"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saDir" data-lbl="Folder" data-need title="Play a whole folder from this device (subfolders included)" aria-label="Play a whole folder from this device (subfolders included)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h7l2 3h9v10H3z"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saM3u" data-lbl="M3U" data-need title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more" aria-label="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h12M4 12h12M4 18h7M18 15v5M18 15l3-1"/><circle cx="17" cy="19" r="2.2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saLink" data-lbl="Link" data-need title="Open a playlist, a stream or a file from a link, or paste playlist text" aria-label="Open a playlist, a stream or a file from a link, or paste playlist text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 14l4-4M8 12l-2 2a3 3 0 004 4l2-2M16 12l2-2a3 3 0 00-4-4l-2 2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saGit" data-lbl="GitHub" data-need title="Import playlists from a GitHub repository" aria-label="Import playlists from a GitHub repository"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M7 5v14M7 12c0-4 10-1 10-6M5 3h4v4H5zM5 17h4v4H5zM15 3h4v4h-4z"/></svg></button></div>
                     <button class="modal-btn" id="focusBtn" data-lbl="Clean" data-need aria-pressed="false" title="Hide the side panel and player buttons" aria-label="Hide the side panel and player buttons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
                     <button class="modal-btn" id="fitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit video to view" aria-label="Fit video to view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M8 8h8v8H8z"/></svg></button>
                     <button class="modal-btn" id="fullscreenBtn" data-lbl="Full" aria-pressed="false" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
@@ -1659,14 +1761,14 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                                             <button id="fontIncrease" title="Increase font size" aria-label="A+, increase font size">A+</button>
                                         </div>
                                     </div>
-
+                                    
                                 </div>
-
-
+                                
+                                
                                 <div class="settings-section">
                                     <div class="settings-section-title">Appearance</div>
-
-
+                                    
+                                    
                                     <div class="settings-row">
                                         <span class="settings-label">Button labels</span>
                                         <select class="sort-select" id="btnStyleSel" aria-label="Choose whether the page's buttons show icons only, icons with labels where an icon alone is unclear, labels only, or icons with labels on every button"><option value="icons">Icons</option><option value="mixed">Icons + labels</option><option value="labels">Labels</option><option value="full">Informative</option></select>
@@ -1681,8 +1783,8 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                                             <span class="switch-slider"></span>
                                         </label>
                                     </div>
-
-
+                                    
+                                    
                                     <div class="settings-row">
                                         <span class="settings-label">Seek bar style</span>
                                         <select class="sort-select" id="waveStyleSel" aria-label="What the player's seek bar shows: a waveform (the whole file, or a growing picture for live radio), a plain bar, a live visualizer, or a different one each time the player opens"><option value="bar">Plain bar</option><option value="wave">Waveform</option><option value="viz">Visualizer</option><option value="random">Random</option></select>
@@ -1739,7 +1841,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                                         <span class="settings-control stack"><button type="button" class="theme-reset-btn" id="backupBtn" title="Save settings, favorites, pinned folders and history as a .json file">Back up</button><button type="button" class="theme-reset-btn" id="restoreBtn" title="Load a backup .json file made by this page">Restore&hellip;</button></span>
                                         <input type="file" id="restoreFile" accept=".json,application/json" hidden />
                                     </div>
-
+                                    
                                 </div>
                                 <div class="settings-section">
                                     <div class="settings-row">
@@ -1850,6 +1952,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                     <div class="shortcut-row"><dt><kbd>F</kbd></dt><dd>Full screen (video)</dd></div>
                     <div class="shortcut-row"><dt><kbd>?</kbd></dt><dd>Show this help</dd></div>
                     <div class="shortcut-row"><dt><kbd>Esc</kbd></dt><dd>Close the open menu or dialog</dd></div>
+                    <div class="shortcut-row"><dt>Drag &amp; drop</dt><dd>Drop files, playlists or whole folders on the player</dd></div>
                 </dl>
             </div>
         </div>
@@ -1962,7 +2065,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
     <input type="file" id="saFileInput" class="sr-only" multiple accept="audio/*,video/*,.m3u,.m3u8,.pls,.xspf,.asx,.wax,.wvx,.wpl,.ram,.csv,.tsv,.json,.txt,.mp3,.aac,.m4a,.ogg,.opus,.flac,.wav,.mp4,.webm,.mkv" tabindex="-1" aria-hidden="true" />
     <input type="file" id="saM3uInput" class="sr-only" multiple accept=".m3u,.m3u8,.pls,.xspf,.asx,.wax,.wvx,.wpl,.ram,.rpm,.csv,.tsv,.txt,.json,audio/x-mpegurl,application/vnd.apple.mpegurl" tabindex="-1" aria-hidden="true" />
     <input type="file" id="saDirInput" class="sr-only" webkitdirectory directory multiple tabindex="-1" aria-hidden="true" />
-    <template id="saEmpty"><div class="sa-empty"><h2>Nothing playing yet</h2><p>Play audio or video files, whole folders, playlists, direct links or a whole GitHub repository with the buttons below.</p><div class="sa-row"><button type="button" class="theme-reset-btn local-pick" data-act="saFiles" title="Play audio or video files from this device">Files</button><button type="button" class="theme-reset-btn local-pick" data-act="saDir" title="Play a whole folder from this device (subfolders included)">Folder</button><button type="button" class="theme-reset-btn local-pick" data-act="saM3u" title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more">Playlist</button><button type="button" class="theme-reset-btn local-pick" data-act="saLink" title="Open a playlist, a stream or a file from a link, or paste playlist text">Link</button><button type="button" class="theme-reset-btn local-pick" data-act="saGit" title="Import playlists from a GitHub repository">GitHub</button></div></div></template>
+    <template id="saEmpty"><div class="sa-empty"><h2>Nothing playing yet</h2><p>Add something to play. Drop files, playlists or a whole folder anywhere on this window.</p><div class="sa-row"><button type="button" class="theme-reset-btn local-pick" data-act="saFiles" title="Play audio or video files from this device">Files</button><button type="button" class="theme-reset-btn local-pick" data-act="saDir" title="Play a whole folder from this device (subfolders included)">Folder</button><button type="button" class="theme-reset-btn local-pick" data-act="saM3u" title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more">M3U</button><button type="button" class="theme-reset-btn local-pick" data-act="saLink" title="Open a playlist, a stream or a file from a link, or paste playlist text">Link</button><button type="button" class="theme-reset-btn local-pick" data-act="saGit" title="Import playlists from a GitHub repository">GitHub</button></div></div></template>
     <div id="srAnnouncer" class="sr-only" aria-live="polite" role="status"></div>
 <script>
 "use strict";
@@ -2945,7 +3048,8 @@ const PlayerGlyphs = (() => {
     }
     return api;
 })();
-// The glyph steps on a tile click while audio plays, a played station being replaced, or one minute of real playing; stalls, pauses, rebuilds, reconnects and failed starts never step it.
+// The glyph steps only (1) on a tile click while audio is on, (2) when a station that really played is replaced, (3) after one minute of real playing time
+// (stalls and pauses don't count). Rebuilds, reconnects, retries and stations that never got going never step it.
 const GLYPH_STEP_MS = 60000, GLYPH_REAL_MS = 3000;
 const autoSwapRegistry = new Map();
 let autoSwapVisibilityWired = false;
@@ -3485,7 +3589,8 @@ function applyVividColor() {
     newVals["--bg-tertiary"] = activeColor;
     newVals["--bg-hover"] = activeColor;
     newVals["--accent"] = activeColor;
-    // Borders/hover need a lightness nudge or they'd be invisible against an identical fill color.
+    // Borders/hover need a lightness nudge or they'd be invisible
+    // against an identical fill color.
     newVals["--border-color"] = visibleVariant(activeColor, activeColor, 3, 60);
     newVals["--accent-hover"] = visibleVariant(activeColor, activeColor, 1.6, 30);
     newVals["--accent-solid"] = activeColor;
@@ -4073,7 +4178,7 @@ function setupAudioNormalization(mediaElement) {
     }
 }
 // ---- Equalizer ----
-// 10 bands (low shelf, 8 peaking, high shelf), presets and mono, on the leveler's chain (CORS sources only); the preamp drops by the largest boost so it never clips.
+// 10 bands (low shelf, 8 peaking, high shelf), presets and mono on the leveler's chain (CORS-enabled sources only); the preamp drops by the largest boost so it never clips.
 const EQ_FREQS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 const EQ_LABELS = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 const EQ_MIN = -12, EQ_MAX = 12, EQ_KEY = "eqState";
@@ -4197,7 +4302,8 @@ function getEqState() {
 function saveEqState() {
     try { store.setItem(EQ_KEY, JSON.stringify(eqState)); } catch (e) { swallow(e); }
 }
-// While Bypass is held, EQ, mono, crossfeed, widener and balance are skipped to hear the original. Leveling stays on so the comparison isn't decided by loudness.
+// While Bypass is held, EQ, mono, crossfeed, widener and balance are skipped to hear the original.
+// Leveling stays on so the comparison isn't decided by loudness.
 let eqBypass = false;
 function applyEq() {
     const btn = document.getElementById("eqBtn");
@@ -4506,14 +4612,16 @@ function formatTime(seconds) {
     return `${m}:${sec.toString().padStart(2, "0")}`;
 }
 // ---- Waveform on the seek bar ----
-// Each bar shows how loud that stretch is (stretched between the track's quiet and loud ends) and how busy it is; bars are smoothed in time.
-// Data: music files are decoded once (8 kHz, 40 MB / 20 min limit); live radio on the page's own buffer is decoded chunk by chunk; anything else uses the leveler's live readings. No CORS means no measurement: flat ticks, never an invented picture.
-// Live axis: the minute either side of the playhead is 1:1, older/newer cache is condensed (log scale); seeking re-centres it. The style is the user's choice.
+// Each bar shows how loud that stretch is (stretched between the track's quiet and loud ends, peaks expanded) and how busy it is (rapid jumps draw taller); bars are smoothed in time.
+// Data: music files are decoded once (8 kHz, then dropped; 40 MB / 20 min limit); live radio on the page's own buffer is decoded chunk by chunk, so cached audio ahead of the playhead is drawn and survives un-pausing;
+// anything else uses the loudness the leveler measures during playback. A station refusing CORS can't be measured: flat ticks for the cached stretch, never an invented picture.
+// Live axis: the minute either side of the playhead is 1:1, older/newer cache is condensed (log scale); seeking re-centres it. The bar style is the user's choice and never switches by itself.
 const WAVE_KEY = "waveform", XFADE_KEY = "crossfadeSec";
 const WAVE_FAR_C = 12;
-// how fast the log scale condenses beyond that Seek bar styles: plain bar, live visualizer, or waveform. Waveform analysis runs only while the waveform is selected.
+// how fast the log scale condenses beyond that
+// Seek bar styles: plain bar, live visualizer, or waveform. Waveform analysis runs only while the waveform is selected.
 const WAVE_LABELS = { wave: "Waveform", bar: "Plain bar", viz: "Visualizer" }, WAVE_SHORT = { wave: "Wave", bar: "Bar", viz: "Viz" };
-// waveChoice is the stored setting (bar, wave, viz, random; 0-3, visualizer when unset); waveMode is the style showing now. Random re-rolls whenever a player is built.
+// waveChoice is the setting (bar, wave, viz, random; stored 0-3; visualizer when nothing is stored); waveMode is the style showing now. Random never repeats a style and re-rolls whenever a player is built.
 let waveChoice = "viz", waveMode = "viz", waveOn = false;
 const WAVE_CODES = { bar: "0", wave: "1", viz: "2", random: "3" };
 function rollWave() {
@@ -4639,7 +4747,7 @@ function waveAxis(rs, re, t0) {
         },
     };
 }
-// Optional tools (waveform switch, A-B repeat, speed) sit in the playlist bar when one shows, else at the end of the controls row. Rebuilt on each wiring so no stale handler remains.
+// Optional tools (waveform switch, A-B repeat, speed) sit in the playlist bar when one shows (next to Test / Playlist / Songs), else at the end of the controls row. Rebuilt on each wiring so no stale handler remains.
 function mountPlayerTool(id, cls, svg, label, val, ctlRow) {
     const old = document.getElementById(id);
     if (old) old.remove();
@@ -4961,8 +5069,8 @@ function wireWaveform(mediaEl, seek, getRange) {
     }
     // ---- Visualizer: the third seek-bar style ----
     // Cheap on purpose: a 1024-point analyser is attached to the source node only while this style shows and read ~20 times a second; the spectrum is folded into a few dozen
-    // log-spaced, smoothed bars (quick up, slower down). A frame paints only when a bar's height really changed, and the loop stops once the bars settle.
-    // Hidden tab, closed player or a style change stop it; silence slows it to a few checks a second. Volume is divided out, so the slider doesn't shrink the bars.
+    // log-spaced, smoothed bars (quick up, slower down). A frame is painted only when a bar's height really changed (whole-pixel steps, one path filled into both layers), and the loop stops once the bars settle.
+    // Hidden tab, closed player or a style change stop it; silence or a muted context slows it to a few checks a second. Volume is divided out, so the slider doesn't shrink the bars.
     function vizAttach() {
         if (V.an) return V.an;
         if (V.bad || !audioCtx) return null;
@@ -5248,7 +5356,7 @@ function wireWaveform(mediaEl, seek, getRange) {
     sync();
 }
 // ---- Crossfade between tracks and stations ----
-// With a length set, a switch keeps the playing stream alive ("ghost": element parked outside the player) and crossfades once the new one really plays (equal-power, one gain per stream).
+// With a length set, a switch keeps the playing stream alive ("ghost": element parked outside the player), connects the new one and, once it really plays, fades old out and new in together (equal-power, one gain node per stream).
 // A file also advances that many seconds before its end so the tail overlaps. A stream that was not playing (or has no Web Audio) switches as before.
 const XFADE_CHOICES = [0, 2, 4, 6, 8, 12];
 let xfadeSecs = null;
@@ -5423,7 +5531,7 @@ function wireMediaControls(mediaEl) {
     shuffleBtn.addEventListener("click", toggleShuffle);
 
     let seeking = false;
-    // Live streams: seekable is the rewindable window; some HLS streams misreport its end past the live edge, so only seekable.start() is trusted.
+    // Live/unknown-length streams: seekable is the rewindable window. Some HLS live streams report seekable.end() past the live edge, so currentTime is the live edge and only seekable.start() is trusted.
     // The cached window is the buffered range around the playhead: movable range for streams, lighter part of the bar for files.
     function getCacheRange() {
         try {
@@ -5562,7 +5670,7 @@ function wireMediaControls(mediaEl) {
         return true;
     };
     mediaEl._seekBy = seekBy;
-    // Hotkeys for the open player: Up/Down volume, M mute, J/L back/forward 10 s, N/P next/previous, F full screen (video). True = key used.
+    // Hotkeys for the open player (the page-wide key handler calls this): Up/Down volume, M mute, J/L back/forward 10 s, N/P next/previous, F full screen (video). True = key used.
     mediaEl._hotkey = (key) => {
         switch (key) {
             case "ArrowUp": stepVol(5); return true;
@@ -5614,8 +5722,8 @@ function stopTransport(mediaEl) {
     announce("Stopped");
 }
 // ---- Playback speed and A-B repeat ----
-// Two buttons next to the waveform switch, shown whenever the playhead can move inside cached audio; both work inside what is cached.
-// Speed cycles 1x, 1.25x, 1.5x, 2x, 0.5x, 0.75x and is remembered (near the live edge it eases to 1x). A-B: press for A, again for B, a third press clears it.
+// Two buttons next to the waveform switch, shown for files with a known length, files read through the page's own buffer and live streams with over 3 s cached; both work inside what is cached.
+// Speed cycles 1x, 1.25x, 1.5x, 2x, 0.5x, 0.75x and is remembered (near the live edge it eases to 1x). A-B: press for A, again for B to loop, a third press clears it (also when the cache moves past A).
 const SPEED_STEPS = [1, 1.25, 1.5, 2, 0.5, 0.75], SPEED_KEY = "playSpeed";
 let fileToolsResizeObserver = null;
 function wireFileTools(mediaEl) {
@@ -5746,7 +5854,7 @@ function wireFileTools(mediaEl) {
 // ---- Button style: preview header labels ----
 // "Icons": no labels. "Labels" / "Informative": always on. "Icons + labels": on while the title keeps some room (CSS shows only data-need buttons' labels).
 function fitBtnLabels() {
-    document.querySelectorAll("#modalContent > .modal-header .modal-actions").forEach(fitActionLabels);
+    document.querySelectorAll("#modalContent > .modal-header .modal-actions, .tw-vhead .modal-actions").forEach(fitActionLabels);
 }
 function fitActionLabels(acts) {
     const mode = document.body.dataset.btnStyle || "icons";
@@ -5777,7 +5885,7 @@ function initBtnLabelFit() {
         new MutationObserver(scheduleBtnFit).observe(mc, { attributes: true, attributeFilter: ["class"] });
     }
 }
-// Keep the player's control row on one line; observe each row because panel resizes do not resize the page.
+// Keep the player's control row on one line; observe each row because Twin dividers resize panels without resizing the page.
 let ctlFitRaf = 0;
 const ctlRows = new Set();
 const ctlRowsRO = typeof ResizeObserver === "function" ? new ResizeObserver(scheduleControlsFit) : null;
@@ -5849,7 +5957,8 @@ function fallbackCopy(text, onDone) {
     }
     document.body.removeChild(ta);
 }
-// decodeURIComponent throws on a malformed escape (a stray "%"); keep the text as it is instead.
+// decodeURIComponent throws on a malformed escape (a stray "%"); keep
+// the text as it is instead.
 function safeDecode(s) {
     try { return decodeURIComponent(s); } catch (err) { return s; }
 }
@@ -6084,7 +6193,8 @@ function parsePlaylistItems(text, base, asM3u) {
                     const commaIndex = plCommaOutsideQuotes(line); // a comma inside tvg-name="A, B" is not the title separator
                     if (commaIndex !== -1) currentTitle = line.substring(commaIndex + 1).trim();
                 } else if (line.startsWith("#")) {
-                    // Other directive/comment lines (e.g. #EXTVLCOPT, #EXTGRP) that belong to this entry's header block.
+                    // Other directive/comment lines (e.g. #EXTVLCOPT, #EXTGRP)
+                    // that belong to this entry's header block.
                     currentHeaderLines.push(line);
                 } else {
                     const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(line) ? line : /\/$/.test(dir) || !dir ? dir + line : abs(line);
@@ -6984,7 +7094,8 @@ async function probeStream(url, signal) {
     if (r && r.s === "bad" && upgraded) return { s: "blocked" };
     return r || { s: "bad" };
 }
-// Tests one stream and stores the result. Resolves to the record, or null if the test was cancelled.
+// Tests one stream and stores the result. Resolves to the record, or
+// null if the test was cancelled.
 async function testStream(url, opts) {
     opts = opts || {};
     const host = hostKey(url);
@@ -7302,7 +7413,6 @@ function renderNpStatus() {
     if (song) {
         let hint = "";
         if (s && s.reconnecting) hint = `Reconnecting ${s.retries}/${RECONNECT_MAX}…`;
-        else if (s && s.blocked && !s.everPlayed) hint = "Press play to start";
         else if (s && !s.everPlayed) hint = "Connecting…";
         if (hint) song.setAttribute("data-hint", hint);
         else song.removeAttribute("data-hint");
@@ -7919,7 +8029,8 @@ function startNowPlaying(session) {
                 npDebugSource(session, id, "error", { failures: n, error: msg });
                 if (n >= 3 && !npBad.has(key)) {
                     npBad.add(key);
-                    // Cool down only this failing adapter. It is retried even while another source is working.
+                    // Cool down only this failing adapter. It is
+                    // retried even while another source is working.
                     setTimeout(() => npBad.delete(key), 60000);
                 }
                 return { id, index, error: msg };
@@ -7947,7 +8058,8 @@ function startNowPlaying(session) {
         const available = round.some(([id]) => !npBad.has(id + "|" + url));
         job.timer = setTimeout(() => {
             if (!available) {
-                // Temporary failures are cooled down, not blacklisted for the rest of the page session.
+                // Temporary failures are cooled down, not blacklisted
+                // for the rest of the page session.
                 for (const [id] of sources) npBad.delete(id + "|" + url);
                 for (const key of Array.from(npFails.keys())) if (key.endsWith("|" + url)) npFails.delete(key);
             }
@@ -8121,14 +8233,35 @@ function playlistRowClick(e) {
     if (isShuffle) recordShuffleJump(idx);
     playPlaylistTrack(idx);
 }
+// Windows opened from the player (playlist, songs heard, recordings) mount in the player's own twin panel when it sits in one.
+const PLAYER_WINDOWS = ["playlistModal", "songsModal", "recModal"];
+function seatPlayerWindow(id) {
+    const el = document.getElementById(id), m = document.getElementById("modal");
+    const slot = m.classList.contains("tw-embedded") ? m.parentNode : null;
+    if (!slot) { unseatPlayerWindows(); return; }
+    if (el.parentNode !== slot) slot.appendChild(el);
+    el.classList.add("tw-embedded");
+    el.classList.toggle("tw-narrow", m.classList.contains("tw-narrow"));
+}
+function unseatPlayerWindows() {
+    PLAYER_WINDOWS.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.parentNode !== document.body) document.body.appendChild(el);
+        el.classList.remove("tw-embedded", "tw-narrow");
+    });
+}
+// Esc / arrow keys belong to a window inside a panel only while focus is inside it.
 function windowOwnsKeys(id) {
-    return document.getElementById(id).classList.contains("active");
+    const el = document.getElementById(id);
+    return el.classList.contains("active") && !(el.classList.contains("tw-embedded") && !el.contains(document.activeElement));
 }
 function openPlaylistModal() {
     if (!currentPlaylist.length) return;
     rememberModalFocus("playlistModal");
     document.getElementById("playlistSearch").value = "";
     renderPlaylistList();
+    seatPlayerWindow("playlistModal");
     document.getElementById("playlistModal").classList.add("active");
     syncBackgroundInert();
     syncPlaylistListCurrent(true);
@@ -8144,6 +8277,7 @@ function closePlaylistModal() {
 function openSongsModal() {
     rememberModalFocus("songsModal");
     renderSongsList();
+    seatPlayerWindow("songsModal");
     document.getElementById("songsModal").classList.add("active");
     syncBackgroundInert();
     focusWhenReady("songsCloseBtn", "songsModal");
@@ -8341,7 +8475,7 @@ function recSave(blob, name) {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 // ---- Recording safety net: everything recorded is also written to IndexedDB as it arrives ----
-// Finished files stay until "Clear"; a recording cut short is reassembled on the next open. One write queue, so a delete never overtakes a write.
+// Finished files stay until "Clear"; a recording cut short (tab closed, crash, power loss) is reassembled on the next open. One write queue, so a delete never overtakes a write.
 const RECDB = { db: null, ok: false, dead: false, fails: 0, q: Promise.resolve(), tab: Math.random().toString(36).slice(2) };
 RECDB.lockName = "m3u-rec-owner-" + RECDB.tab;
 // True when the recording may not be safe in browser storage (could not be opened, or recent writes failed).
@@ -9183,6 +9317,7 @@ function recStoreNote() {
 function openRecModal() {
     rememberModalFocus("recModal");
     renderRecList();
+    seatPlayerWindow("recModal");
     recEl("recModal").classList.add("active");
     syncBackgroundInert();
     focusWhenReady("recCloseBtn", "recModal");
@@ -9338,7 +9473,7 @@ function streamNotice(text) {
     opDone(text, 5000);
 }
 // While recording, the player never leaves its station on its own: a dead connection is retried on the same stream (the recorder has its own connection).
-// Asked in place: a native confirm() would freeze the live stream and recording. Returns true to go on; otherwise runs `again` if agreed.
+// Asked in place, since a native confirm() would freeze the live stream and recording. Returns true to go on at once; otherwise false and, if the person agrees to stop the recording, runs `again`.
 let recLeaveGrant = false;
 function recLeaveOk(again) {
     if (recLeaveGrant) { recLeaveGrant = false; return true; }
@@ -9532,7 +9667,7 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
             }
             updateMediaSessionTitle(title);
         }
-        // A reused element carries no per-open state: restore the audio graph and, for audio, the glyph wiring if closing the player disposed it.
+        // A reused element carries no per-open state: restore the audio graph (releaseMediaElement stops its leveler but keeps the source node) and, for audio, the glyph wiring if closing the player disposed it.
         // Both no-op while the element is still fully wired, so reconnect attempts change nothing.
         if (cors) setupAudioNormalization(el);
         if (kind === "audio") wirePlayerIconTap(n, session);
@@ -9709,7 +9844,7 @@ function bindSessionEvents(session, el) {
     };
 }
 // ---- Own buffer: the page downloads the stream itself and feeds the player through MediaSource ----
-// Browsers stop reading a paused stream, so here pausing stops only the playhead; the cache keeps growing (OWN_BUFFER_AHEAD_S ahead, the last OWN_BUFFER_BEHIND_S rewindable).
+// Browsers stop reading a paused stream, so the cache never grew while paused. Here pausing stops only the playhead; the cache keeps growing (up to OWN_BUFFER_AHEAD_S ahead, the last OWN_BUFFER_BEHIND_S stay rewindable).
 const OWN_BUFFER_AHEAD_S = 1800;
 const OWN_BUFFER_BEHIND_S = 600;
 // A MediaSource holds about 12 MB of audio (less on some phones), and near that Chromium evicts things the page wouldn't choose.
@@ -10076,23 +10211,6 @@ async function startOwnBuffer(session, el, url, onBlocked, fallback) {
         try { ms.endOfStream(); } catch (e) { swallow(e); }
     }
 }
-// A loaded track can sit paused because the browser refused autoplay (a drop carries no activation in some browsers); the next press anywhere outside a control starts it.
-function resumeOnGesture(session) {
-    if (session.gestureResume) return;
-    const kick = (e) => {
-        document.removeEventListener("pointerdown", kick, true);
-        session.gestureResume = null;
-        if (playSession !== session) return;
-        const el = session.el;
-        if (!el || !el.paused) return;
-        const t = e.target;
-        if (t && t.closest && t.closest("button, input, select, textarea, a, label, video, audio, [role='button'], .settings-dropdown")) return;
-        const p = el.play();
-        if (p && p.catch) p.catch(() => {});
-    };
-    session.gestureResume = kick;
-    document.addEventListener("pointerdown", kick, true);
-}
 function attachStream(session, el, url) {
     const lower = url.toLowerCase();
     session.attemptStartedAt = performance.now();
@@ -10102,14 +10220,11 @@ function attachStream(session, el, url) {
     clearStreamTimeout();
     streamTimeout = setTimeout(() => attemptTimedOut(session), STREAM_TIMEOUT_MS);
     const onBlocked = (err) => {
-        // Autoplay was refused: wait for the person to press play instead of skipping. Some browsers give a drop no activation, so the first press anywhere starts it.
+        // Autoplay was refused: wait for the person to press play instead of skipping.
         if (err && err.name === "NotAllowedError" && playSession === session) {
             clearStreamTimeout();
             setPlaylistBuffering(false);
-            session.blocked = true;
-            announce("Press play (or tap anywhere) to start.");
-            renderNpStatus();
-            resumeOnGesture(session);
+            announce("Press play to start.");
         }
     };
     const startHls = () => {
@@ -10219,7 +10334,6 @@ async function playPlaylistTrack(e) {
         nativeHls: false, // HLS handed to the browser's own player (no permission needed)
         video: false, // the stream has pictures (HLS with a video level): played in a <video>, not the sound-only player
         everPlayed: false,
-        blocked: false, // autoplay was refused: waiting for a press (resumeOnGesture) instead of connecting
         glyphHeard: false,
         glyphAcc: 0,
         retries: 0,
@@ -10247,7 +10361,8 @@ async function playPlaylistTrack(e) {
     syncPlaylistListCurrent(false);
     document.getElementById("modalTitle").textContent = isPlaylistFile && currentFileName ? `${currentFileName} \u2013 ${item.title}` : item.title;
     announce(`Loading: ${item.title}`);
-    // Show a buffering hint right away instead of a silent wait while the stream URL resolves.
+    // Show a buffering hint right away instead of a silent wait while the
+    // stream URL resolves.
     setPlaylistBuffering(true);
 
     const finalUrl = await resolveStreamUrl(item.url, 0, true);
@@ -10260,7 +10375,7 @@ async function playPlaylistTrack(e) {
     startAttempt(session, false);
 }
 // ---- File details bar ----
-// Size, dates, media facts and tags in a bar at the bottom of the preview, hosted and local. Reads only the first 256 KB, once; its fixed height keeps the window still while stepping.
+// Size, dates, picture/video/audio facts and tags in a bar at the bottom of the preview (pictures, videos, music, playlist stations), hosted and local. Reads only the first 256 KB, only once opened; its fixed height keeps the window still while stepping.
 // While a station plays the button shows that station: playlist tags, server self-description, live format and bitrate, song and connection (no extra requests).
 const META_KEY = "metaBar", META_HEAD = 262144;
 const META_ORDER = {
@@ -10497,7 +10612,7 @@ function metaDerive() {
     if (a && a.kbps && !a.vbr) v.bitrate = (a.approx ? "~" : "") + a.kbps + " kbps";
     else if (META.dur && META.size) v.bitrate = (a && a.vbr ? "VBR · ~" : "~") + Math.round((META.size * 8) / META.dur / 1000) + " kbps";
 }
-// Shared meta-bar markup (metaPaint/paintMeta): one row per [label, value, tip], the doubled marquee track, and the resize wiring.
+// Shared meta-bar markup for the modal player (metaPaint) and the twin panes (paintMeta): one row per [label, value, tip], the doubled marquee track, and the resize wiring.
 function metaBarBuild(bar, entries) {
     const items = entries.map(([l, v, t]) => '<span class="mi" title="' + escapeHtml(t != null ? t : v) + '"><span class="ml">' + escapeHtml(l) + '</span> <span class="mv">' + escapeHtml(v) + "</span></span>").join("");
     bar.innerHTML = '<div class="mb-run"><div class="mb-t">' + items + '</div><div class="mb-t" aria-hidden="true" hidden></div></div>';
@@ -10662,7 +10777,7 @@ function metaStreamUpdate() {
     v.station = item.title;
     if (currentPlaylist.length) v.listpos = (currentFileName ? currentFileName + " · " : "") + (s.index + 1) + " of " + currentPlaylist.length;
     if (s.song) { v.nowplaying = s.song; if (s.songSource) t.nowplaying = s.song + "\nSource: " + s.songSource; }
-    let st = !live ? "Stopped" : s.reconnecting ? "Reconnecting " + s.retries + "/" + RECONNECT_MAX : s.blocked && !s.everPlayed ? "Press play to start (autoplay blocked)" : !s.everPlayed ? "Connecting…" : el && el.paused ? "Paused" : "Playing";
+    let st = !live ? "Stopped" : s.reconnecting ? "Reconnecting " + s.retries + "/" + RECONNECT_MAX : !s.everPlayed ? "Connecting…" : el && el.paused ? "Paused" : "Playing";
     if (s.everPlayed && s.startMs) st += " · started in " + (s.startMs / 1000).toFixed(1) + " s";
     v.status = st;
     const info = liveStreamInfo(s), a = s.audio || {}, ai = {};
@@ -10962,7 +11077,7 @@ function apiFileHandle(fileName, endpoint) {
         },
     };
 }
-// An index that lists endpoints becomes a virtual folder, opened like a local folder:
+// An index that lists endpoints becomes a virtual folder, opened through the same path as a local folder (so the twin panel in focus takes it):
 // { name, url, root, files, count }, or null when the text is not such an index. A station list that merely mentions a few .json links stays a playlist.
 function apiLibrary(text, indexUrl) {
     let data;
@@ -11206,7 +11321,7 @@ function extraSniffExt(b, ctype) {
     if (head && !/[\x00-\x08\x0e-\x1f]/.test(head.slice(0, 300))) return "txt";
     return "";
 }
-// A link without a known extension: ask the server (first 4 KB). Returns the extension, or "stream" when nothing could be read (live stream or blocking server).
+// A link without a known extension: ask the server what it is (first 4 KB). Returns the extension, or "stream" when nothing could be read (live stream, or a blocking server).
 async function extraSniffUrl(url) {
     const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 8000);
     try {
@@ -11239,7 +11354,7 @@ async function extraReadText(url) {
         throw err;
     }
 }
-// Likely index addresses of a folder-like link: ".../api/" (or "v1") holds its index.json; GitHub Pages may hold it under api/. Links with an extension are not probed.
+// Likely index addresses of a folder-like link: ".../api/" (or "v1") holds its index.json; a GitHub Pages site may hold it under api/. Links with an extension are not probed.
 function extraApiProbeUrls(url) {
     let u;
     try { u = new URL(url); } catch (err) { return []; }
@@ -11325,7 +11440,7 @@ async function loadExtraSource({ url, file }) {
     return { path, type: cat, name, play: false };
 }
 const Marquee = (() => {
-    const SELECTOR = ".np-song, .playlist-now-playing, #modalTitle, .playlist-track, .playlist-health, #eqLive, .ar-path";
+    const SELECTOR = ".np-song, .playlist-now-playing, #modalTitle, .playlist-track, .playlist-health, #eqLive, .ar-path, .gal-item.active .gal-name";
     const SPEED_EM = 2.8;   // scroll speed in letter heights per second (about 45 px on a 16 px title)
     const HOLD_MS = 1800;
     const GAP_EM = 3;       // empty space between the end of a title and its next copy (keep equal to the CSS padding)
@@ -11426,7 +11541,7 @@ const Marquee = (() => {
         s.relAt = performance.now(); s.relText = text;
         if (text && el.firstElementChild) el.textContent = text;
     }
-    // A title sized by its text (station title, the status beside it) would, with its two-copy track, ask for twice the room and change its own measured width.
+    // A title that is a flex item sized by its text (station title and the status beside it) would, with its two-copy track, ask for twice the room and change its own measured width.
     // While it scrolls its basis is pinned to the plain text width, so the row divides its room as before.
     function canPin(el) {
         const par = el.parentElement;
@@ -11489,7 +11604,7 @@ const Marquee = (() => {
         mo.observe(document.getElementById("modal"), { childList: true, subtree: true, characterData: true });
         queueAll();
     }
-    // Facts wider than the bar scroll like a title (same speed, rest and soft edges), as two copies so the lap loops seamlessly;
+    // A twin panel's file-details bar is one line. Facts wider than the bar scroll like a title (same speed, rest and soft edges), as two copies so the lap loops seamlessly;
     // hover or a held finger stops it. The once-a-second refresh keeps the lap going; only a width change retunes it.
     function fitBar(bar) {
         const run = bar.firstElementChild;
@@ -11638,6 +11753,10 @@ function openDialog(id, focusId) { rememberModalFocus(id); $(id).classList.add("
 function closeDialog(id) { $(id).classList.remove("active"); syncBackgroundInert(); restoreModalFocus(id); }
 function openShortcutsModal() { openDialog("shortcutsModal", "shortcutsCloseBtn"); }
 function closeShortcutsModal() { closeDialog("shortcutsModal"); }
+function showUnavailable(box, name, url, err) {
+    const why = err && err.message ? err.message : "It may be blocked by CORS, offline, or not playable here.";
+    box.innerHTML = `<div class="preview-unavailable"><h3>Couldn't open ${escapeHtml(name)}</h3><p>${escapeHtml(why)}</p></div>`;
+}
 function copyStreamInfo() {
     const btn = $("streamInfoBtn"), item = currentPlaylist[currentPlaylistIndex];
     if (!item) return;
@@ -11904,38 +12023,17 @@ async function importFiles(list) {
     return openPlaylistItems(items, media.length === 1 ? saName(media[0].name) : dir || "Local files", made);
 }
 // Folder drops: walk the entries so subfolders count (the browser gives paths through webkitGetAsEntry).
-// Every callback is raced against a timeout, so an engine that never answers can't hang the drop.
-function saEntry(p) {
-    return new Promise((res) => {
-        let done = false;
-        const fin = (v) => { if (!done) { done = true; res(v); } };
-        const t = setTimeout(() => fin(null), 5000);
-        p((v) => { clearTimeout(t); fin(v); }, () => { clearTimeout(t); fin(null); });
-    });
-}
 async function saWalk(entry, prefix, out) {
-    if (entry.isFile) { const f = await saEntry((ok, err) => entry.file(ok, err)); if (f) { f._path = prefix + f.name; out.push(f); } }
+    if (entry.isFile) { const f = await new Promise((res) => entry.file(res, () => res(null))); if (f) { f._path = prefix + f.name; out.push(f); } }
     else if (entry.isDirectory) {
         const rd = entry.createReader(); let batch;
-        do { batch = (await saEntry((ok, err) => rd.readEntries(ok, err))) || []; for (const e of batch) await saWalk(e, prefix + entry.name + "/", out); } while (batch.length);
+        do { batch = await new Promise((res) => rd.readEntries(res, () => res([]))); for (const e of batch) await saWalk(e, prefix + entry.name + "/", out); } while (batch.length);
     }
 }
 async function importDrop(dt) {
     const out = [], ents = [];
-    // Files and entries must be read here, while the drop event is still being handled.
-    const direct = Array.from(dt.files || []); // plain file list: valid right now on every engine
-    // Indexed walk (not for...of): some engines don't give DataTransferItemList an iterator.
-    const items = dt.items;
-    if (items) for (let i = 0; i < items.length; i++) { const e = items[i].webkitGetAsEntry && items[i].webkitGetAsEntry(); if (e) ents.push(e); }
-    const hasDir = ents.some((e) => e.isDirectory);
-    if (hasDir) notice("Reading the folder\u2026", 8000);
-    if (ents.length) {
-        for (const e of ents) await saWalk(e, "", out);
-        // Some engines retire the entry walk once the event is done: fall back to the plain list.
-        if (!out.length && direct.length) out.push(...direct);
-    } else out.push(...direct);
-    // A folder never appears in dt.files, so an empty result here means the entry walk failed.
-    if (!out.length) { notice(hasDir ? "Couldn't read that folder \u2014 the Folder button reads folders reliably." : "Couldn't read what you added \u2014 try the Files or Folder button instead."); return; }
+    for (const it of dt.items || []) { const e = it.webkitGetAsEntry && it.webkitGetAsEntry(); if (e) ents.push(e); }
+    if (ents.length) for (const e of ents) await saWalk(e, "", out); else out.push(...dt.files);
     return importFiles(out);
 }
 // Links go through the viewer's own loader (loadExtraSource): it tells playlists, direct streams, HLS, whole APIs and GitHub repos apart.
@@ -12030,32 +12128,6 @@ async function ghFind() {
 
 // ---- Wiring ----
 function wireImport() {
-    // Files dropped anywhere on the player; folders are walked (importDrop below). Wired first, so nothing wired after it can keep drag & drop from registering.
-    const hasFiles = (e) => {
-        const dt = e.dataTransfer;
-        if (!dt) return false;
-        const types = Array.from(dt.types || []);
-        // "application/x-moz-file" (Firefox) and item.kind checks cover drags whose type list omits "Files".
-        if (types.includes("Files") || types.includes("application/x-moz-file")) return true;
-        const items = dt.items;
-        if (items) for (let i = 0; i < items.length; i++) { if (items[i].kind === "file") return true; }
-        return false;
-    };
-    const dragIn = (e) => { if (hasFiles(e)) { e.preventDefault(); $("modalContent").classList.add("sa-drop"); } };
-    // Both dragenter and dragover are cancelled: WebKit delivers the drop only when both are. Capture phase on window, so nothing under the cursor can swallow the drop.
-    window.addEventListener("dragenter", dragIn, true);
-    window.addEventListener("dragover", dragIn, true);
-    window.addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("modalContent").classList.remove("sa-drop"); }, true);
-    let saDropLock = 0;
-    window.addEventListener("drop", (e) => {
-        $("modalContent").classList.remove("sa-drop");
-        if (!hasFiles(e)) return;
-        e.preventDefault();
-        const now = Date.now();
-        if (now - saDropLock < 250) return; // one import per drop, even if a second listener ever fires
-        saDropLock = now;
-        importDrop(e.dataTransfer).catch(() => notice("Couldn't read what you added."));
-    }, true);
     const pick = (id, fn) => $(id).addEventListener("change", (e) => { const f = Array.from(e.target.files || []); e.target.value = ""; if (f.length) fn(f); });
     pick("saFileInput", importFiles); pick("saM3uInput", importFiles); pick("saDirInput", importFiles);
     const acts = {
@@ -12082,6 +12154,11 @@ function wireImport() {
     $("saLibModal").addEventListener("keydown", (e) => trapModalFocus(e, "saLibContent"));
     $("saLinkModal").addEventListener("keydown", (e) => trapModalFocus(e, "saLinkContent"));
     $("saGitModal").addEventListener("keydown", (e) => trapModalFocus(e, "saGitContent"));
+    // Files dropped anywhere on the player; folders are walked.
+    const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+    document.addEventListener("dragover", (e) => { if (hasFiles(e)) { e.preventDefault(); $("modalContent").classList.add("sa-drop"); } });
+    document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("modalContent").classList.remove("sa-drop"); });
+    document.addEventListener("drop", (e) => { $("modalContent").classList.remove("sa-drop"); if (hasFiles(e)) { e.preventDefault(); importDrop(e.dataTransfer); } });
 }
 function wirePlayerWindow() {
     const mc = $("modalContent");
@@ -12483,7 +12560,8 @@ initStandalone();
             return { samples, sps, pps };
         }
 
-        // Splits a transport stream into audio / video / ID3 streams -> { audio, video, id3, unsupported }.
+        // Splits a transport stream into audio / video / ID3 streams.
+        // -> { audio: {kind, frames, cfg, pts}, video: {samples, sps, pps, ...}, id3: [{data, pts}], unsupported: [kinds] }
         function demuxTs(d) {
             const out = { audio: null, video: null, id3: [], unsupported: [] };
             let step = 188, start = -1;

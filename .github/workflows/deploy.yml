@@ -37,11 +37,10 @@ jobs:
         with:
           node-version: "22"
 
-      # Minify only the temporary deployment copy of index.html. The repository
-      # source remains untouched. This page is self-contained, so the HTML
-      # minifier also handles its embedded CSS and JavaScript. Keep JS identifiers
-      # intact to avoid breaking any dynamic or string-based name references.
-      - name: Minify viewer HTML
+      # Minify temporary deployment copies of all HTML files in the workspace.
+      # The repository source remains untouched. Keep JS identifiers intact to
+      # avoid breaking any dynamic or string-based name references.
+      - name: Minify HTML files
         run: |
           set -euo pipefail
           export HTML_MINIFIER_DIR="$RUNNER_TEMP/html-minifier-terser"
@@ -63,66 +62,105 @@ jobs:
             "html-minifier-terser"
           ));
 
-          (async () => {
-            const file = "index.html";
-            const temporaryFile = `${file}.min`;
-            const original = fs.readFileSync(file, "utf8");
-            const originalBytes = Buffer.byteLength(original, "utf8");
-
-            const minified = await minify(original, {
-              collapseWhitespace: true,
-              conservativeCollapse: true,
-              removeOptionalTags: false,
-              removeComments: true,
-              normalizeAttributeValues: false,
-              minifyCSS: true,
-              minifyJS: {
-                compress: true,
-                mangle: false,
-                keep_fnames: true,
-                keep_classnames: true,
-                format: { comments: false },
-              },
-            });
-
-            if (!minified || !minified.trim()) {
-              throw new Error("HTML minifier produced an empty file");
-            }
-
-            // Verify the document shell without counting tag-like text inside
-            // embedded JavaScript, CSS, or strings.
-            const checks = [
-              ["HTML doctype", /^<!doctype\s+html\b/i.test(minified.trimStart())],
-              ["opening html tag", /<html(?:\s|>)/i.test(minified)],
-              ["closing html tag", /<\/html\s*>/i.test(minified)],
-              ["opening head tag", /<head(?:\s|>)/i.test(minified)],
-              ["closing head tag", /<\/head\s*>/i.test(minified)],
-              ["opening body tag", /<body(?:\s|>)/i.test(minified)],
-              ["closing body tag", /<\/body\s*>/i.test(minified)],
-            ];
-
-            for (const [name, passed] of checks) {
-              if (!passed) {
-                throw new Error(
-                  `HTML minification output is missing the ${name}`
-                );
+          function collectHtmlFiles(dir) {
+            const results = [];
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (entry.name === ".git" || entry.name === ".github" || entry.name === "node_modules") {
+                continue;
+              }
+              const fullPath = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                results.push(...collectHtmlFiles(fullPath));
+              } else if (entry.isFile() && /\.html?$/i.test(entry.name)) {
+                results.push(path.relative(".", fullPath).split(path.sep).join("/"));
               }
             }
+            return results.sort((a, b) => a.localeCompare(b));
+          }
 
-            fs.writeFileSync(temporaryFile, minified, "utf8");
-            fs.renameSync(temporaryFile, file);
+          (async () => {
+            const files = collectHtmlFiles(".");
+            if (files.length === 0) {
+              throw new Error("No HTML files found to minify");
+            }
 
-            const minifiedBytes = Buffer.byteLength(minified, "utf8");
-            const savedBytes = originalBytes - minifiedBytes;
-            const percent = originalBytes
-              ? ((savedBytes / originalBytes) * 100).toFixed(1)
+            let totalOriginalBytes = 0;
+            let totalMinifiedBytes = 0;
+
+            for (const file of files) {
+              const temporaryFile = `${file}.min`;
+              const original = fs.readFileSync(file, "utf8");
+              const originalBytes = Buffer.byteLength(original, "utf8");
+
+              const minified = await minify(original, {
+                collapseWhitespace: true,
+                conservativeCollapse: true,
+                removeOptionalTags: false,
+                removeComments: true,
+                normalizeAttributeValues: false,
+                minifyCSS: true,
+                minifyJS: {
+                  compress: true,
+                  mangle: false,
+                  keep_fnames: true,
+                  keep_classnames: true,
+                  format: { comments: false },
+                },
+              });
+
+              if (!minified || !minified.trim()) {
+                throw new Error(`HTML minifier produced an empty file for ${file}`);
+              }
+
+              // Verify the document shell without counting tag-like text inside
+              // embedded JavaScript, CSS, or strings.
+              const checks = [
+                ["HTML doctype", /^<!doctype\s+html\b/i.test(minified.trimStart())],
+                ["opening html tag", /<html(?:\s|>)/i.test(minified)],
+                ["closing html tag", /<\/html\s*>/i.test(minified)],
+                ["opening head tag", /<head(?:\s|>)/i.test(minified)],
+                ["closing head tag", /<\/head\s*>/i.test(minified)],
+                ["opening body tag", /<body(?:\s|>)/i.test(minified)],
+                ["closing body tag", /<\/body\s*>/i.test(minified)],
+              ];
+
+              for (const [name, passed] of checks) {
+                if (!passed) {
+                  throw new Error(
+                    `${file}: HTML minification output is missing the ${name}`
+                  );
+                }
+              }
+
+              fs.writeFileSync(temporaryFile, minified, "utf8");
+              fs.renameSync(temporaryFile, file);
+
+              const minifiedBytes = Buffer.byteLength(minified, "utf8");
+              const savedBytes = originalBytes - minifiedBytes;
+              const percent = originalBytes
+                ? ((savedBytes / originalBytes) * 100).toFixed(1)
+                : "0.0";
+
+              totalOriginalBytes += originalBytes;
+              totalMinifiedBytes += minifiedBytes;
+
+              console.log(
+                `${file}: ${(originalBytes / 1024).toFixed(1)} KB -> ` +
+                `${(minifiedBytes / 1024).toFixed(1)} KB ` +
+                `(${savedBytes >= 0 ? "saved " : "increased "}` +
+                `${(Math.abs(savedBytes) / 1024).toFixed(1)} KB, ${percent}%)`
+              );
+            }
+
+            const totalSaved = totalOriginalBytes - totalMinifiedBytes;
+            const totalPercent = totalOriginalBytes
+              ? ((totalSaved / totalOriginalBytes) * 100).toFixed(1)
               : "0.0";
-
             console.log(
-              `index.html: ${(originalBytes / 1024).toFixed(1)} KB -> ` +
-              `${(minifiedBytes / 1024).toFixed(1)} KB ` +
-              `(${savedBytes >= 0 ? "saved " : "increased "}` +
-              `${(Math.abs(savedBytes) / 1024).toFixed(1)} KB, ${percent}%)`
+              `Total (${files.length} files): ${(totalOriginalBytes / 1024).toFixed(1)} KB -> ` +
+              `${(totalMinifiedBytes / 1024).toFixed(1)} KB ` +
+              `(${totalSaved >= 0 ? "saved " : "increased "}` +
+              `${(Math.abs(totalSaved) / 1024).toFixed(1)} KB, ${totalPercent}%)`
             );
           })().catch((error) => {
             console.error("HTML minification failed:", error);
@@ -130,30 +168,56 @@ jobs:
           });
           NODE
 
-      # The checks above only look at the document shell. This one compiles every inline
-      # script of the minified page, plus the embedded HLS engine (nothing is run), so a minifier problem fails the
-      # build here instead of shipping a page whose JavaScript does not load.
-      - name: Check minified viewer scripts
+      # Compile every inline script across all minified HTML files (nothing is run)
+      # so a minifier problem fails the build here instead of shipping broken JS.
+      - name: Check minified HTML scripts
         run: |
           node <<'NODE'
           const fs = require("node:fs");
+          const path = require("node:path");
           const vm = require("node:vm");
-          const html = fs.readFileSync("index.html", "utf8");
-          const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-          let m, n = 0;
-          while ((m = re.exec(html))) {
-            const attrs = m[1], code = m[2];
-            if (/\bsrc\s*=/i.test(attrs) || !code.trim()) continue;
-            const type = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
-            // The embedded HLS engine (<script type="text/plain" id="hlsSrc">) is compiled too:
-            // the page runs it later, so a typo there would otherwise only show up in the browser.
-            const isHls = /\bid\s*=\s*["']?hlsSrc\b/i.test(attrs);
-            if (type && !isHls && !/^(text|application)\/(javascript|ecmascript)$/i.test(type)) continue;
-            try { new vm.Script(code, { filename: `inline-script-${++n}.js` }); }
-            catch (error) { console.error(`Inline script ${n} does not compile:`, error.message); process.exit(1); }
+
+          function collectHtmlFiles(dir) {
+            const results = [];
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (entry.name === ".git" || entry.name === ".github" || entry.name === "node_modules") {
+                continue;
+              }
+              const fullPath = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                results.push(...collectHtmlFiles(fullPath));
+              } else if (entry.isFile() && /\.html?$/i.test(entry.name)) {
+                results.push(path.relative(".", fullPath).split(path.sep).join("/"));
+              }
+            }
+            return results.sort((a, b) => a.localeCompare(b));
           }
-          if (n === 0) { console.error("No inline scripts found in the minified page"); process.exit(1); }
-          console.log(`${n} inline scripts compile`);
+
+          const files = collectHtmlFiles(".");
+          const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+          let checkedScripts = 0;
+
+          for (const file of files) {
+            const html = fs.readFileSync(file, "utf8");
+            re.lastIndex = 0;
+            let m, n = 0;
+            while ((m = re.exec(html))) {
+              const attrs = m[1], code = m[2];
+              if (/\bsrc\s*=/i.test(attrs) || !code.trim()) continue;
+              const type = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
+              const isHls = /\bid\s*=\s*["']?hlsSrc\b/i.test(attrs);
+              if (type && !isHls && !/^(text|application)\/(javascript|ecmascript)$/i.test(type)) continue;
+              try {
+                new vm.Script(code, { filename: `${file}#inline-script-${++n}.js` });
+                checkedScripts++;
+              } catch (error) {
+                console.error(`${file} inline script ${n} does not compile:`, error.message);
+                process.exit(1);
+              }
+            }
+          }
+
+          console.log(`Checked ${checkedScripts} inline scripts across ${files.length} HTML files`);
           NODE
 
       # Writes file_index_lean.json (root names, loaded first) and file_index.json
@@ -211,7 +275,7 @@ jobs:
           # GitHub's published-site limit is 1 GB: this only warns, never fails the build.
           bytes=$(find . -type f -not -path "./.git/*" -not -path "./.github/*" -printf '%s\n' | awk '{ s += $1 } END { print s + 0 }')
           if [ "$bytes" -gt 1073741824 ]; then
-            echo "::warning title=Site is over GitHub Pages' 1 GB limit::The upload is $((bytes / 1048576)) MB"
+            echo "::warning title=Site is over GitHub Pages'\'' 1 GB limit::The upload is $((bytes / 1048576)) MB"
           fi
 
       - name: Setup Pages

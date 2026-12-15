@@ -10995,6 +10995,16 @@ function abortError() {
     try { return new DOMException("The preview was cancelled.", "AbortError"); }
     catch (err) { const e = new Error("The preview was cancelled."); e.name = "AbortError"; return e; }
 }
+// Timeout reason for fetch guards: DOMException name is a getter-only prototype property, so patching it
+// with Object.assign throws (inside the timer callback, silently killing the abort) — build it instead.
+function timeoutError() {
+    try { return new DOMException("The request timed out.", "TimeoutError"); }
+    catch (err) {
+        const e = abortError();
+        try { Object.defineProperty(e, "name", { value: "TimeoutError", configurable: true }); } catch (e2) { swallow(e2); }
+        return e;
+    }
+}
 // Previews cap large files at MAX_PREVIEW_BYTES; playlist reads remain complete (up to FETCH_TEXT_MAX_BYTES).
 const MAX_PREVIEW_BYTES = 2 * 1024 * 1024;
 async function fetchTextPreview(url, signal) {
@@ -16217,7 +16227,9 @@ async function openFile(filePath, fileType, fileName, plain) {
     const mediaFailure = async (el) => {
         if (stale() || !bodyEl.isConnected) return;
         const me = el.error || (el.querySelector("source") && el.querySelector("source").error);
-        const err = me ? Object.assign(new Error(me.message || "Media error " + me.code), { mediaCode: me.code }) : new Error("The browser raised a media error before playback started.");
+        // Reassigned by the diagnostic probe below, so this must stay mutable; a probe failure must
+        // never prevent (or escape) the recovery card.
+        let err = me ? Object.assign(new Error(me.message || "Media error " + me.code), { mediaCode: me.code }) : new Error("The browser raised a media error before playback started.");
         let reason;
         if (me && me.code === 4) reason = "This format is not supported by your browser's media player.";
         else if (me && me.code === 3) reason = "The media could not be decoded — the file may be damaged.";
@@ -17478,52 +17490,116 @@ function blobSource(blob) {
     return { size: blob.size, read: async (s, e) => new Uint8Array(await blob.slice(s, e).arrayBuffer()), blob: async () => blob, stream: async () => blob.stream() };
 }
 // One fetch with a per-attempt timeout, combined with an outer abort signal (preview switching / modal close).
+// The guard stays armed until the body is fully consumed or cancelled: headers arriving early must not end
+// the timeout while the download is still stalled, and a cancelled preview must still cut off body reads.
 async function fetchWithSignalTimeout(url, opts, ms, outer) {
     if (outer && outer.aborted) throw abortError();
     const ctl = new AbortController();
     const abortFromOuter = () => ctl.abort(abortError());
     if (outer) outer.addEventListener("abort", abortFromOuter, { once: true });
-    const timer = ms ? setTimeout(() => ctl.abort(Object.assign(abortError(), { name: "TimeoutError", timedOut: true })), ms) : null;
+    let timer = ms ? setTimeout(() => ctl.abort(timeoutError()), ms) : null;
+    const disarm = () => {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (outer) { outer.removeEventListener("abort", abortFromOuter); outer = null; }
+    };
+    let res;
     try {
-        return await fetch(url, Object.assign({}, opts, { signal: ctl.signal }));
-    } finally {
-        if (timer) clearTimeout(timer);
-        if (outer) outer.removeEventListener("abort", abortFromOuter);
+        res = await fetch(url, Object.assign({}, opts, { signal: ctl.signal }));
+    } catch (err) {
+        disarm();
+        throw err;
     }
+    // Plain wrapper (not Object.create(res)): prototype getters like .status throw "Illegal invocation"
+    // when invoked with a receiver lacking the Response's internal slots, so the fields callers use are
+    // copied as own data properties; methods are bound; .body is a lazy pass-through stream (archive
+    // streaming) so the guard covers downloads that stall after the headers, and disarms on done/error/cancel.
+    const guard = (consume) => async (...args) => { try { return await consume(...args); } finally { disarm(); } };
+    let bodyWrapped = null;
+    const guarded = {
+        status: res.status,
+        ok: res.ok,
+        redirected: res.redirected,
+        type: res.type,
+        url: res.url,
+        headers: res.headers,
+        arrayBuffer: guard(res.arrayBuffer.bind(res)),
+        blob: guard(res.blob.bind(res)),
+        text: guard(res.text.bind(res)),
+        json: guard(res.json.bind(res)),
+    };
+    Object.defineProperty(guarded, "body", {
+        get() {
+            if (!bodyWrapped) {
+                const rd = res.body.getReader();
+                bodyWrapped = new ReadableStream({
+                    async pull(ctrl) {
+                        try {
+                            const { done, value } = await rd.read();
+                            if (done) { disarm(); ctrl.close(); }
+                            else ctrl.enqueue(value);
+                        } catch (err) { disarm(); ctrl.error(err); }
+                    },
+                    cancel(reason) { disarm(); rd.cancel(reason).catch(() => {}); },
+                });
+            }
+            return bodyWrapped;
+        },
+        configurable: true,
+    });
+    return guarded;
 }
 // Largest archive this viewer will pull whole when a server ignores Range requests.
 const AR_WHOLE_MAX = 300 * 1024 * 1024;
 function httpSource(url, size, signal) {
-    let whole = null;
+    let whole = null, pending = null;
     const fail = (res) => { const err = new Error("HTTP " + res.status); err.status = res.status; return err; };
-    const readWhole = async () => {
-        if (whole) return whole;
-        const res = await fetchWithSignalTimeout(url, { signal }, 45000, signal);
-        if (!res.ok) throw fail(res);
+    // Consumes a full-file response into the whole-archive cache (Content-Length and actual size both checked).
+    const takeWhole = async (res) => {
         const len = +res.headers.get("content-length") || 0;
         if (len > AR_WHOLE_MAX) throw new Error(`This server does not support range requests, and the archive is too large to preview (${formatFileSize(len)}).`);
-        whole = await res.blob();
-        if (whole.size > AR_WHOLE_MAX) { whole = null; throw new Error(`This server does not support range requests, and the archive is too large to preview (over ${formatFileSize(AR_WHOLE_MAX)}).`); }
-        src.size = whole.size;
-        return whole;
+        const blob = await res.blob();
+        if (blob.size > AR_WHOLE_MAX) throw new Error(`This server does not support range requests, and the archive is too large to preview (over ${formatFileSize(AR_WHOLE_MAX)}).`);
+        src.size = blob.size;
+        whole = blob;
+        return blob;
     };
+    // A read whose response arrived after another read cached the whole file drops its duplicate instead of reading it.
+    const dropDuplicate = (res) => { if (res.body && res.body.cancel) res.body.cancel().catch(() => {}); };
     const src = {
         size,
         async read(s, e) {
             if (whole) return new Uint8Array(await whole.slice(s, e).arrayBuffer());
-            const res = await fetchWithSignalTimeout(url, { headers: { Range: `bytes=${s}-${e - 1}` }, signal }, 30000, signal);
-            if (res.status === 206) return new Uint8Array(await res.arrayBuffer());
-            if (!res.ok) throw fail(res);
-            await readWhole();
+            // Share an in-flight first read: a Range-ignoring server is probed once, not once per concurrent read.
+            if (pending) { await pending.catch(() => {}); if (whole) return new Uint8Array(await whole.slice(s, e).arrayBuffer()); }
+            const job = (async () => {
+                const res = await fetchWithSignalTimeout(url, { headers: { Range: `bytes=${s}-${e - 1}` }, signal }, 30000, signal);
+                if (res.status === 206) return { ranged: new Uint8Array(await res.arrayBuffer()) };
+                if (!res.ok) throw fail(res);
+                // HTTP 200 to a Range request: the server ignored Range, so this body IS the whole archive —
+                // consume it once here instead of discarding it and downloading the file again.
+                if (!whole) await takeWhole(res); else dropDuplicate(res);
+                return {};
+            })();
+            pending = job.finally(() => { if (pending === job) pending = null; });
+            const r = await job;
+            if (r.ranged) return r.ranged;
             return new Uint8Array(await whole.slice(s, e).arrayBuffer());
         },
         async blob() {
-            return readWhole();
+            if (whole) return whole;
+            if (pending) { await pending.catch(() => {}); if (whole) return whole; }
+            const res = await fetchWithSignalTimeout(url, { signal }, 45000, signal);
+            if (!res.ok) throw fail(res);
+            if (!whole) await takeWhole(res); else dropDuplicate(res);
+            return whole;
         },
         async stream() {
             if (whole) return whole.stream();
+            if (pending) { await pending.catch(() => {}); if (whole) return whole.stream(); }
             const res = await fetchWithSignalTimeout(url, { signal }, 45000, signal);
             if (!res.ok) throw fail(res);
+            // Progressive: the tgz scanner streams and enforces its decompressed cap mid-download,
+            // so the body is consumed as a stream, never buffered whole.
             return res.body;
         },
     };
@@ -18113,6 +18189,7 @@ function closeLocalFolder() {
     if (h && h.fileIndex) {
         fileIndex = h.fileIndex; allFiles = h.allFiles; filesByPath = h.filesByPath;
         pinnedFolders = h.pinned; favoriteFiles = h.favorites; expandedFolders = h.expanded;
+        invalidateTreeCache(); // the parked hosted index (possibly a restored preview-original) must force a tree rebuild
         syncModeUi();
         navigateTo(h.path);
     } else {
@@ -18768,12 +18845,15 @@ function exitPreview() {
     fetchCacheChars = 0;
     if (parked) {
         parked.fileIndex = saved ? saved.fileIndex : null; parked.allFiles = saved ? saved.allFiles : []; parked.filesByPath = saved ? saved.filesByPath : new Map();
+        // The parked copy may swap back into the live tree later (on closeLocalFolder); clear the skip-cache then.
+        invalidateTreeCache();
         syncModeUi();
         TWIN.refresh();
         return;
     }
     if (saved && saved.fileIndex) {
         fileIndex = saved.fileIndex; allFiles = saved.allFiles; filesByPath = saved.filesByPath;
+        invalidateTreeCache(); // preview and original indices share a signature at the same path: force a rebuild
         syncModeUi();
         navigateTo(previewPathExists(currentPath) ? currentPath : []);
     } else {

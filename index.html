@@ -5,11 +5,10 @@
         Reading the source? Secrets are in here, all on the same rule: five taps,
         five seconds (SECRET_TAP_MS).
         1. Five quick presses on the Theme menu button (the one that opens this file's
-           theme settings) unlock a theme that is not in the menu: Psychedelic. It then
-           sits next to Vivid until Reset. Search this file for "psychedelic".
-           Once unlocked, the Theme menu also gains a Psychedelic strength control:
-           Calm / Psycho / Acid trip dresses ANY theme in the trip, and Calm is exactly
-           what the Psychedelic theme itself looks like.
+           theme settings) unlock the Psychedelic strength control: Off / Calm /
+           Psycho / Acid trip hue-rotates ANY theme. Search this file for
+           "psychedelic". Nothing runs until a strength is picked, and Reset clears
+           the whole thing.
         2. Five quick presses on the cassette logo open the debug panel; it has a hue
            rotation toggle that can slowly spin the colors of ANY theme.
         3. Five quick presses on the logo name (the words, not the icon) open a hidden
@@ -22,7 +21,7 @@
     -->
     <meta charset="UTF-8" />
     <script>(function(){try{window.__idx={};var L="./file_index_lean.json",F="./file_index.json";function get(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("Failed to load "+u);return r.json();});}var lp=get(L);lp.catch(function(){});window.__idx[L]=lp;var fp=lp.then(function(){},function(){}).then(function(){return get(F);});fp.catch(function(){});window.__idx[F]=fp;}catch(e){}})();</script>
-    <script>(function(){try{var t=localStorage.getItem("theme"),de=document.documentElement;if(t==="concrete-custom"){t="concrete";localStorage.setItem("theme",t);}if(t==="vivid")de.setAttribute("data-vivid","1");else if(t&&t!=="auto"){var m=/^(.+)-light$/.exec(t);if(m&&/^(concrete|phosphor|dialup|dither|pivot|neonchalk|psychedelic)$/.test(m[1])){de.setAttribute("data-theme",m[1]);de.setAttribute("data-variant","light");}else de.setAttribute("data-theme",t);}if(localStorage.getItem("psychedelicUnlocked")==="1"){de.setAttribute("data-psy","1");var pm=localStorage.getItem("psychedelicMode");if(pm==="calm"||pm==="psycho"||pm==="acid")de.setAttribute("data-psy-mode",pm);else if(!pm&&(localStorage.getItem("theme")||"").indexOf("psychedelic")===0)de.setAttribute("data-psy-mode","calm");}/* psychedelic effect strength; the Psychedelic theme defaults to Calm *//* hue rotation is a debug-menu effect (Debug > Page state); restore it before first paint so the page never flashes unfiltered */var hc=JSON.parse(localStorage.getItem("hueCycle")||"null");if(hc&&hc.on){var f=(v,lo,hi,fb)=>(typeof v==="number"&&isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):fb);de.setAttribute("data-huecycle","1");de.style.setProperty("--hue-cycle-period",f(hc.period,4,120,30)+"s");de.style.setProperty("--hue-cycle-deg",f(hc.deg,10,360,90)+"deg");de.style.setProperty("--hue-cycle-steps",String(f(hc.steps,1,60,30)));}}catch(e){}})();</script>
+    <script>(function(){try{var t=localStorage.getItem("theme"),de=document.documentElement;if(t==="concrete-custom"){t="concrete";localStorage.setItem("theme",t);}if(t==="psychedelic"||t==="psychedelic-light"){t="auto";localStorage.setItem("theme",t);}if(t==="vivid")de.setAttribute("data-vivid","1");else if(t&&t!=="auto"){var m=/^(.+)-light$/.exec(t);if(m&&/^(concrete|phosphor|dialup|dither|pivot|neonchalk)$/.test(m[1])){de.setAttribute("data-theme",m[1]);de.setAttribute("data-variant","light");}else de.setAttribute("data-theme",t);}var pm=localStorage.getItem("psychedelicMode");if(localStorage.getItem("psychedelicUnlocked")==="1"&&(pm==="calm"||pm==="psycho"||pm==="acid"))de.setAttribute("data-psy-mode",pm);/* psychedelic effect strength (the Theme-menu control the 5-tap unlock reveals) *//* hue rotation is a debug-menu effect (Debug > Page state); restore it before first paint so the page never flashes unfiltered */var hc=JSON.parse(localStorage.getItem("hueCycle")||"null");if(hc&&hc.on){var f=(v,lo,hi,fb)=>(typeof v==="number"&&isFinite(v)?Math.min(hi,Math.max(lo,Math.round(v))):fb);de.setAttribute("data-huecycle","1");de.style.setProperty("--hue-cycle-period",f(hc.period,4,120,30)+"s");de.style.setProperty("--hue-cycle-deg",f(hc.deg,10,360,90)+"deg");de.style.setProperty("--hue-cycle-steps",String(f(hc.steps,1,60,30)));}}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="dark light" />
@@ -2808,91 +2807,34 @@ html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([dat
     html[data-theme="concrete"][data-variant="light"] .file-list-header .col:hover { color: var(--accent-text); }
 
 /* =====================================================================================
-   PSYCHEDELIC — the hidden one. Not in the menu at first: press the Theme button in
-   the header 5 times (within 5 seconds) and it joins the grid next to Vivid, then
-   stays for future visits until Settings > Reset clears it. Dark and light, both
-   on acid. It is NOT an accessibility theme — it is a toy; High Contrast still is.
-   The Base Color engine (swatches, intensity, per-visit rotation) tints it like any
-   other structural theme, and Debug > Page state has a hue-rotation toggle that can
-   spin ANY theme's colors.
-   THE EFFECT IS ALSO A LAYER: once unlocked, the Theme menu gains a Psychedelic
-   strength control (Off / Calm / Psycho / Acid trip) that dresses ANY theme in the
-   same trip — data-psy-mode on <html> carries the choice. Calm is exactly the look
-   the Psychedelic theme ships with (and its default when nothing is picked); Psycho
-   spins the spectrum four times faster and pumps the saturation; Acid trip does the
-   full trip in eight seconds at full blast. Keep it cheap: every animation below is
-   a stepped CSS filter/transform/background-position — no JavaScript loop, no
-   per-frame repaint, and it all stops for prefers-reduced-motion users.
+   PSYCHEDELIC — the hidden hue-rotation layer. Not a theme: the Theme menu offers no
+   Psychedelic entry. Press the Theme button in the header 5 times (within 5 seconds)
+   and the menu gains a Psychedelic strength control (Off / Calm / Psycho / Acid trip)
+   that dresses ANY theme in the same slow spin — data-psy-mode on <html> carries the
+   choice. It stays for future visits until Settings > Reset clears it. Hue rotation
+   ONLY: no rainbow chrome, no saturation pumping, nothing else moves. Nothing runs
+   while locked, and nothing runs after the unlock either until a strength is picked.
+   Keep it cheap: every animation below is a stepped CSS filter — no JavaScript loop,
+   no per-frame repaint, and it all stops for prefers-reduced-motion users. The
+   :where() keeps every mode rule at the same specificity as the Debug hue-rotation
+   rule at the bottom of this block, so that toggle can take over whenever it is on.
    ===================================================================================== */
-html[data-theme="psychedelic"] {
-    --bg-primary:#150733; --bg-secondary:#1d0b46; --bg-tertiary:#26125c; --bg-hover:#341a78;
-    --border-color:#452390; --border-strong:#ff53c0;
-    --text-primary:#ffe9ff; --text-secondary:#e3baff; --text-muted:#c093e8;
-    --accent:#ff53c0; --accent-hover:#ff7cd0; --accent-text:#ffa6de; --accent-solid:#d31f97; --accent-solid-hover:#b81b83; --on-accent:#ffffff;
-    --success:#59ffa8; --warning:#ffd84d; --danger:#ff6b8a; --danger-solid:#d61f4d; --on-danger:#ffffff;
-    --icon-keep:100%; --accent-glow:rgba(255,83,192,0.35); color-scheme:dark;
-    --zebra-up:0%; --zebra-down:0%;
-    --psy-rainbow:linear-gradient(90deg,#ff4d4d,#ff9d2e,#ffe14d,#57e389,#4dd7fe,#7a5cff,#ff4dc4);
-}
-/* ACID PASTEL, light twin: the same trip with the lights on */
-html[data-theme="psychedelic"][data-variant="light"] {
-    --bg-primary:#fdf2ff; --bg-secondary:#f7e6fd; --bg-tertiary:#f0d9fa; --bg-hover:#e6c4f4;
-    --border-color:#dfb0ef; --border-strong:#c81fa8;
-    --text-primary:#2c0a3c; --text-secondary:#5f2b83; --text-muted:#71409a;
-    --accent:#c81fa8; --accent-hover:#a9168d; --accent-text:#9d1483; --accent-solid:#c81fa8; --accent-solid-hover:#a9168d; --on-accent:#ffffff;
-    --success:#09603a; --warning:#9a5a00; --danger:#c22a4d; --danger-solid:#c22a4d; --on-danger:#ffffff;
-    --icon-keep:64%; --accent-glow:rgba(200,31,168,0.25); color-scheme:light;
-    --psy-rainbow:linear-gradient(90deg,#ff7a7a,#ffb35c,#ffe97a,#8ce8ac,#8cdcff,#a58cff,#ff8cd2);
-}
-/* The rainbow also needs to exist when the effect rides on one of the other themes. */
-html[data-psy-mode] { --psy-rainbow:linear-gradient(90deg,#ff4d4d,#ff9d2e,#ffe14d,#57e389,#4dd7fe,#7a5cff,#ff4dc4); }
-html[data-psy-mode]:where([data-variant="light"], [data-theme="light"], [data-theme="hc-light"]) { --psy-rainbow:linear-gradient(90deg,#ff7a7a,#ffb35c,#ffe97a,#8ce8ac,#8cdcff,#a58cff,#ff8cd2); }
-/* Rainbow chrome, static on Calm: header underline, tie-dye logo, rainbow ring on selected cards. */
-/* The header underline is border-image with the whole gradient sliced into the bottom edge (slice 0 0 100% 0). */
-html[data-psy-mode] .header { border-bottom-width: 3px; border-image: var(--psy-rainbow) 0 0 100% 0; }
-html[data-psy-mode] .logo { background: var(--psy-rainbow); background-size: 200% 100%; background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: psy-slide 24s steps(12, end) infinite alternate; }
-html[data-psy-mode] .logo svg { color: var(--text-primary); } /* the cassette keeps its ink; only the logotype melts */
-html[data-psy-mode] .file-card.selected { border-color: transparent; background: linear-gradient(var(--bg-secondary), var(--bg-secondary)) padding-box, var(--psy-rainbow) border-box; }
-/* ---- CALM: the Psychedelic theme's own pace. Hue + saturation drift over the whole
-   page; steps() = one GPU color pass per step (no main-thread work, no repaints
-   between steps). Dark: full spectrum in 80 s, one step per second. Light looks get
-   the gentler 100 s. The :where() keeps every mode rule at the same specificity as
-   the Debug hue-rotation rule at the bottom of this block, so that toggle can take
-   over the animation whenever it is on. */
-@keyframes psy-drift { from { filter: hue-rotate(0deg) saturate(1.06); } to { filter: hue-rotate(360deg) saturate(1.06); } }
+/* ---- CALM: hue drift over the whole page; steps() = one GPU color pass per step
+   (no main-thread work, no repaints between steps). Full spectrum in 80 s, one step
+   per second; light looks get the gentler 100 s. */
+@keyframes psy-drift { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
 html[data-psy-mode="calm"] body { animation: psy-drift 80s steps(80, end) infinite; }
 html[data-psy-mode="calm"]:where([data-variant="light"], [data-theme="light"], [data-theme="hc-light"]) body { animation-duration: 100s; animation-timing-function: steps(100, end); }
-@keyframes psy-slide { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
-/* ---- PSYCHO: the spectrum spins ~3x faster and the saturation breathes with it
-   (saturate returns to 1 at both ends, so the sawtooth hue loop stays seamless). */
-@keyframes psy-drift-psycho { 0% { filter: hue-rotate(0deg) saturate(1); } 50% { filter: hue-rotate(180deg) saturate(1.45); } 100% { filter: hue-rotate(360deg) saturate(1); } }
-html[data-psy-mode="psycho"] body { animation: psy-drift-psycho 24s steps(48, end) infinite; }
-html[data-psy-mode="psycho"] .logo { animation-duration: 8s; animation-timing-function: steps(16, end); }
-html[data-psy-mode="psycho"] .file-card.selected { background-size: auto, 200% 100%; animation: psy-slide 12s steps(12, end) infinite alternate; }
-/* On Psycho and above the underline itself swims: an absolutely-positioned 3px strip
-   painted exactly over the border-image line (the .header is position:relative and
-   overflow stays visible, so -3px reaches the border). One small layer, transform-free,
-   stepped background-position = a handful of tiny repaints per second. */
-html[data-psy-mode="psycho"] .header::after, html[data-psy-mode="acid"] .header::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; pointer-events: none;
-    background: var(--psy-rainbow); background-size: 200% 100%;
-    animation: psy-slide 8s steps(16, end) infinite alternate;
-}
-/* ---- ACID TRIP: the whole trip in eight seconds, saturation to full blast. Still
-   stepped (4 color passes per second on the compositor) — loud, not heavy. */
-@keyframes psy-drift-acid { 0% { filter: hue-rotate(0deg) saturate(1); } 50% { filter: hue-rotate(180deg) saturate(2.2); } 100% { filter: hue-rotate(360deg) saturate(1); } }
-html[data-psy-mode="acid"] body { animation: psy-drift-acid 8s steps(32, end) infinite; }
-html[data-psy-mode="acid"] .logo { animation-duration: 4s; animation-timing-function: steps(20, end); }
-html[data-psy-mode="acid"] .file-card.selected { animation-duration: 5s; animation-timing-function: steps(10, end); }
-html[data-psy-mode="acid"] .header::after { animation-duration: 4s; animation-timing-function: steps(16, end); }
-@keyframes psy-pulse { 50% { transform: scale(1.07); } }
-html[data-psy-mode="acid"] .logo svg { animation: psy-pulse 2.4s steps(3, end) infinite; transform-origin: 4px 12px; }
+/* ---- PSYCHO: the same rotation, the spectrum spinning ~3x faster. ---- */
+html[data-psy-mode="psycho"] body { animation: psy-drift 24s steps(48, end) infinite; }
+/* ---- ACID TRIP: the whole trip in eight seconds. Still stepped (4 color passes per
+   second on the compositor) — loud, not heavy. ---- */
+html[data-psy-mode="acid"] body { animation: psy-drift 8s steps(32, end) infinite; }
 /* Color shifts are not motion, but a visitor who asked the OS for less motion gets the
-   rainbow palette standing still. (The Debug hue-rotation toggle below keeps working:
-   it is an explicit diagnostic the owner turns on on purpose.) */
+   drift standing still. (The Debug hue-rotation toggle below keeps working: it is an
+   explicit diagnostic the owner turns on on purpose.) */
 @media (prefers-reduced-motion: reduce) {
-    html[data-psy-mode] body, html[data-psy-mode] .logo, html[data-psy-mode] .logo svg,
-    html[data-psy-mode] .file-card.selected, html[data-psy-mode] .header::after { animation: none; }
+    html[data-psy-mode] body { animation: none; }
 }
 /* ---- Hue rotation as a tool, not a theme: Debug > Page state can spin ANY theme's
    colors. Persisted as the "hueCycle" setting (Reset clears it); data-huecycle is set
@@ -2902,10 +2844,10 @@ html[data-psy-mode="acid"] .logo svg { animation: psy-pulse 2.4s steps(3, end) i
    smoothness for battery. Sits AFTER the psychedelic rules so it wins the cascade. */
 @keyframes hue-cycle-kf { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(var(--hue-cycle-deg, 90deg)); } }
 html[data-huecycle="1"] body { animation: hue-cycle-kf var(--hue-cycle-period, 30s) steps(var(--hue-cycle-steps, 30), end) infinite alternate; }
-/* The unlock: data-psy is set before paint by the boot script (and by psyTap() below).
-   Until then the button is not even in the layout — not hidden, simply not there. */
-html:not([data-psy]) .theme-btn-psy { display: none; }
-.theme-btn-psy.just-unlocked { animation: psy-pop 1.2s steps(2, end) 4; }
+/* The unlock is reflected in the DOM by updatePsyModeUI(): until it fires, the
+   Psychedelic section is not offered at all — hidden, not merely grayed. The pop
+   marks the moment it first appears. */
+#psyModeSection.just-unlocked { animation: psy-pop 1.2s steps(2, end) 4; }
 @keyframes psy-pop { 50% { box-shadow: inset 0 0 0 2px var(--accent); } }
 
 /* light twins give back the forced-colors opt-out of the dark themes, so a light high-contrast setup still gets the Windows palette */
@@ -3249,20 +3191,19 @@ body.dropping #dropHint { display: flex; }
                                             <button type="button" class="theme-btn" data-dark="pivot" data-light="pivot-light" data-theme="pivot" title="Pivot theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 9v12"/></svg><span class="theme-btn-label">Pivot</span></button>
                                             <button type="button" class="theme-btn" data-dark="neonchalk" data-light="neonchalk-light" data-theme="neonchalk" title="Neon Chalk theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg><span class="theme-btn-label">Chalk</span></button>
                                             <button type="button" class="theme-btn theme-btn-custom" data-theme="custom" title="Flat, vivid theme in your chosen color"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h3a3 3 0 003-3C21 6.5 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01"/></svg><span class="theme-btn-label">Vivid</span></button>
-                                            <!-- The one that is not here until you ask five times. -->
-                                            <button type="button" class="theme-btn theme-btn-psy" data-dark="psychedelic" data-light="psychedelic-light" data-theme="psychedelic" title="Psychedelic theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 12a3 3 0 013-3 4 4 0 014 4 5.5 5.5 0 01-5.5 5.5A6.5 6.5 0 017 12a7.5 7.5 0 017.5-7.5"/><path d="M12 12h.01"/></svg><span class="theme-btn-label">Psychedelic</span></button>
                                         </div>
                                     </div>
                                 </div>
-                                <!-- The effect as a layer: strength for any theme, revealed with the unlock. -->
+                                <!-- The one that is not here until you ask five times: a strength
+                                     control for any theme, revealed with the unlock. -->
                                 <div class="settings-section" id="psyModeSection" hidden>
                                     <div class="settings-section-title">Psychedelic</div>
                                     <div class="settings-row">
                                         <div class="theme-toggle psy-toggle" id="psyModeToggle" role="group" aria-label="Psychedelic effect strength, applies to any theme">
                                             <button type="button" class="psy-mode-btn" data-psy-mode="off" title="No psychedelic effects"><span class="theme-btn-label">Off</span></button>
                                             <button type="button" class="psy-mode-btn" data-psy-mode="calm" title="Calm: the slow drift, one hue step per second"><span class="theme-btn-label">Calm</span></button>
-                                            <button type="button" class="psy-mode-btn" data-psy-mode="psycho" title="Psycho: the spectrum spins three times faster and the colors pump"><span class="theme-btn-label">Psycho</span></button>
-                                            <button type="button" class="psy-mode-btn" data-psy-mode="acid" title="Acid trip: the whole trip in eight seconds, saturation at full blast"><span class="theme-btn-label">Acid trip</span></button>
+                                            <button type="button" class="psy-mode-btn" data-psy-mode="psycho" title="Psycho: the same hue rotation, the spectrum spinning three times faster"><span class="theme-btn-label">Psycho</span></button>
+                                            <button type="button" class="psy-mode-btn" data-psy-mode="acid" title="Acid trip: the whole hue rotation in eight seconds"><span class="theme-btn-label">Acid trip</span></button>
                                         </div>
                                     </div>
                                 </div>
@@ -4858,7 +4799,6 @@ function loadSettings() {
     e === "vivid" ? document.documentElement.setAttribute("data-vivid", "1") : document.documentElement.removeAttribute("data-vivid");
     if (e && e !== "auto" && e !== "vivid") applyThemeAttrs(e);
     else { document.documentElement.removeAttribute("data-theme"); document.documentElement.removeAttribute("data-variant"); }
-    applyPsyUnlockAttr(); // hidden Psychedelic entry; the boot script already did this before paint, this keeps it honest after a reset
     applyPsyMode(); // psychedelic effect strength (also set pre-paint by the boot script)
     updatePsyModeUI(); // reveals the strength control when unlocked
     applyHueCycle(); // debug-menu hue rotation (also set pre-paint by the boot script)
@@ -5210,7 +5150,7 @@ function muteColorAtIntensity(hex, intensityPct) {
     return hslToHex(h, newS, newL);
 }
 // Dark-only themes each have a light twin, stored as "<theme>-light".
-const LIGHT_TWINS = ["concrete", "phosphor", "dialup", "dither", "pivot", "neonchalk", "psychedelic"];
+const LIGHT_TWINS = ["concrete", "phosphor", "dialup", "dither", "pivot", "neonchalk"];
 function lightVariantOn() { return document.documentElement.getAttribute("data-variant") === "light"; }
 // Sets data-theme / data-variant from a stored value ("phosphor-light" = Phosphor + light variant).
 function applyThemeAttrs(value) {
@@ -5222,7 +5162,7 @@ function getActivePaletteKey() {
     const attr = document.documentElement.getAttribute("data-theme");
     if (attr === "light" || attr === "hc-dark" || attr === "hc-light") return attr;
     if (attr === "dark") return "dark";
-    if (attr === "phosphor" || attr === "dialup" || attr === "dither" || attr === "pivot" || attr === "neonchalk" || attr === "concrete" || attr === "psychedelic") return lightVariantOn() ? "light" : "dark"; // the structural themes are dark, with a light twin when picked
+    if (attr === "phosphor" || attr === "dialup" || attr === "dither" || attr === "pivot" || attr === "neonchalk" || attr === "concrete") return lightVariantOn() ? "light" : "dark"; // the structural themes are dark, with a light twin when picked
     const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
     return dark ? "dark" : "light";
 }
@@ -5437,15 +5377,14 @@ function resetCustomColor() {
     updateRandomColorUI();
 }
 // ---- The hidden Psychedelic theme. Five presses on the Theme menu button within the
-// same 5 s window as the cassette's debug taps, and it joins the theme grid next to
-// Vivid for every future visit until Reset clears it (PSY_UNLOCK_KEY is in
-// RESET_SETTING_KEYS). No hint in the UI on purpose — the hint is in this file's
-// comments; you were meant to find it by reading the source.
+// ---- Psychedelic: the hidden hue-rotation layer. Not a theme and not a menu entry:
+// five taps on the Theme menu button (psyTap, the SECRET_TAP_MS window) unlock the
+// Psychedelic strength control (Off / Calm / Psycho / Acid trip) that the Theme menu
+// then offers for EVERY theme, for every future visit until Reset clears it
+// (PSY_UNLOCK_KEY is in RESET_SETTING_KEYS). No hint in the UI on purpose — the hint
+// is in this file's comments; you were meant to find it by reading the source.
 const PSY_UNLOCK_KEY = "psychedelicUnlocked";
 const psyUnlocked = () => store.getItem(PSY_UNLOCK_KEY) === "1";
-function applyPsyUnlockAttr() {
-    psyUnlocked() ? document.documentElement.setAttribute("data-psy", "1") : document.documentElement.removeAttribute("data-psy");
-}
 let psyTaps = [];
 function psyTap() {
     const now = Date.now();
@@ -5456,27 +5395,23 @@ function psyTap() {
 function psyUnlock() {
     if (psyUnlocked()) return;
     try { store.setItem(PSY_UNLOCK_KEY, "1"); } catch (e) { swallow(e); return; }
-    applyPsyUnlockAttr();
     updatePsyModeUI(); // the strength control in the Theme menu appears with the unlock
-    const btn = document.querySelector(".theme-btn-psy");
-    if (btn) { btn.classList.add("just-unlocked"); setTimeout(() => btn.classList.remove("just-unlocked"), 5200); }
-    announce("Psychedelic theme unlocked. It now sits next to Vivid in the theme menu.");
+    const row = document.getElementById("psyModeSection");
+    if (row) { row.classList.add("just-unlocked"); setTimeout(() => row.classList.remove("just-unlocked"), 5200); }
+    announce("Psychedelic unlocked: the Theme menu now has a strength control that hue-rotates any theme.");
 }
-// ---- Psychedelic as a layer: one strength for whatever theme is active. Stored as
-// "psychedelicMode" (off/calm/psycho/acid, cleared by Reset). Applied as data-psy-mode
-// on <html>, which the CSS block up top turns into the calm/psycho/acid trips. The
-// Psychedelic theme wears Calm by default ("off" is only what it says: an explicit
-// choice to keep even that theme standing still), and nothing runs while locked.
+// ---- One strength for whatever theme is active. Stored as "psychedelicMode"
+// (off/calm/psycho/acid, cleared by Reset). Applied as data-psy-mode on <html>, which
+// the CSS block up top turns into the calm/psycho/acid trips — hue rotation only.
+// Unlocking alone changes nothing: the effect starts only after a strength is picked,
+// and "off" is the explicit choice to keep the page standing still.
 const PSY_MODE_KEY = "psychedelicMode";
 const PSY_MODES = ["off", "calm", "psycho", "acid"];
 const psyStoredMode = () => { const m = store.getItem(PSY_MODE_KEY); return PSY_MODES.includes(m) ? m : ""; };
-const activeThemeIsPsy = () => document.documentElement.getAttribute("data-theme") === "psychedelic";
 function psyEffectMode() {
     if (!psyUnlocked()) return null;
     const m = psyStoredMode();
-    if (m === "off") return null;
-    if (m) return m;
-    return activeThemeIsPsy() ? "calm" : null;
+    return m === "off" || !m ? null : m;
 }
 function applyPsyMode() {
     const m = psyEffectMode(), de = document.documentElement;
@@ -16007,12 +15942,11 @@ function palItems() {
     const bs = $("btnStyleSel");
     if (bs) Array.from(bs.options).forEach((o) => add("Button labels", "Button labels: " + o.textContent, () => { bs.value = o.value; bs.dispatchEvent(new Event("change")); }, bs.value === o.value ? "current" : "", "text icons"));
     document.querySelectorAll("#themeToggle .theme-btn").forEach((b) => {
-        if (b.classList.contains("theme-btn-psy") && !psyUnlocked()) return; // the hidden one is not offered until it is unlocked
         const l = b.querySelector(".theme-btn-label"), name = ((l && (l.dataset.base || l.textContent)) || b.title || "").replace(/\+$/, "");
         add("Theme", "Theme: " + name, () => b.click(), b.classList.contains("active") ? "current" : "", "appearance " + (b.title || ""));
     });
     [["off", "Off"], ["calm", "Calm"], ["psycho", "Psycho"], ["acid", "Acid trip"]].forEach(([v, name]) => {
-        if (!psyUnlocked()) return; // the layer rides on the same secret as the theme
+        if (!psyUnlocked()) return; // the strength control rides on the same secret as ever
         add("Theme", "Psychedelic effect: " + name, () => setPsyMode(v), (psyEffectMode() || "off") === v ? "current" : "", "psychedelic strength hue spin trip colors any theme");
     });
     recentVisible().slice(0, 8).forEach((e) => add("Recent files", e.n, () => { const it = filesByPath.get(e.p); openFile(e.p, it ? it.category : e.c, e.n); }, recentDir(e.p), e.p));
@@ -21726,7 +21660,7 @@ function dbgBuild() {
             kv("variant", "mode " + E(g("themeMode") || "default") + " \u00b7 data-variant=" + E(de.getAttribute("data-variant") || "\u2014") + " \u00b7 data-vivid=" + E(de.getAttribute("data-vivid") || "\u2014") + " \u00b7 data-depth=" + E(de.getAttribute("data-depth") || "\u2014"));
             kv("custom color", E(g("themeCustomColor") || "none") + " \u00b7 intensity " + E(g("themeColorIntensity") || "default") + " \u00b7 muted " + E(g("themeMutedColors") || "\u2014") + " \u00b7 random per visit " + E(g("themeRandomColor") || "off"));
             const hcs = hueCycleRead();
-            kv("psychedelic / hue", (psyUnlocked() ? "unlocked (sits next to Vivid)" : "locked \u2014 5 presses on the Theme menu button") + " \u00b7 effect " + E(psyStoredMode() || (activeThemeIsPsy() ? "calm (theme default)" : "off")) + (de.getAttribute("data-psy-mode") ? " \u2192 active: " + E(de.getAttribute("data-psy-mode")) : "") + " \u00b7 hue rotation " + (de.getAttribute("data-huecycle") === "1" ? "on \u00b7 " + hcs.period + " s \u00b7 " + hcs.deg + "\u00b0 \u00b7 " + hcs.steps + " steps/swing" : "off (sliders above)"));
+            kv("psychedelic / hue", (psyUnlocked() ? "unlocked (Theme menu strength control)" : "locked \u2014 5 presses on the Theme menu button") + " \u00b7 effect " + E(psyStoredMode() || "off") + (de.getAttribute("data-psy-mode") ? " \u2192 active: " + E(de.getAttribute("data-psy-mode")) : "") + " \u00b7 hue rotation " + (de.getAttribute("data-huecycle") === "1" ? "on \u00b7 " + hcs.period + " s \u00b7 " + hcs.deg + "\u00b0 \u00b7 " + hcs.steps + " steps/swing" : "off (sliders above)"));
             kv("system", [mq("(prefers-color-scheme: dark)") ? "dark" : "light", mq("(forced-colors: active)") ? "forced colors" : "", mq("(prefers-reduced-motion: reduce)") ? "reduced motion" : "", mq("(prefers-contrast: more)") ? "more contrast" : "", mq("(pointer: coarse)") ? "touch" : "mouse"].filter(Boolean).join(" \u00b7 ") + " \u00b7 " + innerWidth + "\u00d7" + innerHeight + " @" + devicePixelRatio);
             kv("outside click", closeOnOutsideClick ? "closes windows (Settings and Theme menus always close)" : "windows stay open (Settings and Theme menus still close)");
             // DEBUG-MENU MAINTENANCE: keep this live summary aligned with the user-facing settings.

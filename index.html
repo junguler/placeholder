@@ -34,14 +34,19 @@
 
     #switcher {
       position: fixed;
-      top: 10px;
-      right: 10px;
+      bottom: 12px;
+      left: 12px;
       z-index: 9999;
       display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 6px;
-      max-width: calc(100vw - 20px);
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+      padding: 6px;
+      background: Canvas;
+      border: 2px solid CanvasText;
+      max-height: calc(100vh - 24px);
+      max-width: calc(100vw - 24px);
+      overflow-y: auto;
     }
 
     .page-bar {
@@ -49,16 +54,17 @@
       border: 1px solid CanvasText;
       background: Canvas;
       color: CanvasText;
-      padding: 5px 10px;
+      padding: 6px 12px;
       font-size: 12px;
       line-height: 1.2;
+      text-align: left;
       cursor: pointer;
       white-space: nowrap;
       text-decoration: none;
     }
 
     .page-bar:hover {
-      background: color-mix(in srgb, CanvasText 14%, Canvas);
+      background: color-mix(in srgb, CanvasText 16%, Canvas);
     }
 
     .page-bar[aria-current="page"] {
@@ -71,7 +77,6 @@
     #status {
       padding: 5px 10px;
       font-size: 12px;
-      border: 1px solid CanvasText;
       background: Canvas;
       color: CanvasText;
     }

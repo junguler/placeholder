@@ -34,8 +34,8 @@
 
     #switcher {
       position: fixed;
-      bottom: 12px;
-      left: 12px;
+      bottom: 64px;
+      left: 48px;
       z-index: 9999;
       display: flex;
       flex-direction: column;
@@ -47,6 +47,35 @@
       max-height: calc(100vh - 24px);
       max-width: calc(100vw - 24px);
       overflow-y: auto;
+    }
+
+    #drag-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 18px;
+      border: 1px solid CanvasText;
+      background: color-mix(in srgb, CanvasText 12%, Canvas);
+      color: CanvasText;
+      font-size: 11px;
+      line-height: 1;
+      letter-spacing: 2px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #drag-handle:active {
+      cursor: grabbing;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    #pages {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
     }
 
     .page-bar {
@@ -84,15 +113,62 @@
 </head>
 <body>
   <nav id="switcher" aria-label="Pages">
-    <span id="status">Loading pages.txt...</span>
+    <div id="drag-handle" title="Drag to move" aria-label="Drag to move">:::</div>
+    <div id="pages">
+      <span id="status">Loading pages.txt...</span>
+    </div>
   </nav>
   <iframe id="viewer" src="about:blank" title="Selected page"></iframe>
 
   <script>
     const TXT_FILE = './pages.txt';
     const switcher = document.getElementById('switcher');
+    const handle = document.getElementById('drag-handle');
+    const pagesContainer = document.getElementById('pages');
     const viewer = document.getElementById('viewer');
     const statusEl = document.getElementById('status');
+
+    // Dragging logic using top/left coordinates once moved
+    let dragging = false;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const rect = switcher.getBoundingClientRect();
+      switcher.style.left = `${rect.left}px`;
+      switcher.style.top = `${rect.top}px`;
+      switcher.style.right = 'auto';
+      switcher.style.bottom = 'auto';
+
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+      dragging = true;
+      handle.setPointerCapture(e.pointerId);
+    });
+
+    handle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = switcher.getBoundingClientRect();
+      const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+      const nextX = Math.min(Math.max(8, e.clientX - offsetX), maxX);
+      const nextY = Math.min(Math.max(8, e.clientY - offsetY), maxY);
+
+      switcher.style.left = `${nextX}px`;
+      switcher.style.top = `${nextY}px`;
+    });
+
+    function stopDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      if (handle.hasPointerCapture(e.pointerId)) {
+        handle.releasePointerCapture(e.pointerId);
+      }
+    }
+
+    handle.addEventListener('pointerup', stopDrag);
+    handle.addEventListener('pointercancel', stopDrag);
 
     function toLabel(entry) {
       return entry.replace(/\.html?$/i, '').replace(/[-_]+/g, ' ');
@@ -104,7 +180,7 @@
     }
 
     function selectPage(btn, url) {
-      switcher.querySelectorAll('.page-bar').forEach(el => {
+      pagesContainer.querySelectorAll('.page-bar').forEach(el => {
         el.removeAttribute('aria-current');
       });
       btn.setAttribute('aria-current', 'page');
@@ -122,10 +198,10 @@
           .map(line => line.trim())
           .filter(line => line && !line.startsWith('#'));
 
-        switcher.innerHTML = '';
+        pagesContainer.innerHTML = '';
 
         if (!entries.length) {
-          switcher.innerHTML = '<span id="status">pages.txt is empty</span>';
+          pagesContainer.innerHTML = '<span id="status">pages.txt is empty</span>';
           return;
         }
 
@@ -137,7 +213,7 @@
           btn.textContent = toLabel(entry);
           btn.title = url;
           btn.addEventListener('click', () => selectPage(btn, url));
-          switcher.appendChild(btn);
+          pagesContainer.appendChild(btn);
 
           if (index === 0) {
             selectPage(btn, url);

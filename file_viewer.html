@@ -17490,31 +17490,69 @@ function blobSource(blob) {
     return { size: blob.size, read: async (s, e) => new Uint8Array(await blob.slice(s, e).arrayBuffer()), blob: async () => blob, stream: async () => blob.stream() };
 }
 // One fetch with a per-attempt timeout, combined with an outer abort signal (preview switching / modal close).
-// The guard stays armed until the body is fully consumed or cancelled: headers arriving early must not end
-// the timeout while the download is still stalled, and a cancelled preview must still cut off body reads.
+// Keep the guard armed through body consumption; rejected responses must explicitly abandon their bodies.
 async function fetchWithSignalTimeout(url, opts, ms, outer) {
     if (outer && outer.aborted) throw abortError();
     const ctl = new AbortController();
-    const abortFromOuter = () => ctl.abort(abortError());
-    if (outer) outer.addEventListener("abort", abortFromOuter, { once: true });
-    let timer = ms ? setTimeout(() => ctl.abort(timeoutError()), ms) : null;
+    let res = null, bodyReader = null, bodyWrapped = null, state = "open", listening = false;
+    let timer = null;
     const disarm = () => {
-        if (timer) { clearTimeout(timer); timer = null; }
-        if (outer) { outer.removeEventListener("abort", abortFromOuter); outer = null; }
+        if (timer !== null) { clearTimeout(timer); timer = null; }
+        if (listening) { outer.removeEventListener("abort", abortFromOuter); listening = false; }
     };
-    let res;
+    const cancelBody = (reason) => {
+        try {
+            const p = bodyReader ? bodyReader.cancel(reason) : res && res.body && !res.body.locked ? res.body.cancel(reason) : null;
+            return Promise.resolve(p).catch(() => {});
+        } catch (err) { return Promise.resolve(); }
+    };
+    const abortRequest = (next, reason) => {
+        if (state !== "open" && state !== "consuming") return;
+        const wasOpen = state === "open";
+        state = next;
+        try { ctl.abort(reason); } catch (err) { ctl.abort(); }
+        disarm();
+        // A locked body is already being read; aborting the request stops it without disturbing its reader.
+        if (wasOpen) cancelBody(reason);
+    };
+    const abortFromOuter = () => abortRequest("cancelled", abortError());
+    if (ms) timer = setTimeout(() => abortRequest("failed", timeoutError()), ms);
+    if (outer) {
+        outer.addEventListener("abort", abortFromOuter, { once: true });
+        listening = true;
+        if (outer.aborted) abortFromOuter();
+    }
     try {
         res = await fetch(url, Object.assign({}, opts, { signal: ctl.signal }));
     } catch (err) {
+        if (state === "open" || state === "consuming") state = ctl.signal.aborted ? "cancelled" : "failed";
         disarm();
         throw err;
     }
-    // Plain wrapper (not Object.create(res)): prototype getters like .status throw "Illegal invocation"
-    // when invoked with a receiver lacking the Response's internal slots, so the fields callers use are
-    // copied as own data properties; methods are bound; .body is a lazy pass-through stream (archive
-    // streaming) so the guard covers downloads that stall after the headers, and disarms on done/error/cancel.
-    const guard = (consume) => async (...args) => { try { return await consume(...args); } finally { disarm(); } };
-    let bodyWrapped = null;
+    if (state !== "open") {
+        const reason = ctl.signal.reason || (state === "failed" ? timeoutError() : abortError());
+        cancelBody(reason);
+        throw reason;
+    }
+    // Copy fields and bind methods: native Response getters/methods require their original receiver.
+    const guard = (consume) => async (...args) => {
+        if (state !== "open") throw ctl.signal.reason || new TypeError("Response body is no longer available.");
+        state = "consuming";
+        try {
+            const value = await consume(...args);
+            if (state === "consuming") state = "consumed";
+            return value;
+        } catch (err) {
+            if (state === "consuming") state = "failed";
+            throw err;
+        } finally { disarm(); }
+    };
+    const abandon = (reason) => {
+        if (state !== "open") return Promise.resolve();
+        state = "abandoned";
+        disarm();
+        return cancelBody(reason);
+    };
     const guarded = {
         status: res.status,
         ok: res.ok,
@@ -17526,20 +17564,40 @@ async function fetchWithSignalTimeout(url, opts, ms, outer) {
         blob: guard(res.blob.bind(res)),
         text: guard(res.text.bind(res)),
         json: guard(res.json.bind(res)),
+        cancel: abandon,
     };
     Object.defineProperty(guarded, "body", {
         get() {
             if (!bodyWrapped) {
-                const rd = res.body.getReader();
+                if (!res.body) { state = "consumed"; disarm(); return null; }
+                bodyReader = res.body.getReader();
                 bodyWrapped = new ReadableStream({
                     async pull(ctrl) {
+                        if (state === "abandoned") { ctrl.close(); return; }
+                        if (state === "cancelled" || state === "failed") { ctrl.error(ctl.signal.reason || abortError()); return; }
+                        if (state !== "open" && state !== "consuming") { ctrl.close(); return; }
+                        state = "consuming";
                         try {
-                            const { done, value } = await rd.read();
-                            if (done) { disarm(); ctrl.close(); }
-                            else ctrl.enqueue(value);
-                        } catch (err) { disarm(); ctrl.error(err); }
+                            const { done, value } = await bodyReader.read();
+                            if (done) {
+                                if (state === "consuming") { state = "consumed"; disarm(); ctrl.close(); }
+                                else if (state === "cancelled" || state === "failed") { disarm(); ctrl.error(ctl.signal.reason || abortError()); }
+                                else { disarm(); ctrl.close(); }
+                            } else if (state === "consuming") ctrl.enqueue(value);
+                            else if (state === "cancelled" || state === "failed") ctrl.error(ctl.signal.reason || abortError());
+                            else ctrl.close();
+                        } catch (err) {
+                            if (state === "consuming") state = "failed";
+                            disarm();
+                            ctrl.error(err);
+                        }
                     },
-                    cancel(reason) { disarm(); rd.cancel(reason).catch(() => {}); },
+                    cancel(reason) {
+                        if (state === "open" || state === "consuming") state = "cancelled";
+                        disarm();
+                        try { return Promise.resolve(bodyReader.cancel(reason)).catch(() => {}); }
+                        catch (err) { return Promise.resolve(); }
+                    },
                 });
             }
             return bodyWrapped;
@@ -17556,15 +17614,19 @@ function httpSource(url, size, signal) {
     // Consumes a full-file response into the whole-archive cache (Content-Length and actual size both checked).
     const takeWhole = async (res) => {
         const len = +res.headers.get("content-length") || 0;
-        if (len > AR_WHOLE_MAX) throw new Error(`This server does not support range requests, and the archive is too large to preview (${formatFileSize(len)}).`);
+        if (len > AR_WHOLE_MAX) {
+            const err = new Error(`This server does not support range requests, and the archive is too large to preview (${formatFileSize(len)}).`);
+            res.cancel();
+            throw err;
+        }
         const blob = await res.blob();
         if (blob.size > AR_WHOLE_MAX) throw new Error(`This server does not support range requests, and the archive is too large to preview (over ${formatFileSize(AR_WHOLE_MAX)}).`);
         src.size = blob.size;
         whole = blob;
         return blob;
     };
-    // A read whose response arrived after another read cached the whole file drops its duplicate instead of reading it.
-    const dropDuplicate = (res) => { if (res.body && res.body.cancel) res.body.cancel().catch(() => {}); };
+    // A read whose response arrived after another read cached the whole file drops its duplicate.
+    const dropDuplicate = (res) => { res.cancel(); };
     const src = {
         size,
         async read(s, e) {
@@ -17574,14 +17636,15 @@ function httpSource(url, size, signal) {
             const job = (async () => {
                 const res = await fetchWithSignalTimeout(url, { headers: { Range: `bytes=${s}-${e - 1}` }, signal }, 30000, signal);
                 if (res.status === 206) return { ranged: new Uint8Array(await res.arrayBuffer()) };
-                if (!res.ok) throw fail(res);
+                if (!res.ok) { const err = fail(res); res.cancel(); throw err; }
                 // HTTP 200 to a Range request: the server ignored Range, so this body IS the whole archive —
                 // consume it once here instead of discarding it and downloading the file again.
                 if (!whole) await takeWhole(res); else dropDuplicate(res);
                 return {};
             })();
-            pending = job.finally(() => { if (pending === job) pending = null; });
-            const r = await job;
+            const tracked = job.finally(() => { if (pending === tracked) pending = null; });
+            pending = tracked;
+            const r = await tracked;
             if (r.ranged) return r.ranged;
             return new Uint8Array(await whole.slice(s, e).arrayBuffer());
         },
@@ -17589,7 +17652,7 @@ function httpSource(url, size, signal) {
             if (whole) return whole;
             if (pending) { await pending.catch(() => {}); if (whole) return whole; }
             const res = await fetchWithSignalTimeout(url, { signal }, 45000, signal);
-            if (!res.ok) throw fail(res);
+            if (!res.ok) { const err = fail(res); res.cancel(); throw err; }
             if (!whole) await takeWhole(res); else dropDuplicate(res);
             return whole;
         },
@@ -17597,7 +17660,7 @@ function httpSource(url, size, signal) {
             if (whole) return whole.stream();
             if (pending) { await pending.catch(() => {}); if (whole) return whole.stream(); }
             const res = await fetchWithSignalTimeout(url, { signal }, 45000, signal);
-            if (!res.ok) throw fail(res);
+            if (!res.ok) { const err = fail(res); res.cancel(); throw err; }
             // Progressive: the tgz scanner streams and enforces its decompressed cap mid-download,
             // so the body is consumed as a stream, never buffered whole.
             return res.body;

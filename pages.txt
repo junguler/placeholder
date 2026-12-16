@@ -1,5 +1,3 @@
 file_viewer.html
 radio-player.html
-claude_last_edit.html
 mini.html
-svg_icons.html

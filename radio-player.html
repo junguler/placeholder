@@ -9,7 +9,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#1a1a1a" />
     <script>(function(){try{var d=document.documentElement.getAttribute("data-theme"),o=!!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches),l=d?d==="light"||d==="hc-light"||document.documentElement.getAttribute("data-variant")==="light":o;document.querySelector('meta[name="theme-color"]').setAttribute("content",d==="hc-dark"?"#000000":d==="hc-light"?"#ffffff":l?"#f5f5f5":"#1a1a1a");}catch(e){}})();</script>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect fill='%23121212' width='24' height='24'/%3E%3Crect fill='%239b5de5' x='2' y='5' width='20' height='14'/%3E%3Ccircle fill='%23121212' cx='8' cy='12' r='2.4'/%3E%3Ccircle fill='%23121212' cx='16' cy='12' r='2.4'/%3E%3Ccircle fill='%239b5de5' cx='8' cy='12' r='0.8'/%3E%3Ccircle fill='%239b5de5' cx='16' cy='12' r='0.8'/%3E%3Crect fill='%23121212' x='10' y='15.6' width='4' height='1.6'/%3E%3C/svg%3E" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121212'/%3E%3Crect x='2' y='6' width='28' height='20' fill='%239b5de5'/%3E%3Crect x='4.5' y='8' width='23' height='6' fill='%23f1e9ff'/%3E%3Crect x='6' y='9.2' width='11' height='1' fill='%236a3aa8'/%3E%3Crect x='6' y='11.4' width='16' height='1' fill='%236a3aa8'/%3E%3Crect x='23.5' y='9.2' width='2.5' height='2.5' fill='%23ff5d8f'/%3E%3Crect x='8' y='15' width='16' height='6.5' fill='%23121212'/%3E%3Ccircle cx='13' cy='18.25' r='2.7' fill='%239b5de5'/%3E%3Ccircle cx='13' cy='18.25' r='1' fill='%23121212'/%3E%3Ccircle cx='19.5' cy='18.25' r='2.2' fill='%239b5de5'/%3E%3Ccircle cx='19.5' cy='18.25' r='.9' fill='%23121212'/%3E%3Cpath d='M10 25.2L12 22.4H20L22 25.2Z' fill='%236a3aa8'/%3E%3Ccircle cx='14' cy='23.8' r='.8' fill='%23121212'/%3E%3Ccircle cx='18' cy='23.8' r='.8' fill='%23121212'/%3E%3Ccircle cx='4.3' cy='24' r='.9' fill='%23121212'/%3E%3Ccircle cx='27.7' cy='24' r='.9' fill='%23121212'/%3E%3C/svg%3E" />
     <style>
 :root {
     --bg-primary: #121212;
@@ -184,7 +184,9 @@ html[data-depth="5"] {
     --radius: 16px; --radius-sm: 10px; --radius-lg: 22px; --radius-full: 999px;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
-html { font-size: var(--font-size-base); overscroll-behavior: none; }
+html { font-size: var(--font-size-base); overscroll-behavior: none; accent-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+::selection { background: var(--accent); color: var(--bg-primary); }
 /* Overscroll stays inside a list or panel (on phones it would pull the page to refresh, stopping the stream). */
 .main, .modal-body, .settings-menu-body, .stats-body, .songs-body, .eq-panel { overscroll-behavior: contain; }
 body {
@@ -368,13 +370,13 @@ body {
 .modal { background: var(--bg-secondary); border-radius: var(--radius-lg); max-width: 95vw; max-height: 95vh; max-height: 95dvh; width: 100%; display: flex; flex-direction: column; transform: scale(0.95); transition: transform 0.2s; overflow: hidden; border: var(--bw) solid var(--border-color); }
 .modal.video-modal { height: 95vh; height: 95dvh; }
 /* Video "clean view": the button exists only while a video is open and hides side panel, player buttons and details bar, leaving the picture. */
-#focusBtn, #fitBtn, #fullscreenBtn { display: none; }
+#fitBtn, #fullscreenBtn { display: none; }
 /* The list-view button exists only while a playlist plays, whatever "Open playlists in the player" says. */
 /* Image "fit to view": a lone picture grows to fill the preview (pictures with a rail already do). */
 /* With a picture rail the picture already fills the area; the button then switches to normal size (img-actual). */
 /* Twin panels: a lone picture in a panel's preview fills the panel when fit is on. */
 /* Image "actual size" (1:1): every pixel at its own size; a bigger picture scrolls (drag with the mouse). */
-.modal.video-modal #focusBtn, .modal.video-modal #fitBtn { display: flex; }
+.modal.video-modal #fitBtn { display: flex; }
 .modal.video-modal #fullscreenBtn.fs-ok { display: flex; }
 /* Video "fit to view": the picture fills the whole preview area instead of stopping at the 900px player width. */
 .modal.video-modal.fit-view .preview-media-container { max-width: none; }
@@ -386,7 +388,7 @@ body {
 #modalBody:-webkit-full-screen .preview-media-container { max-width: none; height: 100%; padding: 0.5rem; box-sizing: border-box; }
 #modalBody:fullscreen .preview-video { align-self: stretch; width: 100%; }
 #modalBody:-webkit-full-screen .preview-video { align-self: stretch; width: 100%; }
-.modal.video-modal.focus-view .player-bar, .modal.video-modal.focus-view .player-info-btn, .modal.video-modal.focus-view .playlist-bar, .modal.video-modal.focus-view .meta-bar { display: none !important; }
+.modal.focus-view .gallery-rail { display: none !important; }
 /* Audio preview content tops out at 500px (.preview-audio-container) but the modal defaults to 95vw, leaving wide gutters; cap the modal to match. */
 .modal.compact-modal { max-width: 560px; }
 #modal:not(.tw-embedded) .modal:not(.has-gallery):not(.video-modal):where(:has(#playlistBar.active):has(.preview-audio-container)) { max-width: 680px; }
@@ -609,7 +611,11 @@ html[data-theme="concrete"] .player-seek-row.wave-on .player-seek::-moz-range-th
 .goto-input:focus-visible, .songs-search:focus-visible { outline-offset: 0; }
 .sort-select { background: var(--bg-tertiary); border: var(--bw) solid var(--border-strong); border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 0.75rem; padding: 0.25rem 0.375rem; }
 .modal-btn.copied { color: var(--success); border-color: var(--success); }
-.shortcuts-modal { max-width: 600px; }
+.shortcuts-modal { max-width: 64rem; }
+@media (min-width: 900px) {
+.shortcuts-modal .shortcuts-list { display: block; column-count: 2; column-gap: 2.5rem; }
+.shortcuts-modal .shortcut-row { break-inside: avoid; margin-bottom: 0.6rem; }
+}
 .shortcuts-body { padding: 0.75rem 1rem 1rem; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
 .shortcuts-list { display: flex; flex-direction: column; gap: 0.6rem; }
 .shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
@@ -968,7 +974,8 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .settings-menu-close
 }
 
 /* ---- Gallery: an open image, audio file or video gets a rail of the other files of the same kind in its folder: left on wide screens, a strip along the bottom on phones. ---- */
-.modal-main { display: contents; }
+.modal-main { display: flex; flex: 1 1 auto; min-height: 0; min-width: 0; }
+.modal-main > .modal-body { flex: 1 1 auto; min-width: 0; }
 .gal-item { position: relative; flex: none; display: flex; align-items: center; gap: 0.5rem; width: 100%; box-sizing: border-box; margin: 0; padding: 0; overflow: hidden; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-secondary); font: inherit; font-size: 0.8rem; line-height: 1.3; text-align: left; cursor: pointer; }
 @media (hover: hover) {
 .gal-item:hover { border-color: var(--accent); color: var(--text-primary); }
@@ -1652,6 +1659,25 @@ button, input, select, textarea { font-family: inherit; }
 .settings-label { min-width: 0; }
 .settings-control.stack { flex-direction: column; align-items: stretch; }
 
+
+/* ---- Side panel: the playlist, always on; the Clean button hides it ---- */
+.gallery-rail { flex: 0 0 auto; display: flex; flex-direction: column; width: 15rem; min-height: 0; background: var(--bg-secondary); border-right: var(--bw) solid var(--border-color); }
+.gal-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.55rem 0.7rem 0.35rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.gal-head #galName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gal-count { flex: none; font-variant-numeric: tabular-nums; }
+.gal-filter { flex: none; width: auto; margin: 0 0.45rem 0.45rem; }
+.gal-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.35rem 0.5rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.gal-item { flex: none; display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.25rem; padding: 0.35rem 0.5rem; text-align: left; font: inherit; font-size: 0.82rem; color: var(--text-secondary); background: transparent; border: var(--bw) solid transparent; border-radius: var(--radius); cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 2.25rem; }
+.gal-item:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.gal-item.active { background: var(--bg-tertiary); border-color: var(--accent); color: var(--text-primary); font-weight: 700; }
+.gal-num { flex: none; min-width: 2.2ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: 0.72rem; }
+.gal-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gal-item.dead { opacity: 0.55; }
+.gal-item.dead .gal-name { text-decoration: line-through; }
+.gal-empty { padding: 0.75rem; font-size: 0.8rem; color: var(--text-muted); }
+#modalContent:not(.focus-view) #playlistBar #playlistList { display: none !important; }
+html[data-theme="concrete"] .gal-item.active { box-shadow: none; }
+@media (max-width: 640px) { .gallery-rail { width: clamp(5.25rem, 29vw, 7.5rem); } .gal-num { display: none; } .gal-head { padding: 0.45rem 0.4rem 0.3rem; font-size: 0.62rem; } .gal-item { padding: 0.3rem 0.4rem; font-size: 0.74rem; } }
 /* ===== Standalone player layout ===== */
 /* The player window is the page: one large fixed-size window (it never changes height with what is playing),
    Settings and Theme are centered panels over this window only. */
@@ -1694,7 +1720,7 @@ body { margin: 0; overflow: hidden; }
 .sa-list button { display: block; width: 100%; text-align: left; padding: 0.35rem 0.6rem; background: none; border: 0; color: var(--text-primary); font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sa-list button:hover, .sa-list button:focus-visible { background: var(--control-surface); }
 textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
-#modal[data-empty] #focusBtn, #modal[data-empty] #fitBtn, #modal[data-empty] #fullscreenBtn, #modal[data-empty] #infoBtn { display: none !important; }
+#modal[data-empty] #fitBtn, #modal[data-empty] #fullscreenBtn, #modal[data-empty] #infoBtn { display: none !important; }
 
 </style>
 </head>
@@ -1707,17 +1733,17 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                 <span class="modal-title" id="modalTitle" role="heading" aria-level="2">Radio Player</span>
                 <div class="modal-actions">
                     <div class="sa-imports" role="group" aria-label="Import"><button type="button" class="modal-btn sa-import" data-act="saFiles" data-lbl="Files" data-need title="Play audio or video files from this device" aria-label="Play audio or video files from this device"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 3h8l4 4v14H6zM13 3v5h5M9 14h6M9 17h4"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saDir" data-lbl="Folder" data-need title="Play a whole folder from this device (subfolders included)" aria-label="Play a whole folder from this device (subfolders included)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h7l2 3h9v10H3z"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saM3u" data-lbl="M3U" data-need title="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more" aria-label="Open a playlist file: m3u, m3u8, pls, xspf, asx, wpl and more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h12M4 12h12M4 18h7M18 15v5M18 15l3-1"/><circle cx="17" cy="19" r="2.2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saLink" data-lbl="Link" data-need title="Open a playlist, a stream or a file from a link, or paste playlist text" aria-label="Open a playlist, a stream or a file from a link, or paste playlist text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M10 14l4-4M8 12l-2 2a3 3 0 004 4l2-2M16 12l2-2a3 3 0 00-4-4l-2 2"/></svg></button><button type="button" class="modal-btn sa-import" data-act="saGit" data-lbl="GitHub" data-need title="Import playlists from a GitHub repository" aria-label="Import playlists from a GitHub repository"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M7 5v14M7 12c0-4 10-1 10-6M5 3h4v4H5zM5 17h4v4H5zM15 3h4v4h-4z"/></svg></button></div>
-                    <button class="modal-btn" id="focusBtn" data-lbl="Clean" data-need aria-pressed="false" title="Hide the side panel and player buttons" aria-label="Hide the side panel and player buttons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
-                    <button class="modal-btn" id="fitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit video to view" aria-label="Fit video to view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M8 8h8v8H8z"/></svg></button>
-                    <button class="modal-btn" id="fullscreenBtn" data-lbl="Full" aria-pressed="false" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
-                    <button class="modal-btn" id="infoBtn" data-lbl="Info" data-need aria-pressed="false" title="Show file details" aria-label="File details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 15h18"/></svg></button>
-                    <button class="modal-btn" id="shortcutsBtn" data-lbl="Keys" title="Keyboard shortcuts" aria-label="Show keyboard shortcuts">
+                    <button type="button" class="modal-btn" id="focusBtn" data-lbl="Clean" data-need aria-pressed="false" title="Hide the side panel and player buttons" aria-label="Hide the side panel and player buttons"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM9 4v16"/></svg></button>
+                    <button type="button" class="modal-btn" id="fitBtn" data-lbl="Fit" data-need aria-pressed="false" title="Fit video to view" aria-label="Fit video to view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path d="M8 8h8v8H8z"/></svg></button>
+                    <button type="button" class="modal-btn" id="fullscreenBtn" data-lbl="Full" aria-pressed="false" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+                    <button type="button" class="modal-btn" id="infoBtn" data-lbl="Info" data-need aria-pressed="false" title="Show file details" aria-label="File details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 15h18"/></svg></button>
+                    <button type="button" class="modal-btn" id="shortcutsBtn" data-lbl="Keys" title="Keyboard shortcuts" aria-label="Show keyboard shortcuts">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17h.01"/></svg>
                 </button>
-                    <button class="modal-btn" id="settingsBtn" data-lbl="Settings" title="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false">
+                    <button type="button" class="modal-btn" id="settingsBtn" data-lbl="Settings" title="Settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 8h16M4 16h16"/><path d="M8 5h3v6H8zM14 13h3v6h-3z" fill="currentColor"/></svg>
                     </button>
-                    <button class="modal-btn" id="themeColorBtn" data-lbl="Theme" title="Theme &amp; color" aria-label="Theme and color settings" aria-haspopup="true" aria-expanded="false">
+                    <button type="button" class="modal-btn" id="themeColorBtn" data-lbl="Theme" title="Theme &amp; color" aria-label="Theme and color settings" aria-haspopup="true" aria-expanded="false">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h3a3 3 0 003-3C21 6.5 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01"/></svg>
                     </button>
                 </div>
@@ -1734,13 +1760,18 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                 </div>
                 <div class="playlist-info"><span class="playlist-track" id="playlistTrack">Track 1 of 10</span><span class="playlist-health" id="playlistHealth"></span></div>
                 <div class="bar-break" aria-hidden="true"></div>
-                <button class="playlist-btn" id="playlistTest" title="Test the streams in this playlist" aria-label="Test the streams in this playlist"><svg class="ico-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="btn-txt">Test</span></button>
-                <button class="playlist-btn" id="playlistList" title="Show the playlist" aria-label="Show the playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="btn-txt">Playlist</span></button>
-                <button class="playlist-btn" id="playlistSongs" hidden title="Songs you heard" aria-label="Songs you heard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="8" cy="18" r="3"/><path d="M11 18V4l7 3"/></svg><span class="btn-txt">Songs</span></button>
-                <button class="playlist-btn" id="playlistQuality" hidden aria-haspopup="menu" aria-expanded="false" title="Quality" aria-label="Choose the stream quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h18v14H3zM8 9v6M16 9v6M8 12h8"/></svg><span class="btn-txt">Quality</span></button>
-                <button class="playlist-btn" id="playlistRec" hidden title="Record this station and save it as audio files" aria-label="Record this station"><svg class="ico-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span class="btn-txt">Record</span></button>
+                <button type="button" class="playlist-btn" id="playlistTest" title="Test the streams in this playlist" aria-label="Test the streams in this playlist"><svg class="ico-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="btn-txt">Test</span></button>
+                <button type="button" class="playlist-btn" id="playlistList" title="Show the playlist" aria-label="Show the playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="btn-txt">Playlist</span></button>
+                <button type="button" class="playlist-btn" id="playlistSongs" hidden title="Songs you heard" aria-label="Songs you heard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="8" cy="18" r="3"/><path d="M11 18V4l7 3"/></svg><span class="btn-txt">Songs</span></button>
+                <button type="button" class="playlist-btn" id="playlistQuality" hidden aria-haspopup="menu" aria-expanded="false" title="Quality" aria-label="Choose the stream quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h18v14H3zM8 9v6M16 9v6M8 12h8"/></svg><span class="btn-txt">Quality</span></button>
+                <button type="button" class="playlist-btn" id="playlistRec" hidden title="Record this station and save it as audio files" aria-label="Record this station"><svg class="ico-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span class="btn-txt">Record</span></button>
             </div>
             <div class="modal-main">
+                <aside class="gallery-rail" id="galleryRail" aria-label="Playlist">
+                    <div class="gal-head"><span id="galName">Playlist</span><span class="gal-count" id="galCount"></span></div>
+                    <input type="search" class="songs-search gal-filter" id="galFilter" placeholder="Filter…" aria-label="Filter the playlist" autocomplete="off" hidden />
+                    <div class="gal-list" id="galList"></div>
+                </aside>
                 <div class="modal-body" id="modalBody"></div>
             </div>
             <div class="meta-bar" id="metaBar" tabindex="-1" role="region" aria-label="File details" hidden></div>
@@ -1749,7 +1780,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                         <div class="settings-menu-card">
                             <div class="settings-menu-header">
                                 <span class="settings-menu-title">Settings</span>
-                                <button class="settings-menu-close" data-lbl="Close" title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+                                <button type="button" class="settings-menu-close" data-lbl="Close" title="Close" aria-label="Close settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
                             </div>
                             <div class="settings-menu-body">
                                 <div class="settings-section">
@@ -1757,8 +1788,8 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                                     <div class="settings-row">
                                         <span class="settings-label">Interface text <span id="fontSizeLabel">16px</span></span>
                                         <div class="settings-control">
-                                            <button id="fontDecrease" title="Decrease font size" aria-label="A-, decrease font size">A-</button>
-                                            <button id="fontIncrease" title="Increase font size" aria-label="A+, increase font size">A+</button>
+                                            <button type="button" id="fontDecrease" title="Decrease font size" aria-label="A-, decrease font size">A-</button>
+                                            <button type="button" id="fontIncrease" title="Increase font size" aria-label="A+, increase font size">A+</button>
                                         </div>
                                     </div>
                                     
@@ -1776,6 +1807,13 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                                 </div>
                                 <details class="settings-section settings-collapsible" open>
                                     <summary class="settings-section-title">Media Player</summary>
+                                    <div class="settings-row">
+                                        <span class="settings-label">Close windows on outside click</span>
+                                        <label class="switch">
+                                            <input type="checkbox" id="closeOutsideToggle" aria-label="Close popups when clicking outside" />
+                                            <span class="switch-slider"></span>
+                                        </label>
+                                    </div>
                                     <div class="settings-row">
                                         <span class="settings-label">Skip off-air streams</span>
                                         <label class="switch">
@@ -1856,7 +1894,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                         <div class="settings-menu-card">
                             <div class="settings-menu-header">
                                 <span class="settings-menu-title">Theme &amp; Color</span>
-                                <button class="settings-menu-close" data-lbl="Close" title="Close" aria-label="Close theme settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+                                <button type="button" class="settings-menu-close" data-lbl="Close" title="Close" aria-label="Close theme settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
                             </div>
                             <div class="settings-menu-body">
                                 <div class="settings-section">
@@ -1870,15 +1908,15 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                                     <div class="settings-row">
                                         <div class="theme-toggle" id="themeToggle" data-tmode="dark" role="group" aria-label="Choose a theme">
                                             <button type="button" class="theme-btn" data-theme="auto" title="Follow your system color-scheme preference"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span class="theme-btn-label">Auto</span></button>
-                                            <button class="theme-btn" data-dark="dark" data-light="light" data-theme="dark" title="Dark / Light theme"><svg class="ic-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 14.5A8.5 8.5 0 119.5 4 7 7 0 0020 14.5z"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span class="theme-btn-label lb-d">Dark</span><span class="theme-btn-label lb-l">Light</span></button>
-                                            <button class="theme-btn" data-dark="hc-dark" data-light="hc-light" data-theme="hc-dark" title="High contrast theme"><svg class="ic-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg><span class="theme-btn-label lb-d">HC Dark</span><span class="theme-btn-label lb-l">HC Light</span></button>
-                                            <button class="theme-btn" data-dark="concrete" data-light="concrete-light" data-theme="concrete" title="Concrete Signal theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg><span class="theme-btn-label">Concrete</span></button>
-                                            <button class="theme-btn" data-dark="phosphor" data-light="phosphor-light" data-theme="phosphor" title="Phosphor theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM7 9l3 3-3 3M12 16h5"/></svg><span class="theme-btn-label">Phosphor</span></button>
-                                            <button class="theme-btn" data-dark="dialup" data-light="dialup-light" data-theme="dialup" title="Dial-Up theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 9h18"/></svg><span class="theme-btn-label">Dial-Up</span></button>
-                                            <button class="theme-btn" data-dark="dither" data-light="dither-light" data-theme="dither" title="Dither theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3z"/><path d="M3 3h9v9H3zM12 12h9v9h-9z" fill="currentColor"/></svg><span class="theme-btn-label">Dither</span></button>
-                                            <button class="theme-btn" data-dark="pivot" data-light="pivot-light" data-theme="pivot" title="Pivot theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 9v12"/></svg><span class="theme-btn-label">Pivot</span></button>
-                                            <button class="theme-btn" data-dark="neonchalk" data-light="neonchalk-light" data-theme="neonchalk" title="Neon Chalk theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg><span class="theme-btn-label">Chalk</span></button>
-                                            <button class="theme-btn theme-btn-custom" data-theme="custom" title="Vivid theme — the flat, saturated single-color look built from your picked color (color panel + intensity bar). Other themes get a + version of your color."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h3a3 3 0 003-3C21 6.5 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01"/></svg><span class="theme-btn-label">Vivid</span></button>
+                                            <button type="button" class="theme-btn" data-dark="dark" data-light="light" data-theme="dark" title="Dark / Light theme"><svg class="ic-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M20 14.5A8.5 8.5 0 119.5 4 7 7 0 0020 14.5z"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span class="theme-btn-label lb-d">Dark</span><span class="theme-btn-label lb-l">Light</span></button>
+                                            <button type="button" class="theme-btn" data-dark="hc-dark" data-light="hc-light" data-theme="hc-dark" title="High contrast theme"><svg class="ic-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg><svg class="ic-l" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg><span class="theme-btn-label lb-d">HC Dark</span><span class="theme-btn-label lb-l">HC Light</span></button>
+                                            <button type="button" class="theme-btn" data-dark="concrete" data-light="concrete-light" data-theme="concrete" title="Concrete Signal theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg><span class="theme-btn-label">Concrete</span></button>
+                                            <button type="button" class="theme-btn" data-dark="phosphor" data-light="phosphor-light" data-theme="phosphor" title="Phosphor theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM7 9l3 3-3 3M12 16h5"/></svg><span class="theme-btn-label">Phosphor</span></button>
+                                            <button type="button" class="theme-btn" data-dark="dialup" data-light="dialup-light" data-theme="dialup" title="Dial-Up theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 4h18v16H3zM3 9h18"/></svg><span class="theme-btn-label">Dial-Up</span></button>
+                                            <button type="button" class="theme-btn" data-dark="dither" data-light="dither-light" data-theme="dither" title="Dither theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3z"/><path d="M3 3h9v9H3zM12 12h9v9h-9z" fill="currentColor"/></svg><span class="theme-btn-label">Dither</span></button>
+                                            <button type="button" class="theme-btn" data-dark="pivot" data-light="pivot-light" data-theme="pivot" title="Pivot theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 9v12"/></svg><span class="theme-btn-label">Pivot</span></button>
+                                            <button type="button" class="theme-btn" data-dark="neonchalk" data-light="neonchalk-light" data-theme="neonchalk" title="Neon Chalk theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/></svg><span class="theme-btn-label">Chalk</span></button>
+                                            <button type="button" class="theme-btn theme-btn-custom" data-theme="custom" title="Vivid theme — the flat, saturated single-color look built from your picked color (color panel + intensity bar). Other themes get a + version of your color."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2.5 1.5-2.5h3a3 3 0 003-3C21 6.5 17 3 12 3z"/><path d="M7.5 11h.01M10 7.5h.01M14 7.5h.01"/></svg><span class="theme-btn-label">Vivid</span></button>
                                         </div>
                                     </div>
                                 </div>
@@ -1912,7 +1950,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
                                     </div>
                                     <div class="theme-custom-row">
                                         <input type="color" id="themeColorInput" value="#8080ff" title="Pick a custom color" aria-label="Pick a custom theme color" />
-                                        <button id="themeResetBtn" class="theme-reset-btn">Reset</button>
+                                        <button type="button" id="themeResetBtn" class="theme-reset-btn">Reset</button>
                                     </div>
                                 </div>
                                 <div class="settings-section">
@@ -1940,7 +1978,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
         <div class="modal shortcuts-modal" id="shortcutsModalContent" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle">
             <div class="modal-header">
                 <span class="modal-title" id="shortcutsTitle" role="heading" aria-level="2">Keyboard Shortcuts</span>
-                <div class="modal-actions"><button class="modal-btn" id="shortcutsCloseBtn" data-lbl="Close" title="Close" aria-label="Close keyboard shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+                <div class="modal-actions"><button type="button" class="modal-btn" id="shortcutsCloseBtn" data-lbl="Close" title="Close" aria-label="Close keyboard shortcuts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
             </div>
             <div class="modal-body shortcuts-body">
                 <dl class="shortcuts-list">
@@ -1962,9 +2000,9 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
             <div class="modal-header">
                 <span class="modal-title" id="recTitle" role="heading" aria-level="2">Recordings (kept in this browser until you clear them)</span>
                 <div class="modal-actions">
-                    <button class="modal-btn text-btn" id="recZipBtn" title="Save everything to your device (one zip file)" aria-label="Save all recordings as a zip">Save all</button>
-                    <button class="modal-btn text-btn" id="recClearBtn" title="Discard all recordings" aria-label="Clear recordings">Clear</button>
-                    <button class="modal-btn" id="recCloseBtn" data-lbl="Close" title="Close" aria-label="Close recordings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+                    <button type="button" class="modal-btn text-btn" id="recZipBtn" title="Save everything to your device (one zip file)" aria-label="Save all recordings as a zip">Save all</button>
+                    <button type="button" class="modal-btn text-btn" id="recClearBtn" title="Discard all recordings" aria-label="Clear recordings">Clear</button>
+                    <button type="button" class="modal-btn" id="recCloseBtn" data-lbl="Close" title="Close" aria-label="Close recordings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
                 </div>
             </div>
             <div class="modal-body songs-body"><div id="recList"></div></div>
@@ -1975,7 +2013,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
             <div class="modal-header">
                 <span class="modal-title" id="playlistModalTitle" role="heading" aria-level="2">Playlist</span>
                 <div class="modal-actions">
-                    <button class="modal-btn" id="playlistModalClose" data-lbl="Close" title="Close" aria-label="Close playlist">
+                    <button type="button" class="modal-btn" id="playlistModalClose" data-lbl="Close" title="Close" aria-label="Close playlist">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
                 </div>
@@ -1991,9 +2029,9 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
             <div class="modal-header">
                 <span class="modal-title" id="songsTitle" role="heading" aria-level="2">Songs heard</span>
                 <div class="modal-actions">
-                    <button class="modal-btn text-btn" id="songsSaveBtn" title="Save this list as a text file" aria-label="Save the songs list as a text file">Save list</button>
-                    <button class="modal-btn text-btn" id="songsClearBtn" title="Clear the list" aria-label="Clear the songs list">Clear</button>
-                    <button class="modal-btn" id="songsCloseBtn" data-lbl="Close" title="Close" aria-label="Close songs heard">
+                    <button type="button" class="modal-btn text-btn" id="songsSaveBtn" title="Save this list as a text file" aria-label="Save the songs list as a text file">Save list</button>
+                    <button type="button" class="modal-btn text-btn" id="songsClearBtn" title="Clear the list" aria-label="Clear the songs list">Clear</button>
+                    <button type="button" class="modal-btn" id="songsCloseBtn" data-lbl="Close" title="Close" aria-label="Close songs heard">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
                 </div>
@@ -2022,7 +2060,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
         <div class="modal stats-modal" id="saLinkContent" role="dialog" aria-modal="true" aria-labelledby="saLinkTitle">
             <div class="modal-header">
                 <span class="modal-title" id="saLinkTitle" role="heading" aria-level="2">Open a link</span>
-                <div class="modal-actions"><button class="modal-btn" id="saLinkClose" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+                <div class="modal-actions"><button type="button" class="modal-btn" id="saLinkClose" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
             </div>
             <div class="modal-body stats-body">
                 <label class="pv-label" for="saLinkInput">Playlist, stream or file link, or paste playlist text</label>
@@ -2036,7 +2074,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
         <div class="modal stats-modal" id="saGitContent" role="dialog" aria-modal="true" aria-labelledby="saGitTitle">
             <div class="modal-header">
                 <span class="modal-title" id="saGitTitle" role="heading" aria-level="2">Import from a GitHub repo</span>
-                <div class="modal-actions"><button class="modal-btn" id="saGitClose" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+                <div class="modal-actions"><button type="button" class="modal-btn" id="saGitClose" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
             </div>
             <div class="modal-body stats-body">
                 <label class="pv-label" for="saGitInput">Repository</label>
@@ -2051,7 +2089,7 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
         <div class="modal stats-modal" id="saLibContent" role="dialog" aria-modal="true" aria-labelledby="saLibTitle">
             <div class="modal-header">
                 <span class="modal-title" id="saLibTitle" role="heading" aria-level="2">Playlists</span>
-                <div class="modal-actions"><button class="modal-btn" id="saLibClose" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+                <div class="modal-actions"><button type="button" class="modal-btn" id="saLibClose" title="Close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
             </div>
             <div class="modal-body stats-body">
                 <p class="pv-status" id="saLibStatus" role="status"></p>
@@ -4526,6 +4564,7 @@ function openEqPanel(mediaEl, host) {
     });
     const onOutside = (e) => {
         if (!document.getElementById("eqPanel")) { document.removeEventListener("pointerdown", onOutside, true); return; }
+        if (!closeOnOutsideClick) return;
         if (panel.contains(e.target) || (e.target.closest && e.target.closest("#eqBtn"))) return;
         document.removeEventListener("pointerdown", onOutside, true);
         closeEqPanel();
@@ -4791,7 +4830,7 @@ function waveSlotAt(st, s, out) {
 }
 function wireWaveform(mediaEl, seek, getRange) {
     const row = seek.parentElement;
-    if (!row || mediaEl.tagName !== "AUDIO") return;
+    if (!row || (mediaEl.tagName !== "AUDIO" && mediaEl.tagName !== "VIDEO")) return;
     if (waveChoice === "random") rollWave();                   // a new player: a new style
     const mk = (cls) => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true"); return c; };
     const cv = mk("player-wave"), lit = mk("player-wave player-wave-lit");
@@ -5477,15 +5516,15 @@ function playerControlsHTML() {
             <span class="player-time" id="playerDurTime">--:--</span>
           </div>
           <div class="player-controls-row">
-            <button class="playlist-btn prev-btn" id="playlistPrev" title="Previous track" aria-label="Previous track" disabled>${icons.prevCtl}</button>
-            <button class="playlist-btn player-play-btn" id="playPauseBtn" title="Play" aria-label="Play">${icons.playCtl}</button>
-            <button class="playlist-btn" id="playerStopBtn" title="Stop (a file goes back to the start, a live stream disconnects)" aria-label="Stop">${icons.stopCtl}</button>
-            <button class="playlist-btn next-btn" id="playlistNext" title="Next track" aria-label="Next track" disabled>${icons.nextCtl}</button>
-            <button class="playlist-btn shuffle-btn" id="playlistShuffle" title="Shuffle" aria-label="Toggle shuffle" aria-pressed="false" disabled>${icons.shuffleCtl}</button>
+            <button type="button" class="playlist-btn prev-btn" id="playlistPrev" title="Previous track" aria-label="Previous track" disabled>${icons.prevCtl}</button>
+            <button type="button" class="playlist-btn player-play-btn" id="playPauseBtn" title="Play" aria-label="Play">${icons.playCtl}</button>
+            <button type="button" class="playlist-btn" id="playerStopBtn" title="Stop (a file goes back to the start, a live stream disconnects)" aria-label="Stop">${icons.stopCtl}</button>
+            <button type="button" class="playlist-btn next-btn" id="playlistNext" title="Next track" aria-label="Next track" disabled>${icons.nextCtl}</button>
+            <button type="button" class="playlist-btn shuffle-btn" id="playlistShuffle" title="Shuffle" aria-label="Toggle shuffle" aria-pressed="false" disabled>${icons.shuffleCtl}</button>
             <span class="player-divider"></span>
-            <button class="playlist-btn" id="volDownBtn" title="Volume down" aria-label="Decrease volume">${icons.volDownCtl}</button>
+            <button type="button" class="playlist-btn" id="volDownBtn" title="Volume down" aria-label="Decrease volume">${icons.volDownCtl}</button>
             <span class="player-vol" id="playerVolLabel" aria-live="polite">25%</span>
-            <button class="playlist-btn" id="volUpBtn" title="Volume up" aria-label="Increase volume">${icons.volUpCtl}</button>
+            <button type="button" class="playlist-btn" id="volUpBtn" title="Volume up" aria-label="Increase volume">${icons.volUpCtl}</button>
             <span class="player-divider" id="playerCloseDivider" aria-hidden="true"></span>
             <button type="button" class="playlist-btn player-close-btn" id="playerCloseBtn" title="Close player and return to the default state" aria-label="Close player and return to the default state">${icons.close}</button>
           </div>
@@ -5763,6 +5802,7 @@ function wireFileTools(mediaEl) {
         mediaEl.playbackRate = r;
         spVal.textContent = r + "\u00d7";
         spBtn.title = `Playback speed ${r}\u00d7 (click to change)`;
+        if (typeof scheduleBtnFit === "function") scheduleBtnFit();
     };
     // where a time sits along the bar (0..1): linear for files, the waveform's axis for cached live streams
     const posOf = (t) => {
@@ -6292,6 +6332,7 @@ function updatePlaylistUI() {
         btn.classList.toggle("active", isShuffle);
         btn.setAttribute("aria-pressed", isShuffle ? "true" : "false");
     });
+    if (typeof syncRail === "function" && document.getElementById("galList")) syncRail();
 }
 function refillShuffleBag() {
     shuffleBag = currentPlaylist.map((_, i) => i).filter((i) => i !== currentPlaylistIndex);
@@ -6329,7 +6370,7 @@ function goToNextTrack() {
     if (!recLeaveOk(goToNextTrack)) return;
     if (isShuffle) {
         const nextIdx = getNextShuffleIndex();
-        shuffleHistory.push(nextIdx);
+        recordShuffleJump(nextIdx);
         playPlaylistTrack(nextIdx);
     } else {
         const idx = nextLiveIndex(currentPlaylistIndex + 1, 1);
@@ -6431,26 +6472,48 @@ function fetchCacheSet(url, text) {
         fetchCache.delete(oldest);
     }
 }
-async function fetchTextCached(url) {
+async function fetchTextCached(url, signal) {
     if (fetchCache.has(url)) {
         const hit = fetchCache.get(url);
         fetchCacheSet(url, hit);
         return hit;
     }
-    const response = await fetch(url);
+    const response = await fetch(url, signal ? { signal } : undefined);
     if (!response.ok) {
         const err = new Error(`HTTP ${response.status}`);
         err.status = response.status;
         throw err;
     }
-    const text = await response.text();
+    const text = await readTextBounded(response, signal);
     fetchCacheSet(url, text);
     return text;
+}
+// Whole-file playlist reads stop at this size instead of filling memory.
+const FETCH_TEXT_MAX_BYTES = 32 * 1024 * 1024;
+function abortError() { const e = new Error("Aborted"); e.name = "AbortError"; return e; }
+async function readTextBounded(response, signal) {
+    const tooBig = () => { const e = new Error(`File too large (over ${formatFileSize(FETCH_TEXT_MAX_BYTES)})`); e.tooBig = true; return e; };
+    const len = parseInt(response.headers.get("content-length") || "0", 10);
+    if (len > FETCH_TEXT_MAX_BYTES) throw tooBig();
+    if (!response.body || !response.body.getReader) return response.text();
+    const reader = response.body.getReader(), dec = new TextDecoder(), parts = [];
+    let got = 0;
+    for (;;) {
+        if (signal && signal.aborted) { try { reader.cancel(); } catch (e) { swallow(e); } throw abortError(); }
+        const { done, value } = await reader.read();
+        if (done) break;
+        got += value.byteLength;
+        if (got > FETCH_TEXT_MAX_BYTES) { try { reader.cancel(); } catch (e) { swallow(e); } throw tooBig(); }
+        parts.push(dec.decode(value, { stream: true }));
+    }
+    parts.push(dec.decode());
+    return parts.join("");
 }
 // A stream slower than this to start is shown as "Weak". Raise on slow connections, like STREAM_TIMEOUT_MS.
 const SLOW_START_MS = 6000;
 const HEALTH_TTL_MS = 6 * 60 * 60 * 1000;
 const HEALTH_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const HEALTH_KEEP_ROWS = 20000;
 const TEST_SAMPLE_BYTES = 320 * 1024;
 const TEST_SAMPLE_MS = 3000;
 const TEST_MAX_TOTAL = 6;
@@ -6466,6 +6529,10 @@ const SKIPDEAD_KEY = "skipDeadStreams";
 const BTNSTYLE_KEY = "playerBtnStyle";
 const BTN_STYLES = ["icons", "mixed", "labels", "full"];
 let skipDeadStreams = true;
+// Windows ignore clicks on their backdrop unless this is on; the Settings and Theme menus always close on an outside click.
+let closeOnOutsideClick = false;
+const CLOSE_OUTSIDE_KEY = "closeOnOutsideClick";
+function backdropHit(e) { return closeOnOutsideClick && e.target === e.currentTarget; }
 let playSession = null;
 let streamStopped = false;
 // the Stop button disconnected the current station; Play reconnects
@@ -6808,6 +6875,11 @@ const streamHealth = {
                             for (const r of all.result || []) {
                                 if (r.t < cutoff) stale.push(r.u);
                                 else if (!this.map.has(r.u)) this.map.set(r.u, r);
+                            }
+                            // Keep the newest rows only: a 7-day window over every stream ever probed grows without bound.
+                            if (this.map.size > HEALTH_KEEP_ROWS) {
+                                const rows = [...this.map.values()].sort((a, b) => (b.t || 0) - (a.t || 0));
+                                for (const r of rows.slice(HEALTH_KEEP_ROWS)) { this.map.delete(r.u); stale.push(r.u); }
                             }
                             if (stale.length) this.remove(stale);
                             resolve();
@@ -7204,6 +7276,7 @@ function syncTestUI(force) {
     const now = Date.now();
     if (!force && now - testUiAt < 250) return;
     testUiAt = now;
+    if (typeof railHealth === "function") railHealth();
     const btn = document.getElementById("playlistTest");
     if (btn) {
         btn.querySelector(".btn-txt").textContent = healthTest ? `Stop ${healthTest.done}/${healthTest.total}` : "Test";
@@ -8937,10 +9010,10 @@ function recCanCapture() {
 }
 function recCapBtn() {
     if (!recCanCapture()) return "";
-    const whole = '<button class="playlist-btn" data-rec="capture" aria-label="Record tab audio" title="Records what this tab plays (re-encoded to WebM/Opus). Choose this tab and tick Share tab audio."><svg class="bico-x" viewBox="0 0 24 24" fill="currentcolor"><circle cx="12" cy="12" r="6"/></svg><span class="lbl-long">Record tab audio</span><span class="lbl-short">Tab audio</span></button>';
+    const whole = '<button type="button" class="playlist-btn" data-rec="capture" aria-label="Record tab audio" title="Records what this tab plays (re-encoded to WebM/Opus). Choose this tab and tick Share tab audio."><svg class="bico-x" viewBox="0 0 24 24" fill="currentcolor"><circle cx="12" cy="12" r="6"/></svg><span class="lbl-long">Record tab audio</span><span class="lbl-short">Tab audio</span></button>';
     const ses = playSession;
     const songs = ses && (ses.songLive || ses.song || npHasProviderMetadata(ses.cands[ses.candIdx]))
-        ? '<button class="playlist-btn" data-rec="capture-songs" aria-label="Record each song separately" title="Starts a separate browser recording whenever the station reports a new song. Files are approximate to the metadata update."><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="7" cy="18" r="3"/><path d="M10 18V5l10-2v13"/><circle cx="17" cy="16" r="3"/></svg><span class="lbl-long">Each song separately</span><span class="lbl-short">Each song</span></button>'
+        ? '<button type="button" class="playlist-btn" data-rec="capture-songs" aria-label="Record each song separately" title="Starts a separate browser recording whenever the station reports a new song. Files are approximate to the metadata update."><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="7" cy="18" r="3"/><path d="M10 18V5l10-2v13"/><circle cx="17" cy="16" r="3"/></svg><span class="lbl-long">Each song separately</span><span class="lbl-short">Each song</span></button>'
         : "";
     return whole + songs;
 }
@@ -9072,15 +9145,15 @@ function recRender() {
     b.setAttribute("aria-label", r ? "Recording in progress. Show or hide the recording panel" : "Record this station");
     const n = REC.items.length;
     const dl = '<svg class="bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>';
-    const saveBtn = n ? '<button class="playlist-btn" id="recSaveAllBtn" aria-label="Save recording" title="' + (n === 1 ? "Save the recording to your device" : "Save all recordings to your device as one zip file") + '">' + dl + (n === 1 ? '<span class="lbl-long">Save recording</span><span class="lbl-short">Save</span>' : '<span class="blabel">Save all ' + n + "</span>") + "</button>" : "";
-    const listBtn = n > 1 ? '<button class="playlist-btn" id="recOpenBtn" aria-label="View list" title="See each recording and save them one at a time"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="blabel">View list</span></button>' : "";
+    const saveBtn = n ? '<button type="button" class="playlist-btn" id="recSaveAllBtn" aria-label="Save recording" title="' + (n === 1 ? "Save the recording to your device" : "Save all recordings to your device as one zip file") + '">' + dl + (n === 1 ? '<span class="lbl-long">Save recording</span><span class="lbl-short">Save</span>' : '<span class="blabel">Save all ' + n + "</span>") + "</button>" : "";
+    const listBtn = n > 1 ? '<button type="button" class="playlist-btn" id="recOpenBtn" aria-label="View list" title="See each recording and save them one at a time"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="blabel">View list</span></button>' : "";
     if (r) {
         const st = recStat(r);
-        const stopBtn = '<button class="playlist-btn rec-stop" id="recStopBtn" title="Stop recording and keep what was recorded" aria-label="Stop recording"><svg class="bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg><span class="blabel">Stop recording</span></button>';
+        const stopBtn = '<button type="button" class="playlist-btn rec-stop" id="recStopBtn" title="Stop recording and keep what was recorded" aria-label="Stop recording"><svg class="bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z" fill="currentColor"/></svg><span class="blabel">Stop recording</span></button>';
         recSetPanel(p, '<span class="rec-live"><i class="rec-dot"></i>' + '<span class="lbl-long">Recording </span><span class="rec-time">' + st.time + '</span></span><span class="rec-meta" title="' + escapeHtml(st.meta) + '">' + recMetaHtml(st) + '</span><div class="rec-actions">' + saveBtn + stopBtn + "</div>");
     } else {
         const hint = REC.msg || (n ? "Recordings are kept in this browser until you press Clear. Save them to your device." : "");
-        const acts = REC.cap ? recCapBtn() : (REC.choose ? '<button class="playlist-btn" data-rec="songs" aria-label="Each song separately" title="Every song becomes its own file with its name and artist"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="7" cy="18" r="3"/><path d="M10 18V5l10-2v13"/><circle cx="17" cy="16" r="3"/></svg><span class="lbl-long">Each song separately</span><span class="lbl-short">Each song</span></button><button class="playlist-btn" data-rec="whole" aria-label="One long recording" title="Records everything until you press Stop recording"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl-long">One long recording</span><span class="lbl-short">One long file</span></button>' : "") + (REC.choose ? "" : listBtn + saveBtn);
+        const acts = REC.cap ? recCapBtn() : (REC.choose ? '<button type="button" class="playlist-btn" data-rec="songs" aria-label="Each song separately" title="Every song becomes its own file with its name and artist"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="7" cy="18" r="3"/><path d="M10 18V5l10-2v13"/><circle cx="17" cy="16" r="3"/></svg><span class="lbl-long">Each song separately</span><span class="lbl-short">Each song</span></button><button type="button" class="playlist-btn" data-rec="whole" aria-label="One long recording" title="Records everything until you press Stop recording"><svg class="bico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="lbl-long">One long recording</span><span class="lbl-short">One long file</span></button>' : "") + (REC.choose ? "" : listBtn + saveBtn);
         recSetPanel(p, '<span class="rec-msg" title="' + escapeHtml(hint) + '">' + recHintHtml(hint) + "</span>" + (acts ? '<div class="rec-actions' + (REC.choose ? " rec-choose" : "") + '">' + acts + "</div>" : ""));
     }
 }
@@ -9300,7 +9373,7 @@ function renderRecList() {
     const l = recEl("recList");
     setTimeout(recStoreNote, 0);
     if (!REC.items.length) { l.innerHTML = '<div class="songs-empty">Nothing recorded yet.</div>'; return; }
-    l.innerHTML = REC.items.map((it) => '<div class="song-row"><div class="song-title">' + escapeHtml(it.name) + '</div><div class="song-meta">' + escapeHtml(it.station) + " · " + (it.blob.size / 1048576).toFixed(1) + " MB · " + recFmt(it.secs) + " · " + escapeHtml(new Date(it.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })) + '</div><div class="song-links"><button class="playlist-btn" data-id="' + escapeHtml(it.id) + '">Save</button></div></div>').join("");
+    l.innerHTML = REC.items.map((it) => '<div class="song-row"><div class="song-title">' + escapeHtml(it.name) + '</div><div class="song-meta">' + escapeHtml(it.station) + " · " + (it.blob.size / 1048576).toFixed(1) + " MB · " + recFmt(it.secs) + " · " + escapeHtml(new Date(it.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })) + '</div><div class="song-links"><button type="button" class="playlist-btn" data-id="' + escapeHtml(it.id) + '">Save</button></div></div>').join("");
 }
 // One line under the list: space taken by saved recordings and how full this site's browser storage is.
 function recStoreNote() {
@@ -9378,7 +9451,7 @@ function recInit() {
         }
     });
     recEl("recCloseBtn").addEventListener("click", closeRecModal);
-    recEl("recModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeRecModal(); });
+    recEl("recModal").addEventListener("click", (e) => { if (backdropHit(e)) closeRecModal(); });
     recEl("recModal").addEventListener("keydown", (e) => {
         if (e.key === "Escape") { e.stopPropagation(); closeRecModal(); } else trapModalFocus(e, "recModalContent");
     });
@@ -9462,7 +9535,7 @@ function askClose(result) {
 (function wireAsk() {
     document.getElementById("askOk").addEventListener("click", () => askClose(true));
     document.getElementById("askNo").addEventListener("click", () => askClose(false));
-    document.getElementById("askModal").addEventListener("click", (e) => { if (e.target.id === "askModal") askClose(false); });
+    document.getElementById("askModal").addEventListener("click", (e) => { if (closeOnOutsideClick && e.target.id === "askModal") askClose(false); });
     document.getElementById("askModal").addEventListener("keydown", (e) => {
         if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); askClose(false); }
         else trapModalFocus(e, "askModalContent");
@@ -9520,7 +9593,7 @@ function skipToNext() {
     announce("Stream unavailable, skipping to next track.");
     if (isShuffle) {
         const nextIdx = getNextShuffleIndex();
-        shuffleHistory.push(nextIdx);
+        recordShuffleJump(nextIdx);
         playPlaylistTrack(nextIdx);
     } else {
         const idx = nextLiveIndex(currentPlaylistIndex + 1, 1);
@@ -9613,7 +9686,7 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
             document.getElementById("modalContent").classList.add("video-modal");
             n.innerHTML = `
                       <div class="preview-media-container">
-                        <button class="player-info-btn" id="streamInfoBtn" title="Copy stream link &amp; header" aria-label="Copy stream link and header">${icons.info}</button>
+                        <button type="button" class="player-info-btn" id="streamInfoBtn" title="Copy stream link &amp; header" aria-label="Copy stream link and header">${icons.info}</button>
                         <video id="videoPlayer" class="preview-video" autoplay playsinline ${crossAttr} data-cors="${flag}">
                           Your browser does not support video playback.
                         </video>
@@ -9624,7 +9697,7 @@ function ensurePlaylistMedia(kind, session, cors, reset) {
             document.getElementById("modalContent").classList.remove("video-modal");
             n.innerHTML = `
                       <div class="preview-audio-container">
-                        <button class="player-info-btn" id="streamInfoBtn" title="Copy stream link &amp; header" aria-label="Copy stream link and header">${icons.info}</button>
+                        <button type="button" class="player-info-btn" id="streamInfoBtn" title="Copy stream link &amp; header" aria-label="Copy stream link and header">${icons.info}</button>
                         <div class="audio-icon" data-hint="Connecting…"><span class="stream-tag" id="streamTag"></span><span class="cache-tag" id="cacheTag"></span></div>
                         <div class="np-stack">
                           <div class="playlist-now-playing">${escapeHtml(title)}</div>
@@ -10860,6 +10933,7 @@ function escapeHtml(e) {
 // Sources loaded from a link or a picked file (Load extra source): path -> { name, url, blob, more }
 const EXTRA = new Map();
 const EXTRA_PREFIX = "__extra__/";
+let opToastTimer = 0;
 function opStart(text, onCancel) {
     const t = document.getElementById("opToast");
     document.getElementById("opToastText").textContent = text;
@@ -10867,13 +10941,15 @@ function opStart(text, onCancel) {
     const c = document.getElementById("opToastCancel");
     c.hidden = !onCancel;
     c.onclick = onCancel || null;
+    clearTimeout(opToastTimer);
     t.hidden = false;
     announce(text);
 }
 function opDone(msg, ms) {
     const t = document.getElementById("opToast");
     if (msg) { document.getElementById("opToastText").textContent = msg; document.getElementById("opBarFill").style.width = "100%"; document.getElementById("opToastCancel").hidden = true; announce(msg); }
-    setTimeout(() => { t.hidden = true; }, msg ? ms || 2500 : 0);
+    clearTimeout(opToastTimer);
+    opToastTimer = setTimeout(() => { t.hidden = true; }, msg ? ms || 2500 : 0);
 }
 const ARCHIVE_NAME_RE = /\.(zip|tar|tgz|tar\.gz)$/i;
 const CAT_EXT = (() => {
@@ -10905,7 +10981,7 @@ function categoryForName(name) {
 // Safety: only endpoints on the index's own origin and inside its own site folder are accepted, so the JSON cannot send the viewer elsewhere.
 // One catalogue reader feeds both entry points: "Load extra source" (a visitor feature, opens as a virtual folder, see apiLibrary)
 // and the hidden five-tap preview (see loadRadioApiIndex). Endpoints themselves are read by the ordinary playlist parser (parsePlaylistItems).
-const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 5000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
+const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 10000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
 const API_TITLE_HINT = /\b(?:station|radio|channel|service|display|title|names?|labels?|genre|category|collection|playlist)\b/;
 const API_STATS = { url: "", name: "", count: 0, unit: "playlists", opened: 0, failed: 0, last: "" };
 // debug panel: the API library on screen and how its playlists fared
@@ -11124,39 +11200,164 @@ function repoFileHandle(fileName, rawUrl) {
         },
     };
 }
+const REPO_TREE_CONCURRENCY = 4;
+const REPO_TREE_CACHE_MAX_ENTRIES = 32;
+const REPO_TREE_CACHE_MAX_BYTES = 16 * 1024 * 1024;
+const repoTreeCache = new Map();
+const repoTreePending = new Map();
+let repoTreeCacheBytes = 0;
+async function requestRepoTree(owner, repo, treeRef, recursive) {
+    const suffix = recursive ? "?recursive=1" : "";
+    try {
+        return await fetchWithTimeout(
+            `https://api.github.com/repos/${owner}/${repo}/git/trees/${encodeURIComponent(treeRef)}${suffix}`,
+            { headers: { Accept: "application/vnd.github+json" } },
+            20000
+        );
+    } catch (err) {
+        throw new Error("Could not reach GitHub while listing this repository.");
+    }
+}
+function repoTreeError(res) {
+    if (res.status === 403 || res.status === 429) return new Error("GitHub's API rate limit or access restrictions blocked this repository listing. Try again later.");
+    if (res.status === 404) return new Error("GitHub could not find that repository branch or directory.");
+    return new Error(`GitHub returned HTTP ${res.status} while listing this repository.`);
+}
+async function readRepoTree(res) {
+    let data;
+    try { data = await res.json(); }
+    catch (err) { throw new Error("GitHub returned an unreadable directory listing."); }
+    if (!data || !Array.isArray(data.tree)) throw new Error("GitHub returned an invalid directory listing.");
+    return data;
+}
+async function getRepoTree(owner, repo, treeSha, recursive) {
+    const key = /^[a-f0-9]{40}$/i.test(treeSha) ? `${owner}/${repo}/${treeSha}/${recursive ? 1 : 0}` : "";
+    if (key && repoTreeCache.has(key)) {
+        const cached = repoTreeCache.get(key);
+        repoTreeCache.delete(key);
+        repoTreeCache.set(key, cached);
+        return cached.data;
+    }
+    let pending = key && repoTreePending.get(key);
+    if (!pending) {
+        pending = (async () => {
+            const res = await requestRepoTree(owner, repo, treeSha, recursive);
+            if (!res.ok) throw repoTreeError(res);
+            return readRepoTree(res);
+        })();
+        if (key) repoTreePending.set(key, pending);
+    }
+    try {
+        const data = await pending;
+        if (key && !repoTreeCache.has(key)) {
+            const size = new Blob([JSON.stringify(data)]).size;
+            if (size <= REPO_TREE_CACHE_MAX_BYTES) {
+                while (repoTreeCache.size >= REPO_TREE_CACHE_MAX_ENTRIES || repoTreeCacheBytes + size > REPO_TREE_CACHE_MAX_BYTES) {
+                    const oldest = repoTreeCache.keys().next().value;
+                    if (oldest === undefined) break;
+                    repoTreeCacheBytes -= repoTreeCache.get(oldest).size;
+                    repoTreeCache.delete(oldest);
+                }
+                repoTreeCache.set(key, { data, size });
+                repoTreeCacheBytes += size;
+            }
+        }
+        return data;
+    } finally {
+        if (key && repoTreePending.get(key) === pending) repoTreePending.delete(key);
+    }
+}
+async function repoSubtreeSha(owner, repo, rootSha, path) {
+    let sha = rootSha;
+    for (const part of path.split("/")) {
+        const tree = await getRepoTree(owner, repo, sha, false);
+        if (tree.truncated) throw new Error("GitHub truncated a single directory listing; this folder cannot be imported completely.");
+        const entry = tree.tree.find((item) => item.path === part);
+        if (!entry || entry.type !== "tree" || !entry.sha) throw new Error("Nothing found at that path in the repo.");
+        sha = entry.sha;
+    }
+    return sha;
+}
+// DO NOT CHANGE: Discard partial recursive results; list each directory shallowly, then expand child tree SHAs.
+async function collectRepoFiles(owner, repo, rootSha, rootPath, rootIsTruncated) {
+    let level = [{ sha: rootSha, path: rootPath, recursive: !rootIsTruncated }];
+    const found = [];
+    while (level.length) {
+        const next = [];
+        for (let i = 0; i < level.length; i += REPO_TREE_CONCURRENCY) {
+            const batch = level.slice(i, i + REPO_TREE_CONCURRENCY);
+            const results = await Promise.all(batch.map(async (node) => {
+                let recursive = node.recursive;
+                let tree = await getRepoTree(owner, repo, node.sha, recursive);
+                if (tree.truncated && recursive) {
+                    tree = await getRepoTree(owner, repo, node.sha, false);
+                    recursive = false;
+                }
+                if (tree.truncated) throw new Error("GitHub truncated a single directory listing; this repository cannot be imported completely through the public Trees API.");
+                return { node, tree, recursive };
+            }));
+            for (const { node, tree, recursive } of results) {
+                for (const entry of tree.tree) {
+                    if (!entry || typeof entry.path !== "string" || !entry.path) continue;
+                    const path = node.path ? `${node.path}/${entry.path}` : entry.path;
+                    if (entry.type === "blob") found.push({ path, size: entry.size });
+                    else if (!recursive && entry.type === "tree") {
+                        if (!entry.sha) throw new Error("GitHub returned a directory without its tree SHA; the repository cannot be listed completely.");
+                        next.push({ sha: entry.sha, path, recursive: true });
+                    }
+                }
+            }
+        }
+        level = next;
+    }
+    return found;
+}
 async function repoLibrary(spec) {
     const { owner, repo, rest } = spec;
+    // A branch name spans at most three path segments; every extra miss costs one of GitHub's 60 unauthenticated calls per hour.
     const tries = rest.length ? rest.map((_, i) => i + 1).slice(0, 3) : [0];
     let data = null, ref = "HEAD", sub = [], failure = null;
     for (const k of tries) {
         ref = k ? rest.slice(0, k).join("/") : "HEAD";
         sub = rest.slice(k);
-        let res;
-        try { res = await fetchWithTimeout(`https://api.github.com/repos/${owner}/${repo}/git/trees/${encodePathForUrl(ref)}?recursive=1`, { headers: { Accept: "application/vnd.github+json" } }, 20000); }
-        catch (err) { throw new Error("Could not reach GitHub."); }
-        if (res.ok) { data = await res.json(); break; }
-        failure = res.status === 404 ? "GitHub has no such public repo or branch." : res.status === 403 || res.status === 429 ? "GitHub's API rate limit was reached. Try again later." : "GitHub answered HTTP " + res.status + ".";
-        if (res.status !== 404) break;
+        const res = await requestRepoTree(owner, repo, ref, true);
+        if (res.ok) { data = await readRepoTree(res); break; }
+        if (res.status !== 404) throw repoTreeError(res);
+        failure = "GitHub has no such public repo or branch.";
     }
     if (!data) throw new Error(failure || "Could not read that repo.");
-    const prefix = sub.join("/"), root = [], dirs = new Map([["", root]]), files = new Map();
+
+    const prefix = sub.join("/");
+    let entries;
+    if (data.truncated) {
+        if (!data.sha) throw new Error("GitHub returned a truncated tree without its root SHA; the repository cannot be listed safely.");
+        const rootSha = prefix ? await repoSubtreeSha(owner, repo, data.sha, prefix) : data.sha;
+        entries = await collectRepoFiles(owner, repo, rootSha, prefix, !prefix);
+    } else {
+        entries = data.tree
+            .filter((entry) => entry && entry.type === "blob" && typeof entry.path === "string" && (!prefix || entry.path.startsWith(prefix + "/")))
+            .map((entry) => ({ path: entry.path, size: entry.size }));
+    }
+
+    const root = [], dirs = new Map([["", root]]), files = new Map();
     const ensure = (path) => {
         if (dirs.has(path)) return dirs.get(path);
-        const cut = path.lastIndexOf("/"), arr = [];
-        ensure(cut < 0 ? "" : path.slice(0, cut)).push({ name: path.slice(cut + 1), type: "directory", children: arr });
-        dirs.set(path, arr);
-        return arr;
+        const cut = path.lastIndexOf("/"), parent = cut < 0 ? "" : path.slice(0, cut), name = path.slice(cut + 1), children = [];
+        ensure(parent).push({ name, type: "directory", children });
+        dirs.set(path, children);
+        return children;
     };
-    for (const e of Array.isArray(data.tree) ? data.tree : []) {
-        if (e.type !== "blob" || typeof e.path !== "string") continue;
-        if (prefix && !e.path.startsWith(prefix + "/")) continue;
-        const rel = prefix ? e.path.slice(prefix.length + 1) : e.path, cut = rel.lastIndexOf("/"), name = rel.slice(cut + 1);
-        ensure(cut < 0 ? "" : rel.slice(0, cut)).push({ name, type: "file", size: e.size, category: categoryForName(name) });
-        const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${encodePathForUrl(ref)}/${encodePathForUrl(e.path)}`;
+    entries.sort((a, b) => a.path.localeCompare(b.path));
+    for (const entry of entries) {
+        const rel = prefix ? entry.path.slice(prefix.length + 1) : entry.path;
+        if (!rel) continue;
+        const cut = rel.lastIndexOf("/"), dir = cut < 0 ? "" : rel.slice(0, cut), name = rel.slice(cut + 1);
+        ensure(dir).push({ name, type: "file", size: entry.size, category: categoryForName(name) });
+        const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${encodePathForUrl(ref)}/${encodePathForUrl(entry.path)}`;
         files.set(rel, { handle: repoFileHandle(name, rawUrl), raw: rawUrl });
     }
     if (!files.size) throw new Error(prefix ? "Nothing found at that path in the repo." : "That repo has no files.");
-    return { name: `${owner}/${repo}` + (prefix ? "/" + prefix : ""), url: `https://github.com/${owner}/${repo}` + (prefix ? `/tree/${ref}/${prefix}` : ""), root, files, count: files.size, unit: "files", label: "GitHub", truncated: !!data.truncated };
+    return { name: `${owner}/${repo}` + (prefix ? "/" + prefix : ""), url: `https://github.com/${owner}/${repo}` + (prefix ? `/tree/${ref}/${prefix}` : ""), root, files, count: files.size, unit: "files", label: "GitHub", truncated: false };
 }
 // ---- Quality menu (HLS levels) ----
 function qualityLabel(lv, i) {
@@ -11657,6 +11858,7 @@ const Marquee = (() => {
 
 // ---- Settings that live outside the engine ----
 const RESET_SETTING_KEYS = [
+    CLOSE_OUTSIDE_KEY,
     "theme", "themeMode", "fontSize", "playerVolumeUi", "skipDeadStreams", "playerBtnStyle", "uiDepth",
     "themeCustomColor", "themeMutedColors", "themeColorIntensity", "themeRandomColor", "themeRandomLast",
     "levelMode2", "eqState", "playSpeed", "videoFocusView", "videoFitView", "recOpts", "metaBar",
@@ -11707,6 +11909,8 @@ function loadSettings() {
     const vol = parseFloat(store.getItem(VOL_KEY));
     if (!isNaN(vol) && vol >= 0 && vol <= 1) currentVolume = vol;
     skipDeadStreams = store.getItem(SKIPDEAD_KEY) !== "0";
+    closeOnOutsideClick = store.getItem(CLOSE_OUTSIDE_KEY) === "1";
+    $("closeOutsideToggle").checked = closeOnOutsideClick;
     const btnStyle = BTN_STYLES.includes(store.getItem(BTNSTYLE_KEY)) ? store.getItem(BTNSTYLE_KEY) : "icons";
     document.body.dataset.btnStyle = btnStyle;
     $("btnStyleSel").value = btnStyle;
@@ -11818,6 +12022,7 @@ function resetPlayer() {
 }
 function stopPlaylist() { resetPlayer(); }
 function showEmpty() {
+    if (typeof syncRail === "function" && document.getElementById("galList")) syncRail();
     $("modalTitle").textContent = "Radio Player";
     const body = $("modalBody");
     body.classList.remove("scrollable");
@@ -12139,15 +12344,15 @@ function wireImport() {
     };
     document.addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b && acts[b.dataset.act]) { e.preventDefault(); acts[b.dataset.act](); } });
     $("saLinkClose").addEventListener("click", () => closeDialog("saLinkModal"));
-    $("saLinkModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeDialog("saLinkModal"); });
+    $("saLinkModal").addEventListener("click", (e) => { if (backdropHit(e)) closeDialog("saLinkModal"); });
     $("saLinkOpen").addEventListener("click", async () => { const v = $("saLinkInput").value; closeDialog("saLinkModal"); if (await importLink(v)) $("saLinkInput").value = ""; });
     $("saLinkInput").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("saLinkOpen").click(); } });
     $("saGitClose").addEventListener("click", () => closeDialog("saGitModal"));
-    $("saGitModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeDialog("saGitModal"); });
+    $("saGitModal").addEventListener("click", (e) => { if (backdropHit(e)) closeDialog("saGitModal"); });
     $("saGitFind").addEventListener("click", ghFind);
     $("saGitInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); ghFind(); } });
     $("saLibClose").addEventListener("click", () => closeDialog("saLibModal"));
-    $("saLibModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeDialog("saLibModal"); });
+    $("saLibModal").addEventListener("click", (e) => { if (backdropHit(e)) closeDialog("saLibModal"); });
     $("saLibFilter").addEventListener("input", libRender);
     $("saLibList").addEventListener("click", (e) => { const b = e.target.closest("button[data-p]"); if (b) libOpen(b.dataset.p); });
     $("saLibAll").addEventListener("click", libPlayAll);
@@ -12160,17 +12365,94 @@ function wireImport() {
     document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("modalContent").classList.remove("sa-drop"); });
     document.addEventListener("drop", (e) => { $("modalContent").classList.remove("sa-drop"); if (hasFiles(e)) { e.preventDefault(); importDrop(e.dataTransfer); } });
 }
+
+// ---- Side panel: the playlist list, always on. The Clean button hides it; with it hidden the Playlist button returns. ----
+let railSig = "", railQuery = "", railIdx = -1;
+function railTitle(i) { const it = currentPlaylist[i] || {}; return String(it.title || it.name || it.url || it.src || ("Track " + (i + 1))); }
+function railUrl(i) { const it = currentPlaylist[i] || {}; return String(it.url || it.src || ""); }
+function railFill() {
+    const list = $("galList"), total = currentPlaylist.length, q = railQuery.trim().toLowerCase();
+    const parts = [];
+    let first = -1;
+    for (let i = 0; i < total; i++) {
+        const t = railTitle(i);
+        if (q && !t.toLowerCase().includes(q)) continue;
+        if (first < 0) first = i;
+        const cur = i === currentPlaylistIndex;
+        parts.push(`<button type="button" class="gal-item${cur ? " active" : ""}" data-i="${i}" tabindex="${cur ? 0 : -1}"${cur ? ' aria-current="true"' : ""} title="${escapeHtml(t)}"><span class="gal-num">${i + 1}</span><span class="gal-name">${escapeHtml(t)}</span></button>`);
+    }
+    list.innerHTML = parts.length ? parts.join("") : `<div class="gal-empty">${total ? "No matches." : "Your playlist shows up here."}</div>`;
+    if (first >= 0 && !list.querySelector('[tabindex="0"]')) list.firstElementChild.tabIndex = 0;
+    railHealth();
+}
+function railHealth() {
+    const list = $("galList");
+    if (!list || typeof streamHealth === "undefined") return;
+    for (const el of list.children) {
+        if (!el.dataset || el.dataset.i === undefined) continue;
+        const r = streamHealth.get(railUrl(+el.dataset.i));
+        const dead = !!r && (r.s === "bad" || r.s === "blocked") && Date.now() - r.t < HEALTH_TTL_MS;
+        if (el.classList.contains("dead") !== dead) el.classList.toggle("dead", dead);
+    }
+}
+function syncRail() {
+    const list = $("galList");
+    if (!list) return;
+    const total = currentPlaylist.length, sig = currentFilePath + "|" + total;
+    $("galName").textContent = total ? (currentFileName || "Playlist") : "Playlist";
+    $("galCount").textContent = total ? `${Math.min(currentPlaylistIndex + 1, total)} / ${total}` : "";
+    const filter = $("galFilter");
+    filter.hidden = total < 2;
+    if (sig !== railSig) { railSig = sig; railQuery = ""; filter.value = ""; railIdx = -1; railFill(); }
+    if (railIdx !== currentPlaylistIndex) {
+        const prev = list.querySelector(".gal-item.active");
+        if (prev) { prev.classList.remove("active"); prev.removeAttribute("aria-current"); prev.tabIndex = -1; }
+        const cur = list.querySelector(`.gal-item[data-i="${currentPlaylistIndex}"]`);
+        if (cur) { cur.classList.add("active"); cur.setAttribute("aria-current", "true"); cur.tabIndex = 0; cur.scrollIntoView({ block: "nearest" }); }
+        railIdx = currentPlaylistIndex;
+    }
+}
+function wireRail() {
+    const list = $("galList"), filter = $("galFilter");
+    list.addEventListener("click", (e) => {
+        const row = e.target.closest(".gal-item");
+        if (!row) return;
+        const idx = parseInt(row.dataset.i, 10);
+        if (!(idx >= 0 && idx < currentPlaylist.length) || idx === currentPlaylistIndex) return;
+        if (!recLeaveOk(() => row.click())) return;
+        if (isShuffle) recordShuffleJump(idx);
+        playPlaylistTrack(idx);
+    });
+    list.addEventListener("keydown", (e) => {
+        const k = e.key;
+        if (k !== "ArrowDown" && k !== "ArrowUp" && k !== "Home" && k !== "End") return;
+        const rows = Array.from(list.querySelectorAll(".gal-item"));
+        if (!rows.length) return;
+        e.preventDefault(); e.stopPropagation();
+        let i = rows.indexOf(document.activeElement);
+        i = k === "Home" ? 0 : k === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, (i < 0 ? 0 : i) + (k === "ArrowDown" ? 1 : -1)));
+        rows.forEach((r) => { r.tabIndex = -1; });
+        rows[i].tabIndex = 0; rows[i].focus();
+    });
+    filter.addEventListener("input", () => { railQuery = filter.value; railFill(); });
+    filter.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && filter.value) { e.stopPropagation(); filter.value = ""; railQuery = ""; railFill(); }
+        else if (e.key === "ArrowDown") { const r = list.querySelector(".gal-item"); if (r) { e.preventDefault(); e.stopPropagation(); r.focus(); } }
+    });
+    syncRail();
+}
 function wirePlayerWindow() {
     const mc = $("modalContent");
     const focusBtn = $("focusBtn"), fitBtn = $("fitBtn");
     const setFocusView = (on, save) => {
         mc.classList.toggle("focus-view", on);
         focusBtn.setAttribute("aria-pressed", on ? "true" : "false");
-        const label = on ? "Show the side panel and player buttons" : "Hide the side panel and player buttons";
+        const label = on ? "Show the side panel" : "Hide the side panel";
         focusBtn.title = label; focusBtn.setAttribute("aria-label", label);
         if (save) store.setItem("videoFocusView", on ? "1" : "0");
     };
     setFocusView(store.getItem("videoFocusView") === "1", false);
+    wireRail();
     focusBtn.addEventListener("click", (e) => { setFocusView(!mc.classList.contains("focus-view"), true); if (e.detail > 0) focusBtn.blur(); });
     const setFitView = (on, save) => {
         mc.classList.toggle("fit-view", on);
@@ -12204,7 +12486,7 @@ function wirePlayerWindow() {
     $("modal").addEventListener("keydown", trapModalFocus);
     $("shortcutsBtn").addEventListener("click", openShortcutsModal);
     $("shortcutsCloseBtn").addEventListener("click", closeShortcutsModal);
-    $("shortcutsModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeShortcutsModal(); });
+    $("shortcutsModal").addEventListener("click", (e) => { if (backdropHit(e)) closeShortcutsModal(); });
     $("shortcutsModal").addEventListener("keydown", (e) => trapModalFocus(e, "shortcutsModalContent"));
 }
 function wireKeys() {
@@ -12245,6 +12527,7 @@ function initStandalone() {
     $("fontIncrease").addEventListener("click", () => changeFontSize(1));
     $("btnStyleSel").addEventListener("change", (e) => { document.body.dataset.btnStyle = e.target.value; try { store.setItem(BTNSTYLE_KEY, e.target.value); } catch (err) { swallow(err); } fitBtnLabels(); });
     initBtnLabelFit();
+    $("closeOutsideToggle").addEventListener("change", (e) => { closeOnOutsideClick = e.target.checked; store.setItem(CLOSE_OUTSIDE_KEY, closeOnOutsideClick ? "1" : "0"); });
     $("skipDeadToggle").addEventListener("change", (e) => { skipDeadStreams = e.target.checked; store.setItem(SKIPDEAD_KEY, skipDeadStreams ? "1" : "0"); });
     $("waveStyleSel").addEventListener("change", (e) => setWaveMode(e.target.value));
     $("perfModeSel").addEventListener("change", (e) => PERF.setMode(e.target.value));
@@ -12260,14 +12543,14 @@ function initStandalone() {
     $("playlistModalClose").addEventListener("click", closePlaylistModal);
     $("playlistSearch").addEventListener("input", renderPlaylistList);
     $("playlistListBody").addEventListener("click", playlistRowClick);
-    $("playlistModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closePlaylistModal(); });
+    $("playlistModal").addEventListener("click", (e) => { if (backdropHit(e)) closePlaylistModal(); });
     $("playlistModal").addEventListener("keydown", (e) => trapModalFocus(e, "playlistModalContent"));
     $("songsCloseBtn").addEventListener("click", closeSongsModal);
     $("songsClearBtn").addEventListener("click", clearSongs);
     $("songsSaveBtn").addEventListener("click", saveSongsList);
     $("songsList").addEventListener("click", copySongClick);
     $("songsSearch").addEventListener("input", renderSongsList);
-    $("songsModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closeSongsModal(); });
+    $("songsModal").addEventListener("click", (e) => { if (backdropHit(e)) closeSongsModal(); });
     $("songsModal").addEventListener("keydown", (e) => trapModalFocus(e, "songsModalContent"));
     $("playlistQuality").addEventListener("click", () => { if ($("qualityMenu")) closeQualityMenu(); else openQualityMenu(); });
     ["loadedmetadata", "resize"].forEach((ev) => document.addEventListener(ev, (e) => { if (e.target && e.target.id === "videoPlayer") syncQualityBtn(); }, true));

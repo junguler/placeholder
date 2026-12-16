@@ -17660,6 +17660,29 @@ async function fetchWithSignalTimeout(url, opts, ms, outer) {
         cancelBody(reason);
         throw reason;
     }
+    // Buffered reads (arrayBuffer, blob, text, json) run through the same read loop as the stream getter below, so
+    // the stall guard is re-armed on every chunk whichever way the body is consumed.
+    const collect = async () => {
+        if (!res.body) return [];
+        const reader = res.body.getReader(), parts = [];
+        try {
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                parts.push(value);
+                if (state === "consuming" && timer !== null) arm();
+            }
+        } finally { try { reader.releaseLock(); } catch (err) { swallow(err); } }
+        return parts;
+    };
+    const joinParts = (parts) => {
+        let n = 0;
+        for (const p of parts) n += p.length;
+        const out = new Uint8Array(n);
+        let at = 0;
+        for (const p of parts) { out.set(p, at); at += p.length; }
+        return out;
+    };
     // Copy fields and bind methods: native Response getters/methods require their original receiver.
     const guard = (consume) => async (...args) => {
         if (state !== "open") throw ctl.signal.reason || new TypeError("Response body is no longer available.");
@@ -17686,10 +17709,10 @@ async function fetchWithSignalTimeout(url, opts, ms, outer) {
         type: res.type,
         url: res.url,
         headers: res.headers,
-        arrayBuffer: guard(res.arrayBuffer.bind(res)),
-        blob: guard(res.blob.bind(res)),
-        text: guard(res.text.bind(res)),
-        json: guard(res.json.bind(res)),
+        arrayBuffer: guard(async () => joinParts(await collect()).buffer),
+        blob: guard(async () => new Blob(await collect(), { type: res.headers.get("content-type") || "" })),
+        text: guard(async () => new TextDecoder().decode(joinParts(await collect()))),
+        json: guard(async () => JSON.parse(new TextDecoder().decode(joinParts(await collect())))),
         cancel: abandon,
     };
     Object.defineProperty(guarded, "body", {
@@ -18884,18 +18907,55 @@ async function collectRepoFiles(owner, repo, rootSha, rootPath, rootIsTruncated)
     }
     return found;
 }
+// A URL like user/repo/tree/feature/x/y/path is ambiguous when branch names may contain slashes. One matching-refs
+// lookup lists every branch (or, failing that, tag) that starts with the first segment, which settles the split in a
+// single call instead of one tree request per possible length. Returns the segment counts to try, longest first;
+// [] when GitHub confirms no such multi-segment ref exists; null when the lookup could not decide (rate limit,
+// network error, or 100+ refs sharing the prefix), so the caller walks the lengths itself.
+async function repoRefSplits(owner, repo, rest) {
+    const joined = rest.join("/"), names = [];
+    let complete = true;
+    for (const kind of ["heads", "tags"]) {
+        let list;
+        try {
+            const res = await fetchWithTimeout(
+                `https://api.github.com/repos/${owner}/${repo}/git/matching-refs/${kind}/${encodeURIComponent(rest[0])}?per_page=100`,
+                { headers: { Accept: "application/vnd.github+json" } },
+                20000
+            );
+            if (!res.ok) return null;
+            list = await res.json();
+        } catch (err) { return null; }
+        if (!Array.isArray(list)) return null;
+        if (list.length >= 100) complete = false;
+        const cut = `refs/${kind}/`.length;
+        for (const item of list) {
+            const name = item && typeof item.ref === "string" ? item.ref.slice(cut) : "";
+            if (name.includes("/") && (joined === name || joined.startsWith(name + "/"))) names.push(name);
+        }
+        if (names.length) break; // branches first; tags only when no branch matched
+    }
+    if (!names.length) return complete ? [] : null;
+    return names.map((n) => n.split("/").length).sort((a, b) => b - a);
+}
 async function repoLibrary(spec) {
     const { owner, repo, rest } = spec;
-    // A branch name spans at most three path segments; every extra miss costs one of GitHub's 60 unauthenticated calls per hour.
-    const tries = rest.length ? rest.map((_, i) => i + 1).slice(0, 3) : [0];
     let data = null, ref = "HEAD", sub = [], failure = null;
-    for (const k of tries) {
+    const attempt = async (k) => {
         ref = k ? rest.slice(0, k).join("/") : "HEAD";
         sub = rest.slice(k);
         const res = await requestRepoTree(owner, repo, ref, true);
-        if (res.ok) { data = await readRepoTree(res); break; }
+        if (res.ok) { data = await readRepoTree(res); return true; }
         if (res.status !== 404) throw repoTreeError(res);
         failure = "GitHub has no such public repo or branch.";
+        return false;
+    };
+    // A branch without slashes is the common case: one request, as before. Only a miss with more segments left
+    // asks which longer branch name the URL starts with.
+    if (!(await attempt(rest.length ? 1 : 0)) && rest.length > 1) {
+        const splits = await repoRefSplits(owner, repo, rest);
+        const lengths = splits === null ? Array.from({ length: rest.length - 1 }, (_, i) => i + 2) : splits;
+        for (const k of lengths) { if (await attempt(k)) break; }
     }
     if (!data) throw new Error(failure || "Could not read that repo.");
 
@@ -22284,7 +22344,7 @@ function dbgBuild() {
             const treeSigEl = document.getElementById("treeContent");
             kv("list rendering", "first " + ROW_FIRST_CHUNK + " rows at once, then " + ROW_CHUNK + " per frame \u00b7 " + (listFill ? "fill in progress" : "idle") + " \u00b7 hosted folders page above " + FOLDER_PAGE_AT + " rows");
             kv("tree cache", treeSigEl && treeSigEl._sig ? "signature held (" + treeSigEl._sig.length + " chars): unrelated renders skip the rebuild" : "empty: the next render rebuilds the tree");
-            kv("preview fetch", (previewCtl ? "abortable fetch armed" : "idle") + " \u00b7 playlist read limit " + formatFileSize(FETCH_TEXT_MAX_BYTES) + " \u00b7 cached texts " + (fetchCache ? fetchCache.size : 0));
+            kv("preview fetch", (previewCtl ? "abortable fetch armed" : "idle") + " \u00b7 stall guard re-armed per chunk (streamed and buffered) \u00b7 playlist read limit " + formatFileSize(FETCH_TEXT_MAX_BYTES) + " \u00b7 cached texts " + (fetchCache ? fetchCache.size : 0));
             kv("memory caps", "local blob URLs " + LOCAL.urls.size + "/" + LOCAL_URL_CAP + " \u00b7 stream health rows " + (streamHealth.map ? streamHealth.map.size : 0) + "/" + HEALTH_KEEP_ROWS);
             kv("view", E(currentView) + " \u00b7 sort " + E(sortBy) + " \u00b7 thumbs " + E(thumbSize) + " \u00b7 compact " + E(g("compactDensity") || "off") + " \u00b7 tree " + (treeHidden ? "hidden" : "shown"));
             kv("source", (LOCAL.active ? (LOCAL.virtual ? LOCAL.vlabel + " library" : "local folder") : PREVIEW.active ? "preview " + E(PREVIEW.label) : "hosted repo") + " \u00b7 /" + E(currentPath.join("/")) + (searchQuery ? " \u00b7 search \u201c" + E(searchQuery) + "\u201d" : "") + " \u00b7 " + allFiles.length + " files indexed");

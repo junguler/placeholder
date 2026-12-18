@@ -6,7 +6,8 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="theme-color" content="#1a1a1a" />
     <title>File Viewer Mini</title>
-    <meta name="description" content="Barebones file list and audio stream player — dark theme, tree/list view, player with a plain trackbar and loudness leveling." />
+    <script>try{var t=localStorage.getItem("theme")||"dark";if(t==="auto")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t}catch(e){}</script>
+    <meta name="description" content="Small file viewer and radio player: tree/list, search, favorites, themes, text/markdown/image previews, playlist player with now-playing titles, loudness leveling and recording." />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121212'/%3E%3Crect x='2' y='6' width='28' height='20' fill='%239b5de5'/%3E%3Crect x='4.5' y='8' width='23' height='6' fill='%23f1e9ff'/%3E%3Crect x='6' y='9.2' width='11' height='1' fill='%236a3aa8'/%3E%3Crect x='6' y='11.4' width='16' height='1' fill='%236a3aa8'/%3E%3Crect x='23.5' y='9.2' width='2.5' height='2.5' fill='%23ff5d8f'/%3E%3Crect x='8' y='15' width='16' height='6.5' fill='%23121212'/%3E%3Ccircle cx='13' cy='18.25' r='2.7' fill='%239b5de5'/%3E%3Ccircle cx='13' cy='18.25' r='1' fill='%23121212'/%3E%3Ccircle cx='19.5' cy='18.25' r='2.2' fill='%239b5de5'/%3E%3Ccircle cx='19.5' cy='18.25' r='.9' fill='%23121212'/%3E%3Cpath d='M10 25.2L12 22.4H20L22 25.2Z' fill='%236a3aa8'/%3E%3Ccircle cx='14' cy='23.8' r='.8' fill='%23121212'/%3E%3Ccircle cx='18' cy='23.8' r='.8' fill='%23121212'/%3E%3Ccircle cx='4.3' cy='24' r='.9' fill='%23121212'/%3E%3Ccircle cx='27.7' cy='24' r='.9' fill='%23121212'/%3E%3C/svg%3E" />
     <style>
 /* One theme: the default dark. Square corners, no shadows — the original's default look. */
@@ -136,7 +137,6 @@ button:disabled { opacity: 0.45; cursor: default; }
     font-size: 0.9rem;
     min-height: 2.1rem;
 }
-.row:nth-child(4n) { background: rgba(255, 255, 255, 0.025); }
 .row:hover { background: var(--bg-hover); }
 .row.current { border-color: var(--accent); }
 .row svg { width: 16px; height: 16px; flex: none; color: var(--text-muted); }
@@ -360,7 +360,208 @@ input[type="range"].seek::-moz-range-thumb {
     * { transition: none !important; }
     .spinner { animation-duration: 2.4s; }
 }
-    </style>
+    
+/* =====================================================================================
+   Additions over the first mini: themes, header tools, search/sort/favorites/recent
+   rows, settings menu, small windows, richer file previews, player extras.
+   Same rules as everything above: flat, hairline borders, square corners, purple accent.
+   ===================================================================================== */
+:root { --zebra: rgba(255, 255, 255, 0.025); --success: #5bbf6a; --warning: #d9a441; --pv-size: 0.8rem; }
+html[data-theme="light"] {
+    --bg-primary: #ffffff; --bg-secondary: #f5f5f5; --bg-tertiary: #ececec; --bg-hover: #dddddd;
+    --border-color: #d6d6d6; --text-primary: #1a1a1a; --text-secondary: #4d4d4d; --text-muted: #5c5c5c;
+    --accent: #5b21b6; --accent-hover: #4c1a99; --accent-text: var(--accent);
+    --accent-solid: var(--accent); --accent-solid-hover: var(--accent-hover); --on-accent: #ffffff;
+    --success: #256a29; --warning: #8a5a00; --danger: #b3261e; --border-strong: #8a8a8a;
+    --zebra: rgba(0, 0, 0, 0.03); color-scheme: light;
+}
+/* High contrast dark: black base, white text, cyan accent. */
+html[data-theme="hc-dark"] {
+    --bg-primary: #000000; --bg-secondary: #000000; --bg-tertiary: #000000; --bg-hover: #262626;
+    --border-color: #ffffff; --text-primary: #ffffff; --text-secondary: #ffffff; --text-muted: #a3a3a3;
+    --accent: #00ffff; --accent-hover: #33ffff; --on-accent: #000000; --success: #00ffff; --warning: #ff37cb;
+    --danger: #ff4444; --accent-text: var(--accent); --accent-solid: var(--accent);
+    --accent-solid-hover: var(--accent-hover); --border-strong: var(--border-color);
+    --zebra: rgba(255, 255, 255, 0.06); color-scheme: dark;
+}
+/* High contrast light: white base, black text, deep-blue accent. */
+html[data-theme="hc-light"] {
+    --bg-primary: #ffffff; --bg-secondary: #ffffff; --bg-tertiary: #ffffff; --bg-hover: #d9d9d9;
+    --border-color: #000000; --text-primary: #000000; --text-secondary: #000000; --text-muted: #5c5c5c;
+    --accent: #0033cc; --accent-hover: #002299; --on-accent: #ffffff; --success: #006b2d; --warning: #8a4b00;
+    --danger: #b00020; --accent-text: var(--accent); --accent-solid: var(--accent);
+    --accent-solid-hover: var(--accent-hover); --border-strong: var(--border-color);
+    --zebra: rgba(0, 0, 0, 0.06); color-scheme: light;
+}
+html[data-theme^="hc-"] { --bw: 2px; }
+html[data-theme^="hc-"] :focus-visible { outline: 2px solid var(--text-primary); outline-offset: -2px; }
+/* Windows/Brave forced colors: every DARK theme keeps its own palette, light themes never do. */
+html:not([data-theme="light"]):not([data-theme="hc-light"]),
+html:not([data-theme="light"]):not([data-theme="hc-light"]) *,
+html:not([data-theme="light"]):not([data-theme="hc-light"]) *::before,
+html:not([data-theme="light"]):not([data-theme="hc-light"]) *::after { forced-color-adjust: none !important; }
+
+/* ---- header tools ---- */
+.header { position: relative; }
+.header h1 .tap { cursor: default; user-select: none; -webkit-user-select: none; }
+.header .logo { cursor: default; }
+.search-box { position: relative; flex: 1 1 14rem; min-width: 5rem; max-width: 26rem; }
+.search-box input {
+    width: 100%; font: inherit; font-size: 0.88rem; color: var(--text-primary);
+    background: var(--bg-primary); border: var(--bw) solid var(--border-color); border-radius: 0;
+    padding: 0.35rem 2rem 0.35rem 0.6rem; min-height: 2.25rem;
+}
+.search-box input::placeholder { color: var(--text-muted); }
+.search-box input:focus { border-color: var(--accent); outline: none; }
+.search-box input::-webkit-search-cancel-button { display: none; }
+.search-box button { position: absolute; right: 0; top: 0; width: 2rem; min-height: 0; height: 100%; padding: 0; border: 0; background: transparent; color: var(--text-muted); }
+.search-box button:hover:not(:disabled) { background: transparent; color: var(--text-primary); }
+.search-box button[hidden] { display: none; }
+.hdr-btns { display: flex; gap: 0.35rem; flex: none; margin-left: auto; }
+#loadStatus { margin-left: 0; flex: 0 1 auto; min-width: 0; }
+.hbtn { width: 2.25rem; height: 2.25rem; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.hbtn svg { width: 16px; height: 16px; }
+.hbtn.on { border-color: var(--accent); color: var(--accent-text); }
+
+/* ---- view bar, sort bar, rows ---- */
+.crumbs .vtitle { color: var(--text-primary); font-weight: 600; padding: 0.1rem 0.25rem; }
+.viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; padding: 0 0.9rem 0.45rem; flex: none; }
+.viewbar:empty { display: none; }
+.viewbar .note { color: var(--text-muted); font-size: 0.8rem; margin-right: auto; }
+.viewbar button { min-height: 2rem; font-size: 0.82rem; }
+.sortbar { display: flex; align-items: center; gap: 0.55rem; padding: 0 1.15rem 0.2rem 1.1rem; font-size: 0.74rem; color: var(--text-muted); flex: none; }
+.sortbar:empty { display: none; }
+.sortbar button { background: transparent; border: 0; min-height: 1.5rem; padding: 0 0.2rem; color: var(--text-muted); font-size: 0.74rem; letter-spacing: 0.03em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 0.3rem; }
+.sortbar button:hover:not(:disabled) { background: transparent; color: var(--text-primary); }
+.sortbar button.on { color: var(--accent-text); }
+.sortbar .sp { flex: 1; }
+.sortbar .arr { width: 7px; height: 7px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.sortbar .desc .arr { transform: rotate(180deg); }
+.grp { padding: 0.7rem 0.6rem 0.25rem; font-size: 0.74rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+.row:nth-child(4n) { background: var(--zebra); }
+.row .name .sub { color: var(--text-muted); font-size: 0.74rem; margin-left: 0.55rem; }
+.row .date { color: var(--text-muted); font-size: 0.76rem; font-variant-numeric: tabular-nums; flex: none; min-width: 5.6rem; text-align: right; }
+.row .size { min-width: 4.2rem; text-align: right; }
+.row .star { width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.row .star svg { width: 15px; height: 15px; fill: none; }
+.row .star:hover:not(:disabled) { background: transparent; color: var(--text-primary); }
+.row .star[aria-pressed="true"] { color: var(--accent-text); }
+.row .star[aria-pressed="true"] svg { fill: currentColor; }
+.row.missing .name { text-decoration: line-through; opacity: 0.6; }
+
+/* ---- menus and small windows ---- */
+.menu {
+    position: fixed; z-index: 45; top: 3.1rem; right: 0.6rem; width: min(21rem, calc(100vw - 1.2rem));
+    max-height: calc(100vh - 4rem); overflow-x: hidden; overflow-y: auto;
+    background: var(--bg-secondary); border: var(--bw) solid var(--border-strong);
+    padding: 0.7rem; display: none; flex-direction: column; gap: 0.65rem;
+}
+.menu.open { display: flex; }
+.menu h4 { margin: 0 0 0.3rem; font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+.menu .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+.menu button, .menu select { font-size: 0.82rem; min-height: 2rem; padding: 0.25rem 0.4rem; }
+.menu button.on { border-color: var(--accent); color: var(--accent-text); }
+.menu .line { display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; color: var(--text-secondary); min-width: 0; }
+.menu .line > span { flex: 1; min-width: 0; }
+.menu input[type="color"] { width: 2.6rem; height: 2rem; padding: 0; border: var(--bw) solid var(--border-color); background: var(--bg-primary); border-radius: 0; cursor: pointer; }
+.menu input[type="checkbox"] { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); }
+.menu select { color: var(--text-primary); background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: 0; font: inherit; font-size: 0.82rem; }
+.win .modal { width: min(30rem, 100%); }
+.win .modal-body { padding: 0.8rem 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.88rem; color: var(--text-secondary); }
+.keys-tbl { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.keys-tbl td { padding: 0.28rem 0.4rem; border-bottom: var(--bw) solid var(--border-color); vertical-align: top; }
+.keys-tbl td:first-child { white-space: nowrap; color: var(--text-primary); font-family: var(--font-mono); font-size: 0.8rem; }
+.keys-tbl tr:last-child td { border-bottom: 0; }
+.keys-tbl th { text-align: left; font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); padding: 0.6rem 0.4rem 0.2rem; }
+.pv-label { font-size: 0.78rem; color: var(--text-muted); }
+.pv-input { width: 100%; font: inherit; font-size: 0.88rem; color: var(--text-primary); background: var(--bg-primary); border: var(--bw) solid var(--border-color); border-radius: 0; padding: 0.4rem 0.55rem; min-height: 2.2rem; }
+.pv-input:focus { border-color: var(--accent); outline: none; }
+.pv-status { min-height: 1.2em; margin: 0; font-size: 0.8rem; white-space: pre-line; color: var(--text-secondary); }
+.pv-status.err { color: var(--danger); }
+.pv-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.pv-actions[hidden], .pv-actions button[hidden] { display: none; }
+
+/* ---- modal actions + richer previews ---- */
+.modal { position: relative; }
+.modal-actions button.hidden, .modal-actions a.hidden { display: none; }
+.modal-actions .icon-btn.on { border-color: var(--accent); color: var(--accent-text); }
+.modal-actions a.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.35rem; height: 2.35rem; border: var(--bw) solid var(--border-color); background: var(--bg-tertiary); color: var(--text-primary); text-decoration: none; }
+.modal-actions a.icon-btn:hover { background: var(--bg-hover); }
+.modal-actions a.icon-btn svg { width: 16px; height: 16px; }
+.modal-actions .txt-btn { font-size: 0.8rem; padding: 0.35rem 0.6rem; min-height: 2.35rem; }
+.modal-body { position: relative; }
+.preview-code { font-size: var(--pv-size); }
+.imgwrap { padding: 0.8rem; display: flex; justify-content: center; }
+.imgwrap img { display: block; max-width: 100%; max-height: calc(100vh - 8rem); object-fit: contain; background: var(--bg-primary); border: var(--bw) solid var(--border-color); }
+.imgwrap.actual { display: block; overflow: auto; }
+.imgwrap.actual img { max-width: none; max-height: none; }
+.vidwrap { padding: 0.6rem; }
+.vidwrap video { display: block; width: 100%; max-height: calc(100vh - 8rem); background: #000; }
+.md { padding: 0.9rem 1.2rem 1.4rem; font-size: 0.92rem; line-height: 1.6; color: var(--text-secondary); overflow-wrap: anywhere; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { color: var(--text-primary); line-height: 1.25; margin: 1.3em 0 0.5em; }
+.md h1 { font-size: 1.45rem; border-bottom: var(--bw) solid var(--border-color); padding-bottom: 0.25em; }
+.md h2 { font-size: 1.2rem; border-bottom: var(--bw) solid var(--border-color); padding-bottom: 0.2em; }
+.md h3 { font-size: 1.05rem; } .md h4, .md h5, .md h6 { font-size: 0.95rem; }
+.md > :first-child { margin-top: 0; }
+.md p { margin: 0.6em 0; }
+.md a { color: var(--accent-text); }
+.md code { font-family: var(--font-mono); font-size: 0.85em; background: var(--bg-tertiary); padding: 0.1em 0.35em; }
+.md pre { background: var(--bg-primary); border: var(--bw) solid var(--border-color); padding: 0.7rem 0.85rem; overflow-x: auto; margin: 0.8em 0; }
+.md pre code { background: none; padding: 0; font-size: 0.82rem; }
+.md blockquote { margin: 0.8em 0; padding: 0.1em 0.9em; border-left: 3px solid var(--border-strong); color: var(--text-muted); }
+.md ul, .md ol { padding-left: 1.5rem; margin: 0.5em 0; }
+.md li { margin: 0.2em 0; }
+.md hr { border: 0; border-top: var(--bw) solid var(--border-color); margin: 1.2em 0; }
+.md img { max-width: 100%; vertical-align: middle; }
+.md table, table.csv { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; margin: 0.8em 0; font-size: 0.85rem; }
+.md th, .md td, table.csv th, table.csv td { border: var(--bw) solid var(--border-color); padding: 0.3rem 0.6rem; text-align: left; white-space: nowrap; }
+.md th, table.csv th { background: var(--bg-tertiary); color: var(--text-primary); }
+table.csv { margin: 0; font-family: var(--font-mono); font-size: 0.78rem; }
+table.csv th { position: sticky; top: 0; }
+.csv-wrap { overflow: auto; padding: 0.6rem; }
+
+/* ---- player extras ---- */
+.np-title, .np-song { overflow: hidden; white-space: nowrap; }
+.np-song { min-height: 1.35em; font-size: 0.9rem; color: var(--accent-text); text-align: center; width: 100%; padding: 0 0.25rem; text-overflow: ellipsis; }
+.mq { white-space: nowrap; }
+.mq.run { display: inline-block; animation: mq var(--mq-dur, 14s) linear infinite; text-overflow: clip; }
+.mq.run.rtl { animation-direction: reverse; }
+.np-title:hover .mq.run, .np-song:hover .mq.run { animation-play-state: paused; }
+@keyframes mq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.sub-row { display: flex; justify-content: center; gap: 0.4rem; flex-wrap: nowrap; }
+.sub-row button { min-height: 2.1rem; font-size: 0.8rem; padding: 0.2rem 0.55rem; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+.sub-row button svg { width: 14px; height: 14px; flex: none; }
+.sub-row button.rec-on { border-color: var(--danger); color: var(--danger); }
+.sub-row button.rec-on svg { fill: currentColor; }
+.ov { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: var(--bg-secondary); display: none; flex-direction: column; min-height: 0; }
+.ov.open { display: flex; }
+.ov-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0.65rem; border-bottom: var(--bw) solid var(--border-color); font-weight: 600; font-size: 0.9rem; flex: none; }
+.ov-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-head button { min-height: 2rem; font-size: 0.8rem; }
+.ov-body { overflow: auto; flex: 1; min-height: 0; padding: 0.3rem 0.4rem 0.8rem; }
+.ov-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.32rem 0.45rem; min-height: 2.1rem; font-size: 0.88rem; cursor: pointer; border: var(--bw) solid transparent; }
+.ov-row:hover { background: var(--bg-hover); }
+.ov-row.current { border-color: var(--accent); }
+.ov-row .n { color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: right; flex: none; }
+.ov-row .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-row .m { color: var(--text-muted); font-size: 0.76rem; flex: none; }
+.ov-empty { padding: 1.2rem 0.8rem; color: var(--text-muted); font-size: 0.88rem; }
+
+@media (max-width: 760px) {
+    .header { gap: 0.4rem; padding: 0.4rem 0.5rem; }
+    .header h1 .sub, #loadStatus { display: none; }
+    .row .date { display: none; }
+    .sortbar .datebtn { display: none; }
+    .menu { top: 2.9rem; right: 0.4rem; }
+}
+@media (max-width: 460px) {
+    .sub-row button .lb { display: none; }
+    .sub-row button { padding: 0.2rem 0.7rem; }
+}
+.sub-row button[hidden] { display: none; }
+.ov-tools { display: flex; gap: 0.4rem; flex: none; }
+.ov-row button { min-height: 1.8rem; font-size: 0.78rem; }
+</style>
 </head>
 <body>
     <header class="header">
@@ -368,13 +569,22 @@ input[type="range"].seek::-moz-range-thumb {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
         <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#121212"/><rect x="2" y="6" width="28" height="20" fill="#9b5de5"/><rect x="4.5" y="8" width="23" height="6" fill="#f1e9ff"/><rect x="6" y="9.2" width="11" height="1" fill="#6a3aa8"/><rect x="6" y="11.4" width="16" height="1" fill="#6a3aa8"/><rect x="23.5" y="9.2" width="2.5" height="2.5" fill="#ff5d8f"/><rect x="8" y="15" width="16" height="6.5" fill="#121212"/><circle cx="13" cy="18.25" r="2.7" fill="#9b5de5"/><circle cx="13" cy="18.25" r="1" fill="#121212"/><circle cx="19.5" cy="18.25" r="2.2" fill="#9b5de5"/><circle cx="19.5" cy="18.25" r=".9" fill="#121212"/><path d="M10 25.2L12 22.4H20L22 25.2Z" fill="#6a3aa8"/><circle cx="14" cy="23.8" r=".8" fill="#121212"/><circle cx="18" cy="23.8" r=".8" fill="#121212"/><circle cx="4.3" cy="24" r=".9" fill="#121212"/><circle cx="27.7" cy="24" r=".9" fill="#121212"/></svg>
-        <h1>File Viewer <span class="sub">mini</span></h1>
+        <h1><span class="tap" id="titleTap">File Viewer</span> <span class="sub">mini</span></h1>
+        <div class="search-box"><input id="search" type="search" placeholder="Search   ( / )" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search files"><button type="button" id="searchClear" hidden aria-label="Clear search">&times;</button></div>
         <span id="loadStatus">loading index…</span>
+        <div class="hdr-btns">
+            <button type="button" class="hbtn" id="favBtn" title="Favorites" aria-label="Favorites">STAR</button>
+            <button type="button" class="hbtn" id="recentBtn" title="Recently opened" aria-label="Recently opened">CLOCK</button>
+            <button type="button" class="hbtn" id="keysBtn" title="Keyboard shortcuts and search words" aria-label="Keyboard shortcuts">HELP</button>
+            <button type="button" class="hbtn" id="settingsBtn" title="Settings" aria-label="Settings">SLIDERS</button>
+        </div>
     </header>
     <div class="wrap">
         <aside id="treePanel"><div id="treeContent"></div></aside>
         <main id="main">
             <nav class="crumbs" id="crumbs" aria-label="Path"></nav>
+            <div class="viewbar" id="viewBar"></div>
+            <div class="sortbar" id="sortBar"></div>
             <div class="rows" id="rows"></div>
             <div class="moreBox" id="moreBox"></div>
         </main>
@@ -384,10 +594,15 @@ input[type="range"].seek::-moz-range-thumb {
             <div class="modal-header">
                 <div class="modal-title" id="modalTitle"></div>
                 <div class="modal-actions">
+                    <button type="button" class="txt-btn hidden" id="srcBtn" title="Switch between rendered and source">Source</button>
+                    <button type="button" class="icon-btn hidden" id="fitBtn" title="Actual size (1:1)" aria-label="Fit or actual size">FIT</button>
                     <button id="playBtn" class="hidden" title="Play as playlist" aria-label="Play as playlist">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 6h10M3 12h6M3 18h6"/><circle cx="16" cy="18" r="2.5"/><path d="M18.5 18V6h3"/></svg>
                         Play
                     </button>
+                    <button type="button" class="icon-btn" id="starBtn" title="Add to favorites" aria-label="Favorite">STAR</button>
+                    <button type="button" class="icon-btn" id="linkBtn" title="Copy link" aria-label="Copy link">LINK</button>
+                    <a class="icon-btn" id="dlBtn" title="Download" aria-label="Download" href="#" download>DOWNLOAD</a>
                     <button class="icon-btn" id="closeBtn" title="Close (stops the player)" aria-label="Close">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
                     </button>
@@ -398,9 +613,10 @@ input[type="range"].seek::-moz-range-thumb {
     </div>
     <script>
 /* =====================================================================================
-   File Viewer MINI — barebones: dark theme, tree/list, text preview, playlist player
-   with a plain trackbar, loudness leveler (default
-   "Level" mode, always on), audio-only HLS. Nothing else.
+   File Viewer MINI. Tree/list with search, sorting, favorites and recent; themes and settings;
+   text/markdown/csv/image/audio/video previews; playlist player with a plain trackbar, loudness
+   leveler (always on), audio-only HLS, now-playing titles, songs heard and recording. Hidden debug
+   panel (5 taps on the cassette) and index preview (5 taps on the title). No twin panels, no EQ.
    ===================================================================================== */
 "use strict";
 
@@ -537,6 +753,8 @@ const PAGES_BASE = "https://junguler.github.io/m3u-radio-music-playlists/";
 const RAW_BASE = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/";
 const LEAN_URLS = ["./file_index_lean.json", PAGES_BASE + "file_index_lean.json"];
 const FULL_URLS = ["./file_index.json", PAGES_BASE + "file_index.json"];
+// Where file contents come from. The hidden index preview swaps this to another repo.
+const SRC = { local: true, raw: RAW_BASE, alt: "", repo: REPO };
 
 let fileIndex = null;         // { root: [nodes] }
 let fullIndexReady = false;
@@ -561,7 +779,7 @@ async function graftFromApi(node, pathStr) {
     const out = [];
     for (let page = 1; page <= 8; page++) {
         const res = await fetchWithTimeout(
-            "https://api.github.com/repos/" + REPO + "/contents/" + encodePath(pathStr) + "?per_page=1000&page=" + page,
+            "https://api.github.com/repos/" + SRC.repo + "/contents/" + encodePath(pathStr) + "?per_page=1000&page=" + page,
             { headers: { Accept: "application/vnd.github+json" } }, 12000
         );
         if (!res.ok) return null;
@@ -575,6 +793,7 @@ async function graftFromApi(node, pathStr) {
         if (items.length < 1000) break;
     }
     node.children = out;
+    indexVersion++;
     return out;
 }
 
@@ -598,6 +817,7 @@ function loadIndex() {
     fetchFirst(LEAN_URLS, true, 12000).then((lean) => {
         if (!fileIndex) {
             fileIndex = expandLeanIndex(lean);
+            indexVersion++;
             renderTree();
             navigateTo(hashToPath(), true);
         }
@@ -608,6 +828,7 @@ function loadIndex() {
     fullIndexPromise = fetchFirst(FULL_URLS, true, 60000).then((full) => {
         if (!full || !Array.isArray(full.root)) throw new Error("bad index");
         fileIndex = full;
+        indexVersion++;
         fullIndexReady = true;
         status.textContent = full.stats ? full.stats.files.toLocaleString() + " files" : "";
         renderTree();
@@ -644,6 +865,7 @@ function hashToPath() {
 }
 let suppressHash = false;
 function navigateTo(pathArr, fromHash) {
+    exitSpecialViews();
     currentPath = pathArr;
     rowLimit = 500;
     let acc = "";
@@ -699,92 +921,8 @@ function renderTree() {
     host.innerHTML = html.join("");
 }
 
-function renderCrumbs() {
-    const host = $("crumbs");
-    const parts = ['<a data-path="">Root</a>'];
-    let acc = "";
-    for (const seg of currentPath) {
-        acc = nodePath(acc, seg);
-        parts.push('<span class="sep">/</span><a data-path="' + escapeHtml(acc) + '">' + escapeHtml(seg) + "</a>");
-    }
-    host.innerHTML = parts.join("");
-}
+// (list rendering, search, sorting and click handling live in the v2 list module below)
 
-function renderMain() {
-    renderCrumbs();
-    const rows = $("rows"), moreBox = $("moreBox");
-    const nodes = nodesOfPath(currentPath);
-    if (!nodes.length) {
-        rows.innerHTML = '<div class="empty-note">This folder is empty or not loaded yet.</div>';
-        moreBox.innerHTML = "";
-        renderMain._ordered = [];
-        return;
-    }
-    const dirs = nodes.filter((n) => n.type === "directory");
-    const files = nodes.filter((n) => n.type !== "directory");
-    const ordered = dirs.concat(files);
-    const shown = ordered.slice(0, rowLimit);
-    rows.innerHTML = shown.map((n, i) => {
-        const isDir = n.type === "directory";
-        const ext = urlPathExt(n.name);
-        const playable = !isDir && (ext === "m3u" || ext === "m3u8" || ext === "pls");
-        return '<div class="row ' + (isDir ? "folder" : "file") + (playable ? " playable" : "") + '" data-idx="' + i + '" role="button" tabindex="0">' +
-            (isDir ? '<span class="folder-ico">' + icons.folder + "</span>" : iconFor(n.name)) +
-            '<span class="name">' + escapeHtml(n.name) + "</span>" +
-            '<span class="size">' + (isDir ? "" : formatFileSize(n.size)) + "</span></div>";
-    }).join("");
-    moreBox.innerHTML = ordered.length > shown.length
-        ? '<button id="showMoreBtn">Show more (' + (ordered.length - shown.length) + " more)</button>"
-        : "";
-    renderMain._ordered = ordered;
-}
-
-document.addEventListener("click", (e) => {
-    const t = e.target;
-    if (!t.closest) return;
-    if (t.closest("#showMoreBtn")) {
-        rowLimit += 500;
-        renderMain();
-        return;
-    }
-    const crumb = t.closest("#crumbs a");
-    if (crumb) {
-        const p = crumb.getAttribute("data-path");
-        navigateTo(p ? p.split("/") : []);
-        return;
-    }
-    const treeToggle = t.closest(".tree-toggle[data-toggle]");
-    if (treeToggle) {
-        const p = treeToggle.getAttribute("data-toggle");
-        if (expandedFolders.has(p)) expandedFolders.delete(p);
-        else {
-            expandedFolders.add(p);
-            const node = findNode(p.split("/"));
-            if (node && !node.children) ensureChildren(node, p).then(renderTree).catch(swallow);
-        }
-        renderTree();
-        return;
-    }
-    const treeItem = t.closest(".tree-item");
-    if (treeItem) {
-        const p = treeItem.getAttribute("data-path");
-        navigateTo(p ? p.split("/") : []);
-        $("treePanel").classList.remove("open");
-        return;
-    }
-    const row = t.closest(".row");
-    if (row) {
-        const ordered = renderMain._ordered || [];
-        const node = ordered[parseInt(row.getAttribute("data-idx"), 10)];
-        if (!node) return;
-        if (node.type === "directory") navigateTo(currentPath.concat([node.name]));
-        else openFile(node, nodePath(currentPath.join("/"), node.name));
-    }
-});
-document.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("row")) e.target.click();
-});
-$("treeToggle").addEventListener("click", () => $("treePanel").classList.toggle("open"));
 
 /* =====================================================================================
    File preview: text with line numbers (capped), Play button for playlists. No image
@@ -802,10 +940,11 @@ let currentFile = null; // { node, path, text, truncated }
 let openSeq = 0;
 
 function fileUrlFor(node, path) {
-    // Entries the index marks external live at f.repo in the same repo; everything
-    // else is next to the page (with a raw.githubusercontent.com fallback).
-    if (node && node.external && node.repo) return [RAW_BASE + encodePath(node.repo)];
-    return ["./" + encodePath(path), RAW_BASE + encodePath(path)];
+    // Entries the index marks external live at f.repo in the same repo; everything else is next to
+    // the page (with a raw.githubusercontent.com fallback). While previewing another repo, only its raw files.
+    if (node && node.external && node.repo) return [SRC.raw + encodePath(node.repo)];
+    if (!SRC.local) return SRC.alt ? [SRC.raw + encodePath(path), SRC.alt + encodePath(path)] : [SRC.raw + encodePath(path)];
+    return ["./" + encodePath(path), SRC.raw + encodePath(path)];
 }
 
 async function fetchTextPreview(urls) {
@@ -840,7 +979,7 @@ function showUnavailable(container, name, url, err) {
     const reason = err && err.status === 404 ? "This file could not be found (404)."
         : err && err.status ? "The server returned an error (HTTP " + err.status + ")."
         : err ? "This file couldn't be loaded — it may be blocked by CORS or a network issue."
-        : "This file cannot be previewed (the mini page shows text and plays audio only).";
+        : "This file cannot be previewed (no preview for this type; download it instead).";
     container.innerHTML =
         '<div class="preview-unavailable">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>' +
@@ -849,39 +988,7 @@ function showUnavailable(container, name, url, err) {
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>Download</a></div>';
 }
 
-async function openFile(node, path) {
-    const seq = ++openSeq;
-    endPlaySession();
-    currentFile = { node, path, text: null, truncated: false };
-    $("modalTitle").textContent = node.name;
-    $("playBtn").classList.toggle("hidden", !isPlaylistName(node.name));
-    const body = $("modalBody");
-    body.classList.add("scrollable");
-    body.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
-    $("modal").classList.add("active");
-    $("closeBtn").focus();
-    const urls = fileUrlFor(node, path);
-    if (!TEXT_EXTS.has(urlPathExt(node.name))) {
-        showUnavailable(body, node.name, urls[0], null);
-        return;
-    }
-    try {
-        const { text, truncated } = await fetchTextPreview(urls);
-        if (seq !== openSeq) return;
-        currentFile.text = text;
-        currentFile.truncated = truncated;
-        renderTextPreview(body, text, truncated);
-    } catch (e) {
-        if (seq !== openSeq) return;
-        showUnavailable(body, node.name, urls[0], e);
-    }
-}
-$("closeBtn").addEventListener("click", () => {
-    ++openSeq;
-    endPlaySession();
-    $("modal").classList.remove("active");
-});
-$("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("closeBtn").click(); });
+// (openFile, closeModal and the file kinds live in the v2 view module below)
 
 /* =====================================================================================
    Playlist reading: m3u/m3u8, PLS, plain link lists. Stream URL resolution follows
@@ -1351,6 +1458,7 @@ function bindElementEvents(session, el) {
             session.everPlayed = true;
             if (session.corsFailed) rememberNoCors(hostKey(session.cands[session.candIdx]));
             announce("");
+            onSessionPlaying(session);
         }
         if (session.stableTimer) clearTimeout(session.stableTimer);
         if (session.retries) {
@@ -1539,8 +1647,7 @@ async function playPlaylistTrack(e) {
     endPlaySession();
     currentPlaylistIndex = e;
     updatePlaylistUI();
-    const titleEl = $("npTitle");
-    if (titleEl) titleEl.textContent = currentPlaylist[e].title;
+    refreshNowTitles();
     announce("Connecting…");
     let url = currentPlaylist[e].url;
     try {
@@ -1574,11 +1681,13 @@ async function playPlaylistTrack(e) {
         el: null,
     };
     playSession = session;
+    onSessionStart(session);
     startAttempt(session, false);
 }
 
 function endPlaySession() {
     const s = playSession;
+    onSessionEnd(s);
     playSession = null;
     clearStreamTimeout();
     if (s) {
@@ -1629,6 +1738,7 @@ function playerHTML() {
     return (
         '<div class="player">' +
         '<div class="np-title" id="npTitle"></div>' +
+        '<div class="np-song" id="npSong"></div>' +
         '<div class="pl-pos" id="plPos"></div>' +
         '<div id="playerSlot"></div>' +
         '<div class="player-bar">' +
@@ -1646,6 +1756,7 @@ function playerHTML() {
         '<span class="vol-label" id="volLabel">25%</span>' +
         '<button class="ctl" id="volUpBtn" title="Volume up" aria-label="Increase volume">' + icons.volUpCtl + "</button>" +
         "</div>" +
+        subRowHtml() +
         '<div class="pl-status" id="plStatus" aria-live="polite"></div>' +
         "</div></div>"
     );
@@ -1783,19 +1894,2278 @@ async function startPlaylistMode() {
         body.innerHTML = '<div class="preview-unavailable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg><h3>Empty or invalid playlist</h3><p>No playable items found in this playlist.</p></div>';
         return;
     }
+    startPlayerWithItems(items, name.replace(/\.[^.]+$/, ""));
+}
+$("playBtn").addEventListener("click", () => { startPlaylistMode(); });
+
+
+/* =====================================================================================
+   ADDITIONS (v2): settings, themes, small windows, debug hook.
+   ===================================================================================== */
+
+/* Every persisted preference key lives here. "Reset all settings" clears exactly this list
+   (localStorage is shared by the whole github.io origin, so never clear() it), and backup/restore
+   reads it too: ANY NEW SETTINGS KEY MUST BE ADDED. */
+const RESET_SETTING_KEYS = [
+    "theme", "customColor", "pvSize", "closeOutside", "sortKey", "sortDir", "favorites", "recentOpened",
+    "playerVolumeUi", "noCorsHosts", "recSplitHourly", "npEnabled", "previewJsonUrl", "previewFilesFrom",
+    "debugOn", "debugPanel"
+];
+const BACKUP_EXCLUDED_KEYS = new Set(["debugOn", "debugPanel", "noCorsHosts"]);
+
+/* Debug hook: costs one boolean test while the panel is off (see mod_debug). */
+const DBG = { on: store.getItem("debugOn") === "1", log: [], errs: [], sections: [] };
+function dbg(kind, msg, data) {
+    if (!DBG.on) return;
+    DBG.log.push({ t: Date.now(), kind, msg: String(msg), data });
+    if (DBG.log.length > 400) DBG.log.splice(0, DBG.log.length - 400);
+}
+/* New features register a section so the debug panel picks them up on its own. */
+function dbgSection(id, title, fn) { DBG.sections.push({ id, title, fn }); }
+
+/* Shared small helpers */
+const SVG_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter">';
+const ico = (d) => SVG_OPEN + d + "</svg>";
+Object.assign(icons, {
+    star: ico('<path d="M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.8 6.1 21l1.2-6.5L2.5 9.9 9.1 9z"/>'),
+    clock: ico('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    help: ico('<path d="M8.5 9a3.5 3.5 0 117 0c0 2.5-3.5 2.5-3.5 5.5M12 18.5v1"/>'),
+    sliders: ico('<path d="M3 7h12M19 7h2M3 17h2M9 17h12"/><path d="M15 4h4v6h-4zM5 14h4v6H5z"/>'),
+    download: ico('<path d="M12 3v12M6 10l6 6 6-6M4 21h16"/>'),
+    link: ico('<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>'),
+    source: ico('<path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/>'),
+    fit: ico('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+    list: ico('<path d="M3 6h18M3 12h18M3 18h18"/>'),
+    music: ico('<path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+    rec: ico('<circle cx="12" cy="12" r="6" fill="currentColor"/>'),
+    close: ico('<path d="M5 5l14 14M19 5L5 19"/>'),
+});
+
+/* ------------------------------ theme ------------------------------ */
+const THEME_LIST = [["auto", "Auto"], ["dark", "Dark"], ["light", "Light"], ["hc-dark", "HC Dark"], ["hc-light", "HC Light"]];
+const THEME_BAR = { dark: "#1a1a1a", light: "#f5f5f5", "hc-dark": "#000000", "hc-light": "#ffffff" };
+const lightMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+function themePref() {
+    const t = store.getItem("theme");
+    return THEME_LIST.some((x) => x[0] === t) ? t : "dark";
+}
+function themeResolved() {
+    const p = themePref();
+    return p === "auto" ? (lightMQ && lightMQ.matches ? "light" : "dark") : p;
+}
+function hexRgb(h) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(h).trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+const rgbHex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+function relLum(c) {
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+}
+function contrastOf(a, b) {
+    const x = relLum(a), y = relLum(b);
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+const mixRgb = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const CUSTOM_PROPS = ["--accent", "--accent-hover", "--accent-text", "--accent-solid", "--accent-solid-hover", "--on-accent"];
+/* A custom color tints the accent of Dark, Light and Auto. Contrast stays guaranteed: accent text >= 4.5:1
+   on the panel, the solid button's ink >= 4.5:1 on it, the accent line >= 3:1 on the page. HC themes ignore it. */
+function applyCustomColor() {
+    const root = document.documentElement;
+    for (const p of CUSTOM_PROPS) root.style.removeProperty(p);
+    const base = hexRgb(store.getItem("customColor"));
+    const th = root.dataset.theme || "dark";
+    if (!base || th.indexOf("hc-") === 0) return;
+    const cs = getComputedStyle(root);
+    const bgPanel = hexRgb(cs.getPropertyValue("--bg-secondary")) || [26, 26, 26];
+    const bgPage = hexRgb(cs.getPropertyValue("--bg-primary")) || [18, 18, 18];
+    const ink = hexRgb(cs.getPropertyValue("--text-primary")) || [240, 240, 240];
+    const toward = th === "light" ? [0, 0, 0] : [255, 255, 255];
+    const fit = (c, bg, ratio) => { let t = 0, out = c; while (contrastOf(out, bg) < ratio && t < 1) { t += 0.04; out = mixRgb(c, toward, t); } return out; };
+    const accent = fit(base, bgPage, 3);
+    const text = fit(base, bgPanel, 4.5);
+    let onA = contrastOf(base, [255, 255, 255]) >= contrastOf(base, [0, 0, 0]) ? [255, 255, 255] : [0, 0, 0];
+    let solid = base, t = 0;
+    while (contrastOf(solid, onA) < 4.5 && t < 1) { t += 0.04; solid = mixRgb(base, onA[0] === 255 ? [0, 0, 0] : [255, 255, 255], t); }
+    const set = (k, v) => root.style.setProperty(k, rgbHex(v));
+    set("--accent", accent); set("--accent-hover", mixRgb(accent, ink, 0.22)); set("--accent-text", text);
+    set("--accent-solid", solid); set("--accent-solid-hover", mixRgb(solid, onA[0] === 255 ? [0, 0, 0] : [255, 255, 255], 0.14));
+    set("--on-accent", onA);
+}
+function applyTheme() {
+    const root = document.documentElement, res = themeResolved();
+    root.dataset.theme = res;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", THEME_BAR[res] || "#1a1a1a");
+    applyCustomColor();
+    dbg("theme", "pref=" + themePref() + " resolved=" + res + " color=" + (store.getItem("customColor") || "none"));
+}
+if (lightMQ) {
+    const onMQ = () => { if (themePref() === "auto") { applyTheme(); syncSettingsMenu(); } };
+    if (lightMQ.addEventListener) lightMQ.addEventListener("change", onMQ); else if (lightMQ.addListener) lightMQ.addListener(onMQ);
+}
+function applyPvSize() {
+    const v = store.getItem("pvSize");
+    const map = { s: "0.72rem", m: "0.8rem", l: "0.95rem", xl: "1.1rem" };
+    document.documentElement.style.setProperty("--pv-size", map[v] || map.m);
+}
+applyTheme();
+applyPvSize();
+
+/* ------------------------------ settings menu ------------------------------ */
+const settingsMenu = document.createElement("div");
+settingsMenu.className = "menu"; settingsMenu.id = "settingsMenu"; settingsMenu.setAttribute("role", "dialog"); settingsMenu.setAttribute("aria-label", "Settings");
+settingsMenu.innerHTML =
+    '<div><h4>Theme</h4><div class="grid" id="themeGrid"></div></div>' +
+    '<div><h4>Accent color</h4><div class="line"><input type="color" id="colorPick" aria-label="Custom accent color" value="#9b5de5"><span id="colorNote">Dark, Light and Auto only</span><button type="button" id="colorReset">Reset</button></div></div>' +
+    '<div><h4>Preview text</h4><div class="line"><span>Text size</span><select id="pvSizeSel" aria-label="Preview text size"><option value="s">Small</option><option value="m">Normal</option><option value="l">Large</option><option value="xl">Larger</option></select></div></div>' +
+    '<div><h4>Windows and recording</h4>' +
+    '<label class="line"><span>Close windows on outside click</span><input type="checkbox" id="closeOutsideChk"></label>' +
+    '<label class="line"><span>Split recordings every hour</span><input type="checkbox" id="recSplitChk"></label></div>' +
+    '<div class="grid" id="dataGrid"><button type="button" id="backupBtn">Back up</button><button type="button" id="restoreBtn">Restore</button><button type="button" id="resetBtn">Reset all</button></div>' +
+    '<input type="file" id="restoreFile" accept="application/json,.json" hidden>';
+document.body.appendChild(settingsMenu);
+
+function syncSettingsMenu() {
+    const pref = themePref();
+    $("themeGrid").innerHTML = THEME_LIST.map((x) => '<button type="button" data-theme-pick="' + x[0] + '" class="' + (x[0] === pref ? "on" : "") + '" aria-pressed="' + (x[0] === pref) + '">' + x[1] + (x[0] === pref && store.getItem("customColor") && x[0].indexOf("hc-") !== 0 ? " +" : "") + "</button>").join("");
+    const c = store.getItem("customColor");
+    if (c) $("colorPick").value = c;
+    $("pvSizeSel").value = store.getItem("pvSize") || "m";
+    $("closeOutsideChk").checked = store.getItem("closeOutside") === "1";
+    $("recSplitChk").checked = store.getItem("recSplitHourly") === "1";
+    $("colorNote").textContent = themeResolved().indexOf("hc-") === 0 ? "HC themes keep their colors" : "Tints the accent";
+}
+function toggleSettings(force) {
+    const open = force === undefined ? !settingsMenu.classList.contains("open") : force;
+    settingsMenu.classList.toggle("open", open);
+    $("settingsBtn").classList.toggle("on", open);
+    if (open) syncSettingsMenu();
+}
+settingsMenu.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.themePick) { store.setItem("theme", b.dataset.themePick); applyTheme(); syncSettingsMenu(); return; }
+    if (b.id === "colorReset") { store.removeItem("customColor"); applyCustomColor(); syncSettingsMenu(); return; }
+    if (b.id === "backupBtn") { backupSettings(); return; }
+    if (b.id === "restoreBtn") { $("restoreFile").click(); return; }
+    if (b.id === "resetBtn") { for (const k of RESET_SETTING_KEYS) store.removeItem(k); location.reload(); }
+});
+$("colorPick").addEventListener("input", (e) => { store.setItem("customColor", e.target.value); applyCustomColor(); syncSettingsMenu(); });
+$("pvSizeSel").addEventListener("change", (e) => { store.setItem("pvSize", e.target.value); applyPvSize(); });
+$("closeOutsideChk").addEventListener("change", (e) => store.setItem("closeOutside", e.target.checked ? "1" : "0"));
+$("recSplitChk").addEventListener("change", (e) => store.setItem("recSplitHourly", e.target.checked ? "1" : "0"));
+
+/* Back up / restore act at once, no confirmation. */
+function backupSettings() {
+    const out = { app: "file-viewer-mini", saved: new Date().toISOString(), settings: {} };
+    for (const k of RESET_SETTING_KEYS) {
+        if (BACKUP_EXCLUDED_KEYS.has(k)) continue;
+        const v = store.getItem(k);
+        if (v !== null) out.settings[k] = v;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+    a.download = "file-viewer-mini-settings.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$("restoreFile").addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    try {
+        const data = JSON.parse(await f.text());
+        const s = data && data.settings;
+        if (!s || typeof s !== "object") throw new Error("not a settings backup");
+        for (const k of RESET_SETTING_KEYS) {
+            if (BACKUP_EXCLUDED_KEYS.has(k)) continue;
+            if (typeof s[k] === "string") store.setItem(k, s[k]);
+        }
+        location.reload();
+    } catch (err) {
+        const note = $("colorNote");
+        note.textContent = "That file is not a settings backup.";
+        swallow(err);
+    }
+});
+$("settingsBtn").addEventListener("click", (e) => { e.stopPropagation(); toggleSettings(); });
+/* Settings and Theme menus always close on an outside click. */
+document.addEventListener("click", (e) => {
+    if (!settingsMenu.classList.contains("open")) return;
+    if (settingsMenu.contains(e.target) || (e.target.closest && e.target.closest("#settingsBtn"))) return;
+    toggleSettings(false);
+});
+
+/* ------------------------------ small windows (keys, preview an index) ------------------------------ */
+function makeWindow(id, title, bodyHtml) {
+    const w = document.createElement("div");
+    w.className = "overlay win"; w.id = id; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", title);
+    w.innerHTML = '<div class="modal"><div class="modal-header"><div class="modal-title">' + escapeHtml(title) + '</div><div class="modal-actions"><button type="button" class="icon-btn" data-win-close aria-label="Close" title="Close">' + icons.close + '</button></div></div><div class="modal-body">' + bodyHtml + "</div></div>";
+    w.addEventListener("click", (e) => {
+        if (e.target.closest && e.target.closest("[data-win-close]")) { w.classList.remove("active"); return; }
+        if (e.target === w && store.getItem("closeOutside") === "1") w.classList.remove("active");
+    });
+    document.body.appendChild(w);
+    return w;
+}
+const keysWin = makeWindow("keysWin", "Keyboard shortcuts",
+    '<table class="keys-tbl"><tr><th colspan="2">Anywhere</th></tr>' +
+    "<tr><td>/</td><td>Search</td></tr><tr><td>Esc</td><td>Close the top window, menu or search</td></tr>" +
+    '<tr><th colspan="2">Player</th></tr>' +
+    "<tr><td>Space</td><td>Play / pause</td></tr><tr><td>N / P</td><td>Next / previous station</td></tr>" +
+    "<tr><td>&uarr; / &darr;</td><td>Volume</td></tr><tr><td>&larr; / &rarr;</td><td>Seek 5 s (files and live-window streams)</td></tr><tr><td>M</td><td>Mute</td></tr>" +
+    '<tr><th colspan="2">Search words</th></tr>' +
+    "<tr><td>ext:m3u</td><td>Only these extensions (comma list)</td></tr><tr><td>size:&gt;1mb</td><td>Size filter (&gt;, &lt;, or a..b)</td></tr>" +
+    "<tr><td>newer:7d</td><td>Changed within 7d / 2w / 3m / 1y (older: too)</td></tr><tr><td>in:jazz</td><td>Match inside the whole path</td></tr>" +
+    "<tr><td>type:folder</td><td>Folders or files only</td></tr><tr><td>-word</td><td>Leave out matches</td></tr><tr><td>sort:size</td><td>name, size, new, old</td></tr></table>");
+$("keysBtn").addEventListener("click", () => keysWin.classList.add("active"));
+
+/* Escape closes the topmost thing; "/" jumps to search. */
+document.addEventListener("keydown", (e) => {
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (e.key === "Escape") {
+        if (settingsMenu.classList.contains("open")) { toggleSettings(false); return; }
+        const wins = Array.from(document.querySelectorAll(".overlay.win.active"));
+        if (wins.length) { wins[wins.length - 1].classList.remove("active"); return; }
+        const ov = document.querySelector(".ov.open");
+        if (ov) { ov.classList.remove("open"); return; }
+        if (document.activeElement === $("search") && $("search").value) { $("search").value = ""; onSearchInput(); return; }
+        if ($("modal").classList.contains("active")) { $("closeBtn").click(); return; }
+        return;
+    }
+    if (e.key === "/" && tag !== "input" && tag !== "textarea" && tag !== "select" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if ($("modal").classList.contains("active")) return;
+        e.preventDefault();
+        $("search").focus(); $("search").select();
+    }
+});
+
+/* =====================================================================================
+   ADDITIONS (v2): list views. Folder list with sortable columns, fuzzy search with
+   operators, favorites (export as m3u), recently opened.
+   ===================================================================================== */
+let indexVersion = 0;               // bumped whenever the tree changes, so the search index is rebuilt
+let viewMode = "folder";            // "folder" | "favs" | "recent"
+let searchQuery = "";
+let sortKey = store.getItem("sortKey") || "name";
+let sortDir = store.getItem("sortDir") === "desc" ? "desc" : "asc";
+if (sortKey !== "name" && sortKey !== "size" && sortKey !== "date") sortKey = "name";
+
+function readJsonList(key) {
+    try { const v = JSON.parse(store.getItem(key) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+let favorites = readJsonList("favorites").filter((p) => typeof p === "string");
+let recentOpened = readJsonList("recentOpened").filter((r) => r && typeof r.p === "string" && typeof r.t === "number");
+const isFav = (p) => favorites.indexOf(p) >= 0;
+function toggleFav(p) {
+    const i = favorites.indexOf(p);
+    if (i >= 0) favorites.splice(i, 1); else favorites.push(p);
+    store.setItem("favorites", JSON.stringify(favorites));
+    dbg("fav", (i >= 0 ? "removed " : "added ") + p);
+    syncFavUi();
+}
+function pushRecent(p) {
+    recentOpened = recentOpened.filter((r) => r.p !== p);
+    recentOpened.unshift({ p, t: Date.now() });
+    if (recentOpened.length > 200) recentOpened.length = 200;
+    store.setItem("recentOpened", JSON.stringify(recentOpened));
+}
+
+/* ------------------------------ dates, sizes, ages ------------------------------ */
+function itemDateMs(n) {
+    const raw = n.mtime != null ? n.mtime : n.modified != null ? n.modified : n.date != null ? n.date : n.lastModified != null ? n.lastModified : n.updated_at != null ? n.updated_at : n.time;
+    if (raw == null || raw === "") return 0;
+    if (typeof raw === "number") return raw < 1e12 ? raw * 1000 : raw;
+    const t = Date.parse(raw);
+    return isNaN(t) ? 0 : t;
+}
+function fmtDate(ms) {
+    if (!ms) return "";
+    const d = new Date(ms);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function parseSize(s) {
+    const m = /^([\d.]+)\s*(b|kb|k|mb|m|gb|g)?$/i.exec(String(s).trim());
+    if (!m) return null;
+    const mult = { b: 1, k: 1024, kb: 1024, m: 1048576, mb: 1048576, g: 1073741824, gb: 1073741824 }[(m[2] || "b").toLowerCase()];
+    return parseFloat(m[1]) * mult;
+}
+function parseAge(s) {
+    const m = /^(\d+(?:\.\d+)?)\s*(h|d|w|m|y)$/i.exec(String(s).trim());
+    if (!m) return null;
+    const unit = { h: 3600e3, d: 86400e3, w: 604800e3, m: 2592000e3, y: 31536000e3 }[m[2].toLowerCase()];
+    return Date.now() - parseFloat(m[1]) * unit;
+}
+
+/* ------------------------------ search ------------------------------ */
+let searchIdx = null, searchIdxVer = -1;
+function buildSearchIndex() {
+    if (searchIdx && searchIdxVer === indexVersion) return searchIdx;
+    const out = [];
+    const walk = (nodes, parent) => {
+        for (const n of nodes) {
+            const p = nodePath(parent, n.name);
+            out.push({ n, p, parent, lname: n.name.toLowerCase(), lpath: p.toLowerCase() });
+            if (n.type === "directory" && n.children) walk(n.children, p);
+        }
+    };
+    if (fileIndex) walk(fileIndex.root, "");
+    searchIdx = out; searchIdxVer = indexVersion;
+    return out;
+}
+function parseSearch(q) {
+    const words = [], tests = [];
+    let sort = "";
+    for (let tok of q.toLowerCase().split(/\s+/).filter(Boolean)) {
+        let neg = false;
+        if (tok.length > 1 && tok[0] === "-") { neg = true; tok = tok.slice(1); }
+        const m = /^(ext|type|size|newer|older|in|sort):(.+)$/.exec(tok);
+        let test = null;
+        if (m) {
+            const key = m[1], val = m[2];
+            if (key === "sort") { if (["name", "size", "new", "old"].includes(val)) sort = val; continue; }
+            if (key === "ext") {
+                const set = new Set(val.split(",").map((x) => x.replace(/^\./, "")).filter(Boolean));
+                test = (it) => it.n.type !== "directory" && set.has(urlPathExt(it.n.name));
+            } else if (key === "type") {
+                const set = new Set(val.split(",").map((x) => (x === "dir" || x === "directory" ? "folder" : x)));
+                test = (it) => (it.n.type === "directory" ? set.has("folder") : set.has("file") || set.has(String(it.n.category || "").toLowerCase()));
+            } else if (key === "size") {
+                let a = null, b = null, mm;
+                if ((mm = /^>=?(.+)$/.exec(val))) a = parseSize(mm[1]);
+                else if ((mm = /^<=?(.+)$/.exec(val))) b = parseSize(mm[1]);
+                else if ((mm = /^(.+?)\.\.(.+)$/.exec(val))) { a = parseSize(mm[1]); b = parseSize(mm[2]); }
+                else a = b = parseSize(val.replace(/^=/, ""));
+                if (a !== null || b !== null) test = (it) => it.n.type !== "directory" && typeof it.n.size === "number" && (a === null || it.n.size >= a) && (b === null || it.n.size <= b);
+            } else if (key === "newer" || key === "older") {
+                const t = parseAge(val);
+                if (t !== null) test = key === "newer" ? (it) => { const d = itemDateMs(it.n); return d > 0 && d >= t; } : (it) => { const d = itemDateMs(it.n); return d > 0 && d <= t; };
+            } else if (key === "in") {
+                test = (it) => it.lpath.includes(val);
+            }
+        }
+        if (test) tests.push(neg ? (it) => !test(it) : test);
+        else if (neg) tests.push((it) => !it.lpath.includes(tok));
+        else words.push(tok);
+    }
+    return { words, tests, sort };
+}
+function isSubseq(q, s) {
+    let i = 0;
+    for (let k = 0; k < s.length && i < q.length; k++) if (s.charCodeAt(k) === q.charCodeAt(i)) i++;
+    return i === q.length;
+}
+function scoreToken(tok, it) {
+    const at = it.lname.indexOf(tok);
+    if (at >= 0) {
+        let s = 100 - Math.min(it.lname.length, 80) * 0.1;
+        if (at === 0) s += 30;
+        else if (/[^a-z0-9]/.test(it.lname[at - 1])) s += 20;
+        return s;
+    }
+    const compact = tok.replace(/[^a-z0-9]/g, "");
+    if (compact.length > 1 && isSubseq(compact, it.lname.replace(/[^a-z0-9]/g, ""))) return 40;
+    if (it.lpath.includes(tok)) return 20;
+    if (compact.length > 2 && isSubseq(compact, it.lpath.replace(/[^a-z0-9]/g, ""))) return 8;
+    return null;
+}
+function runSearch(q, here) {
+    const { words, tests, sort } = parseSearch(q);
+    if (!words.length && !tests.length) return [];
+    const toks = words.join(" ").split(/[\s/]+/).filter(Boolean);
+    const scored = [];
+    for (const it of buildSearchIndex()) {
+        let ok = true;
+        for (const t of tests) if (!t(it)) { ok = false; break; }
+        if (!ok) continue;
+        let score = 0;
+        for (const tok of toks) {
+            const s = scoreToken(tok, it);
+            if (s === null) { ok = false; break; }
+            score += s;
+        }
+        if (!ok) continue;
+        if (it.parent === here) score += 25;
+        if (it.n.type === "directory") score += 6;
+        scored.push({ it, score });
+    }
+    const cmp = {
+        "": (a, b) => b.score - a.score || a.it.lname.localeCompare(b.it.lname),
+        name: (a, b) => a.it.lname.localeCompare(b.it.lname, undefined, { numeric: true }),
+        size: (a, b) => (b.it.n.size || 0) - (a.it.n.size || 0),
+        new: (a, b) => itemDateMs(b.it.n) - itemDateMs(a.it.n),
+        old: (a, b) => itemDateMs(a.it.n) - itemDateMs(b.it.n),
+    }[sort];
+    scored.sort(cmp);
+    return scored.map((s) => ({ n: s.it.n, p: s.it.p, hint: s.it.parent }));
+}
+dbgSection("search", "Search and list", () => ({
+    view: viewMode, query: searchQuery, sort: sortKey + " " + sortDir, indexVersion,
+    indexedNodes: searchIdx ? searchIdx.length : "(not built)", favorites: favorites.length, recent: recentOpened.length,
+    shown: renderMain._ordered ? renderMain._ordered.length : 0,
+}));
+
+/* ------------------------------ entries for each view ------------------------------ */
+function sortEntries(list) {
+    const dir = sortDir === "desc" ? -1 : 1;
+    const key = sortKey;
+    return list.slice().sort((a, b) => {
+        const ad = a.n.type === "directory", bd = b.n.type === "directory";
+        if (ad !== bd) return ad ? -1 : 1;
+        let r = 0;
+        if (key === "size") r = (a.n.size || 0) - (b.n.size || 0);
+        else if (key === "date") r = itemDateMs(a.n) - itemDateMs(b.n);
+        if (!r) r = a.n.name.localeCompare(b.n.name, undefined, { numeric: true, sensitivity: "base" });
+        return r * dir;
+    });
+}
+function folderEntries() {
+    const base = currentPath.join("/");
+    return sortEntries(nodesOfPath(currentPath).map((n) => ({ n, p: nodePath(base, n.name) })));
+}
+function favEntries() {
+    return favorites.map((p) => {
+        const node = fileIndex ? findNode(p.split("/")) : null;
+        return { n: node || { name: p.split("/").pop(), type: "file", size: 0, missing: !!fileIndex }, p, hint: p.indexOf("/") >= 0 ? p.slice(0, p.lastIndexOf("/")) : "" };
+    });
+}
+function recentEntries() {
+    const now = Date.now(), day = 86400e3, startToday = new Date().setHours(0, 0, 0, 0);
+    const groups = [["Today", (t) => t >= startToday], ["This week", (t) => t >= now - 7 * day], ["Past month", (t) => t >= now - 30 * day], ["Past year", (t) => t >= now - 365 * day], ["Older", () => true]];
+    const out = [], used = new Set();
+    for (const [label, test] of groups) {
+        const rows = recentOpened.filter((r) => !used.has(r.p) && test(r.t));
+        if (!rows.length) continue;
+        out.push({ hdr: label });
+        for (const r of rows) {
+            used.add(r.p);
+            const node = fileIndex ? findNode(r.p.split("/")) : null;
+            out.push({ n: node || { name: r.p.split("/").pop(), type: "file", size: 0, missing: !!fileIndex }, p: r.p, hint: r.p.indexOf("/") >= 0 ? r.p.slice(0, r.p.lastIndexOf("/")) : "" });
+        }
+    }
+    return out;
+}
+
+/* ------------------------------ rendering ------------------------------ */
+const STAR_BTN = (p, on) => '<button type="button" class="star" data-star="' + escapeHtml(p) + '" aria-pressed="' + on + '" aria-label="' + (on ? "Remove from favorites" : "Add to favorites") + '" title="Favorite">' + icons.star + "</button>";
+function renderCrumbs() {
+    const host = $("crumbs");
+    if (searchQuery.trim()) { host.innerHTML = '<span class="vtitle">Search</span>'; return; }
+    if (viewMode === "favs") { host.innerHTML = '<span class="vtitle">Favorites</span>'; return; }
+    if (viewMode === "recent") { host.innerHTML = '<span class="vtitle">Recently opened</span>'; return; }
+    const parts = ['<a data-path="">Root</a>'];
+    let acc = "";
+    for (const seg of currentPath) {
+        acc = nodePath(acc, seg);
+        parts.push('<span class="sep">/</span><a data-path="' + escapeHtml(acc) + '">' + escapeHtml(seg) + "</a>");
+    }
+    host.innerHTML = parts.join("");
+}
+function sortBarHtml(hasDate) {
+    const b = (key, label, cls) => '<button type="button" data-sort="' + key + '" class="' + (cls || "") + (sortKey === key ? " on " + sortDir : "") + '" aria-sort="' + (sortKey === key ? (sortDir === "asc" ? "ascending" : "descending") : "none") + '">' + label + (sortKey === key ? '<i class="arr"></i>' : "") + "</button>";
+    return b("name", "Name") + '<span class="sp"></span>' + (hasDate ? b("date", "Date", "datebtn") : "") + b("size", "Size");
+}
+function renderMain() {
+    renderCrumbs();
+    const rows = $("rows"), moreBox = $("moreBox"), bar = $("viewBar"), sbar = $("sortBar");
+    const q = searchQuery.trim();
+    let entries, note = "", tools = "", sortable = false;
+    if (q) {
+        entries = runSearch(q, currentPath.join("/"));
+        note = entries.length.toLocaleString() + (entries.length === 1 ? " match" : " matches") + (fullIndexReady ? "" : " (index still loading)");
+    } else if (viewMode === "favs") {
+        entries = favEntries();
+        note = favorites.length + (favorites.length === 1 ? " favorite" : " favorites");
+        tools = '<button type="button" id="favExport"' + (favorites.length ? "" : " disabled") + ">Export as m3u</button>";
+    } else if (viewMode === "recent") {
+        entries = recentEntries();
+        note = recentOpened.length + " opened";
+        tools = '<button type="button" id="recentClear"' + (recentOpened.length ? "" : " disabled") + ">Clear history</button>";
+    } else {
+        entries = folderEntries();
+        sortable = true;
+    }
+    bar.innerHTML = note || tools ? '<span class="note">' + escapeHtml(note) + "</span>" + tools : "";
+    if (!entries.length) {
+        sbar.innerHTML = "";
+        rows.innerHTML = '<div class="empty-note">' + (q ? "Nothing matches that search." : viewMode === "favs" ? "No favorites yet. Use the star on any file or folder." : viewMode === "recent" ? "Nothing opened yet." : "This folder is empty or not loaded yet.") + "</div>";
+        moreBox.innerHTML = "";
+        renderMain._ordered = [];
+        return;
+    }
+    const hasDate = entries.some((e) => e.n && itemDateMs(e.n) > 0);
+    sbar.innerHTML = sortable ? sortBarHtml(hasDate) : "";
+    const real = entries.filter((e) => !e.hdr);
+    const shownReal = new Set(real.slice(0, rowLimit));
+    const html = [];
+    let idx = 0;
+    const ordered = [];
+    for (const e of entries) {
+        if (e.hdr) { html.push('<div class="grp">' + escapeHtml(e.hdr) + "</div>"); continue; }
+        if (!shownReal.has(e)) continue;
+        const n = e.n, isDir = n.type === "directory";
+        const ext = urlPathExt(n.name);
+        const playable = !isDir && (ext === "m3u" || ext === "m3u8" || ext === "pls");
+        const d = itemDateMs(n);
+        html.push('<div class="row ' + (isDir ? "folder" : "file") + (playable ? " playable" : "") + (n.missing ? " missing" : "") + '" data-idx="' + idx + '" role="button" tabindex="0">' +
+            (isDir ? '<span class="folder-ico">' + icons.folder + "</span>" : iconFor(n.name)) +
+            '<span class="name">' + escapeHtml(n.name) + (e.hint ? '<span class="sub">' + escapeHtml(e.hint) + "</span>" : "") + "</span>" +
+            (hasDate ? '<span class="date">' + (isDir ? "" : fmtDate(d)) + "</span>" : "") +
+            '<span class="size">' + (isDir ? "" : formatFileSize(n.size)) + "</span>" +
+            STAR_BTN(e.p, isFav(e.p)) + "</div>");
+        ordered.push(e);
+        idx++;
+    }
+    rows.innerHTML = html.join("");
+    moreBox.innerHTML = real.length > shownReal.size ? '<button id="showMoreBtn">Show more (' + (real.length - shownReal.size) + " more)</button>" : "";
+    renderMain._ordered = ordered;
+}
+function syncFavUi() {
+    $("favBtn").classList.toggle("on", viewMode === "favs");
+    $("recentBtn").classList.toggle("on", viewMode === "recent");
+    document.querySelectorAll("#rows .star").forEach((b) => {
+        const on = isFav(b.getAttribute("data-star"));
+        b.setAttribute("aria-pressed", on);
+        b.setAttribute("aria-label", on ? "Remove from favorites" : "Add to favorites");
+    });
+    if (viewMode === "favs") { const top = $("main").scrollTop; renderMain(); $("main").scrollTop = top; }
+    if (typeof syncModalStar === "function") syncModalStar();
+}
+
+/* Leaving search / favorites / recent for a plain folder (called by navigateTo). */
+function exitSpecialViews() {
+    viewMode = "folder";
+    if (searchQuery) { searchQuery = ""; $("search").value = ""; $("searchClear").hidden = true; }
+    $("favBtn").classList.remove("on"); $("recentBtn").classList.remove("on");
+}
+function setView(mode) {
+    if (searchQuery) { searchQuery = ""; $("search").value = ""; $("searchClear").hidden = true; }
+    viewMode = viewMode === mode ? "folder" : mode;
+    rowLimit = 500;
+    $("favBtn").classList.toggle("on", viewMode === "favs");
+    $("recentBtn").classList.toggle("on", viewMode === "recent");
+    renderMain();
+    $("main").scrollTop = 0;
+    dbg("view", viewMode);
+}
+let searchTimer = 0;
+function onSearchInput() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+        searchQuery = $("search").value;
+        $("searchClear").hidden = !searchQuery;
+        rowLimit = 500;
+        if (searchQuery.trim() && viewMode !== "folder") { viewMode = "folder"; $("favBtn").classList.remove("on"); $("recentBtn").classList.remove("on"); }
+        renderMain();
+        $("main").scrollTop = 0;
+        dbg("search", JSON.stringify(searchQuery) + " -> " + (renderMain._ordered || []).length + " shown");
+    }, 110);
+}
+$("search").addEventListener("input", onSearchInput);
+$("searchClear").addEventListener("click", () => { $("search").value = ""; onSearchInput(); $("search").focus(); });
+$("favBtn").addEventListener("click", () => setView("favs"));
+$("recentBtn").addEventListener("click", () => setView("recent"));
+
+function exportFavoritesM3u() {
+    const lines = ["#EXTM3U"];
+    for (const p of favorites) {
+        const node = fileIndex ? findNode(p.split("/")) : null;
+        if (node && node.type === "directory") continue;
+        lines.push("#EXTINF:-1," + p.split("/").pop().replace(/\.[^.]+$/, ""), PAGES_BASE + encodePath(p));
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "audio/x-mpegurl" }));
+    a.download = "favorites.m3u";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ------------------------------ clicks ------------------------------ */
+document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!t.closest) return;
+    if (t.closest("#showMoreBtn")) { rowLimit += 500; renderMain(); return; }
+    if (t.closest("#favExport")) { exportFavoritesM3u(); return; }
+    if (t.closest("#recentClear")) { recentOpened = []; store.setItem("recentOpened", "[]"); renderMain(); return; }
+    const sortBtn = t.closest("#sortBar [data-sort]");
+    if (sortBtn) {
+        const k = sortBtn.getAttribute("data-sort");
+        if (sortKey === k) sortDir = sortDir === "asc" ? "desc" : "asc";
+        else { sortKey = k; sortDir = k === "name" ? "asc" : "desc"; }
+        store.setItem("sortKey", sortKey); store.setItem("sortDir", sortDir);
+        renderMain();
+        return;
+    }
+    const star = t.closest(".row .star");
+    if (star) { e.stopPropagation(); toggleFav(star.getAttribute("data-star")); return; }
+    const crumb = t.closest("#crumbs a");
+    if (crumb) {
+        const p = crumb.getAttribute("data-path");
+        navigateTo(p ? p.split("/") : []);
+        return;
+    }
+    const treeToggle = t.closest(".tree-toggle[data-toggle]");
+    if (treeToggle) {
+        const p = treeToggle.getAttribute("data-toggle");
+        if (expandedFolders.has(p)) expandedFolders.delete(p);
+        else {
+            expandedFolders.add(p);
+            const node = findNode(p.split("/"));
+            if (node && !node.children) ensureChildren(node, p).then(renderTree).catch(swallow);
+        }
+        renderTree();
+        return;
+    }
+    const treeItem = t.closest(".tree-item");
+    if (treeItem) {
+        const p = treeItem.getAttribute("data-path");
+        navigateTo(p ? p.split("/") : []);
+        $("treePanel").classList.remove("open");
+        return;
+    }
+    const row = t.closest(".row");
+    if (row) {
+        const entry = (renderMain._ordered || [])[parseInt(row.getAttribute("data-idx"), 10)];
+        if (!entry) return;
+        if (entry.n.type === "directory") navigateTo(entry.p.split("/"));
+        else openFile(entry.n, entry.p);
+    }
+});
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.classList && e.target.classList.contains("row")) e.target.click();
+});
+$("treeToggle").addEventListener("click", () => $("treePanel").classList.toggle("open"));
+
+/* =====================================================================================
+   ADDITIONS (v2): file previews. Text (as before), Markdown (rendered, View source),
+   CSV/TSV table, images (fit / 1:1), audio files (same player), video (native),
+   plus star / copy link / download in the window header.
+   ===================================================================================== */
+const IMG_EXTS = new Set("png jpg jpeg gif webp svg bmp avif ico".split(" "));
+const AUDIO_EXTS = new Set("mp3 aac m4a ogg oga opus flac wav weba".split(" "));
+const VIDEO_EXTS = new Set("mp4 webm m4v mov ogv".split(" "));
+const MD_EXTS = new Set(["md", "markdown"]);
+const TABLE_EXTS = new Set(["csv", "tsv"]);
+let currentListName = "";
+
+function absUrl(u) { try { return new URL(u, location.href).href; } catch (e) { return u; } }
+function fileKind(name) {
+    const e = urlPathExt(name);
+    if (IMG_EXTS.has(e)) return "image";
+    if (AUDIO_EXTS.has(e)) return "audio";
+    if (VIDEO_EXTS.has(e)) return "video";
+    if (MD_EXTS.has(e)) return "md";
+    if (TABLE_EXTS.has(e)) return "table";
+    if (TEXT_EXTS.has(e)) return "text";
+    return "other";
+}
+
+/* ------------------------------ Markdown (small, escapes everything) ------------------------------ */
+function mdSafeUrl(u, base) {
+    u = String(u).trim().replace(/^<|>$/g, "");
+    if (!u) return "";
+    if (/^(https?:|mailto:)/i.test(u)) return u;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(u)) return "";
+    if (u[0] === "#") return u;
+    try { return new URL(u, base).href; } catch (e) { return ""; }
+}
+function mdInline(src, base) {
+    const stash = [];
+    const keep = (h) => "\u0000" + (stash.push(h) - 1) + "\u0000";
+    let s = String(src).replace(/<br\s*\/?>/gi, () => keep("<br>"));
+    s = s.replace(/(`+)([\s\S]*?[^`])\1(?!`)/g, (m, a, c) => keep("<code>" + escapeHtml(c.trim()) + "</code>"));
+    s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (m, alt, u) => {
+        const url = mdSafeUrl(u, base);
+        return url ? keep('<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(alt) + '" loading="lazy" referrerpolicy="no-referrer">') : alt;
+    });
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (m, text, u) => {
+        const url = mdSafeUrl(u, base);
+        return url ? keep('<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">') + text + keep("</a>") : text;
+    });
+    s = escapeHtml(s);
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)\u0000]+)/g, (m, pre, u) => pre + '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u + "</a>");
+    s = s.replace(/\*\*([^\s*][^*]*?)\*\*/g, "<strong>$1</strong>").replace(/__([^\s_][^_]*?)__/g, "<strong>$1</strong>");
+    s = s.replace(/\*([^\s*][^*]*?)\*/g, "<em>$1</em>").replace(/(^|[^\w])_([^\s_][^_]*?)_(?!\w)/g, "$1<em>$2</em>");
+    s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
+    return s.replace(/\u0000(\d+)\u0000/g, (m, i) => stash[+i]);
+}
+function mdCells(line) {
+    let t = line.trim();
+    if (t[0] === "|") t = t.slice(1);
+    if (t.endsWith("|") && !t.endsWith("\\|")) t = t.slice(0, -1);
+    const cells = [];
+    let cur = "";
+    for (let i = 0; i < t.length; i++) {
+        if (t[i] === "\\" && t[i + 1] === "|") { cur += "|"; i++; }
+        else if (t[i] === "|") { cells.push(cur.trim()); cur = ""; }
+        else cur += t[i];
+    }
+    cells.push(cur.trim());
+    return cells;
+}
+function renderMarkdown(text, base) {
+    const lines = String(text).replace(/\r\n?/g, "\n").replace(/<!--[\s\S]*?-->/g, "").split("\n");
+    const out = [], para = [];
+    const inl = (t) => mdInline(t, base);
+    const flush = () => { if (para.length) { out.push("<p>" + inl(para.join(" ")) + "</p>"); para.length = 0; } };
+    const listRe = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        let m;
+        if ((m = /^\s*(```|~~~)/.exec(line))) {
+            flush();
+            const fence = m[1], code = [];
+            for (i++; i < lines.length && !lines[i].trim().startsWith(fence); i++) code.push(lines[i]);
+            out.push("<pre><code>" + escapeHtml(code.join("\n")) + "</code></pre>");
+            continue;
+        }
+        if (!line.trim()) { flush(); continue; }
+        if ((m = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line))) { flush(); out.push("<h" + m[1].length + ">" + inl(m[2]) + "</h" + m[1].length + ">"); continue; }
+        if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) { flush(); out.push("<hr>"); continue; }
+        if (/^\s{0,3}>/.test(line)) {
+            flush();
+            const q = [];
+            for (; i < lines.length && /^\s{0,3}>/.test(lines[i]); i++) q.push(lines[i].replace(/^\s{0,3}>\s?/, ""));
+            i--;
+            out.push("<blockquote>" + renderMarkdown(q.join("\n"), base) + "</blockquote>");
+            continue;
+        }
+        if (line.indexOf("|") >= 0 && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
+            flush();
+            const head = mdCells(line);
+            let html = "<table><thead><tr>" + head.map((c) => "<th>" + inl(c) + "</th>").join("") + "</tr></thead><tbody>";
+            for (i += 2; i < lines.length && lines[i].trim() && lines[i].indexOf("|") >= 0; i++) html += "<tr>" + mdCells(lines[i]).map((c) => "<td>" + inl(c) + "</td>").join("") + "</tr>";
+            i--;
+            out.push(html + "</tbody></table>");
+            continue;
+        }
+        if ((m = listRe.exec(line))) {
+            flush();
+            const stack = [];
+            let html = "";
+            for (; i < lines.length; i++) {
+                const lm = listRe.exec(lines[i]);
+                if (!lm) {
+                    if (!lines[i].trim() && i + 1 < lines.length && listRe.test(lines[i + 1])) continue;
+                    break;
+                }
+                const indent = lm[1].replace(/\t/g, "    ").length, tag = /\d/.test(lm[2][0]) ? "ol" : "ul";
+                const body = inl(lm[3].replace(/^\[( |x|X)\]\s/, (mm, c) => (c === " " ? "\u2610 " : "\u2611 ")));
+                while (stack.length && indent < stack[stack.length - 1].indent) { html += "</li></" + stack.pop().tag + ">"; }
+                const top = stack[stack.length - 1];
+                if (!top || indent > top.indent) { stack.push({ indent, tag }); html += "<" + tag + "><li>" + body; }
+                else html += "</li><li>" + body;
+            }
+            i--;
+            while (stack.length) html += "</li></" + stack.pop().tag + ">";
+            out.push(html);
+            continue;
+        }
+        para.push(line.trim());
+    }
+    flush();
+    return out.join("\n");
+}
+
+/* ------------------------------ CSV / TSV ------------------------------ */
+function parseDelimited(text, delim, maxRows) {
+    const rows = [];
+    let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+        else if (c === '"' && cell === "") q = true;
+        else if (c === delim) { row.push(cell); cell = ""; }
+        else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; if (rows.length >= maxRows) return rows; }
+        else if (c !== "\r") cell += c;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+}
+function tableHtml(text, delim) {
+    const rows = parseDelimited(text, delim, 1001);
+    if (!rows.length) return '<div class="empty-note">This file is empty.</div>';
+    const cut = rows.length > 1000;
+    if (cut) rows.length = 1000;
+    const head = rows[0];
+    return (cut ? '<div class="truncation-notice">Showing the first 1,000 rows. Download the file to see the rest.</div>' : "") +
+        '<div class="csv-wrap"><table class="csv"><thead><tr>' + head.map((c) => "<th>" + escapeHtml(c) + "</th>").join("") + "</tr></thead><tbody>" +
+        rows.slice(1).map((r) => "<tr>" + r.map((c) => "<td>" + escapeHtml(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
+}
+
+/* ------------------------------ opening a file ------------------------------ */
+function setModalActions(f) {
+    const k = f.kind;
+    $("playBtn").classList.toggle("hidden", k !== "playlist");
+    $("srcBtn").classList.toggle("hidden", !(k === "md" || k === "table"));
+    $("srcBtn").textContent = "Source";
+    $("fitBtn").classList.toggle("hidden", k !== "image");
+    $("fitBtn").classList.remove("on");
+    const dl = $("dlBtn");
+    dl.href = f.urls[0]; dl.setAttribute("download", f.node.name);
+    syncModalStar();
+}
+function syncModalStar() {
+    const b = $("starBtn");
+    if (!b || !currentFile) return;
+    const on = isFav(currentFile.path);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+    b.title = on ? "Remove from favorites" : "Add to favorites";
+}
+function shareUrlFor(f) {
+    return SRC.local ? PAGES_BASE + encodePath(f.path) : absUrl(f.urls[0]);
+}
+function withFallback(el, urls) {
+    let i = 0;
+    el.addEventListener("error", () => { if (++i < urls.length) el.src = urls[i]; else el.dispatchEvent(new CustomEvent("allfailed")); });
+    el.src = urls[0];
+}
+function stopVideo() {
+    const v = $("modalBody").querySelector("video");
+    if (v) { try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) { swallow(e); } }
+}
+function renderTextKind() {
+    const f = currentFile, body = $("modalBody");
+    if (!f || f.text == null) return;
+    body.classList.add("scrollable");
+    if (f.kind === "md" && !f.src) body.innerHTML = '<div class="md">' + renderMarkdown(f.text, absUrl(f.urls[0])) + "</div>";
+    else if (f.kind === "table" && !f.src) body.innerHTML = tableHtml(f.text, urlPathExt(f.node.name) === "tsv" ? "\t" : ",");
+    else renderTextPreview(body, f.text, f.truncated);
+    $("srcBtn").textContent = f.src ? "Rendered" : "Source";
+}
+
+async function openFile(node, path) {
+    const seq = ++openSeq;
+    closeOverlays();
+    endPlaySession();
+    stopVideo();
+    const kindName = fileKind(node.name);
+    const kind = isPlaylistName(node.name) ? "playlist" : kindName;
+    const urls = fileUrlFor(node, path);
+    currentFile = { node, path, urls, kind, text: null, truncated: false, src: false };
+    pushRecent(path);
+    dbg("open", path + " (" + kind + ")");
+    $("modalTitle").textContent = node.name;
+    setModalActions(currentFile);
+    const body = $("modalBody");
+    body.classList.add("scrollable");
+    body.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+    $("modal").classList.add("active");
+    $("closeBtn").focus();
+    if (node.missing) { showUnavailable(body, node.name, urls[0], { status: 404 }); return; }
+    if (kind === "image") {
+        body.innerHTML = '<div class="imgwrap"><img alt="' + escapeHtml(node.name) + '" decoding="async"></div>';
+        const img = body.querySelector("img");
+        img.addEventListener("allfailed", () => { if (seq === openSeq) showUnavailable(body, node.name, urls[0], new Error("image")); });
+        withFallback(img, urls);
+        return;
+    }
+    if (kind === "video") {
+        body.innerHTML = '<div class="vidwrap"><video controls playsinline preload="metadata"></video></div>';
+        const v = body.querySelector("video");
+        v.volume = volToEl(currentVolume);
+        v.addEventListener("allfailed", () => { if (seq === openSeq) showUnavailable(body, node.name, urls[0], new Error("video")); });
+        withFallback(v, urls);
+        return;
+    }
+    if (kind === "audio") {
+        currentListName = node.name.replace(/\.[^.]+$/, "");
+        startPlayerWithItems([{ title: currentListName, url: absUrl(urls[0]) }], currentListName);
+        return;
+    }
+    if (kind === "other") { showUnavailable(body, node.name, urls[0], null); return; }
+    try {
+        const { text, truncated } = await fetchTextPreview(urls);
+        if (seq !== openSeq) return;
+        currentFile.text = text;
+        currentFile.truncated = truncated;
+        renderTextKind();
+    } catch (e) {
+        if (seq !== openSeq) return;
+        showUnavailable(body, node.name, urls[0], e);
+    }
+}
+function closeModal() {
+    ++openSeq;
+    if (typeof REC !== "undefined" && REC.on) REC.autoSave = true;
+    endPlaySession();
+    stopVideo();
+    closeOverlays();
+    $("modal").classList.remove("active");
+    $("modalBody").innerHTML = "";
+}
+$("closeBtn").addEventListener("click", closeModal);
+$("modal").addEventListener("click", (e) => { if (e.target === $("modal") && store.getItem("closeOutside") === "1") closeModal(); });
+$("srcBtn").addEventListener("click", () => { if (currentFile && currentFile.text != null) { currentFile.src = !currentFile.src; renderTextKind(); } });
+$("fitBtn").addEventListener("click", () => {
+    const w = $("modalBody").querySelector(".imgwrap");
+    if (!w) return;
+    w.classList.toggle("actual");
+    $("fitBtn").classList.toggle("on", w.classList.contains("actual"));
+    $("fitBtn").title = w.classList.contains("actual") ? "Fit to window" : "Actual size (1:1)";
+});
+$("starBtn").addEventListener("click", () => { if (currentFile) toggleFav(currentFile.path); });
+$("linkBtn").addEventListener("click", async () => {
+    if (!currentFile) return;
+    const url = shareUrlFor(currentFile);
+    try { await navigator.clipboard.writeText(url); }
+    catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = url; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (err) { swallow(err); }
+        ta.remove();
+    }
+    $("linkBtn").classList.add("on"); $("linkBtn").title = "Link copied";
+    setTimeout(() => { $("linkBtn").classList.remove("on"); $("linkBtn").title = "Copy link"; }, 1400);
+});
+dbgSection("file", "Open file", () => currentFile ? { path: currentFile.path, kind: currentFile.kind, urls: currentFile.urls, textChars: currentFile.text == null ? null : currentFile.text.length, truncated: currentFile.truncated, showingSource: currentFile.src } : "(none)");
+
+/* =====================================================================================
+   ADDITIONS (v2): player extras. Now-playing titles (ICY plus the provider APIs used by
+   the full viewer), songs heard, numbered playlist list, marquee for long titles, lock-screen
+   controls, page title, and whole-stream recording with a recordings list and zip.
+   The player window never changes height: every list opens as a cover inside the window.
+   ===================================================================================== */
+const NP_POLL_MS = 10000;
+let npJob = null;
+const zenoMetadata = { session: null, mount: "", eventSource: null, errors: 0 };
+const radioMvMetadata = { session: null, station: "", eventSource: null, errors: 0 };
+const npDebug = {
+    state: "idle", streamUrl: "", station: "", startedAt: null, lastPollAt: null,
+    lastTitle: "", lastSource: "", lastTitleAt: null, lastError: "", sources: Object.create(null)
+};
+const npBad = new Set();   // "source|origin" pairs that never worked (this page load)
+const npFails = new Map(); // "source|origin" -> failures in a row; a source is only given up on after 3
+let songsHeard = [];
+
+function cleanSongTitle(raw, station) {
+    if (raw == null) return "";
+    const t = String(raw).replace(/\0/g, "").replace(/\s+/g, " ").trim();
+    if (t.length < 2 || t.length > 240) return "";
+    if (/^(unknown|n\/a|null|undefined|no title|untitled|-+|\.+|not available|error|not found|page not found|forbidden|bad request|unauthorized|access denied|service unavailable|(?:http )?[45]\d\d .*|cannot get .*)$/i.test(t)) return "";
+    if (station && t.toLowerCase() === String(station).trim().toLowerCase()) return "";
+    return t;
+}
+function npParseTime(value) {
+    if (value == null || value === "") return 0;
+    if (typeof value === "number" && Number.isFinite(value)) return value < 1e12 ? value * 1000 : value;
+    const v = String(value).trim();
+    if (!v || /^\d{1,2}:\d{2}(?::\d{2})?$/.test(v)) return 0;
+    if (/^\d+(?:\.\d+)?$/.test(v)) {
+        const n = Number(v);
+        return n < 1e12 ? n * 1000 : n;
+    }
+    const n = Date.parse(v);
+    return Number.isFinite(n) ? n : 0;
+}
+function npFirstText(obj, keys) {
+    if (!obj || typeof obj !== "object") return "";
+    for (const key of keys) {
+        const v = obj[key];
+        if (typeof v === "string" && v.trim()) return v.trim();
+    }
+    return "";
+}
+function npTrackFromData(data, source, depth, inTrackContext) {
+    depth = depth || 0;
+    if (data == null || depth > 7) return null;
+    if (typeof data === "string") {
+        // HTML error pages and stray JSON must never become a song title (SPA hosts answer unknown /api paths with a 200 page).
+        if (/[<>]/.test(data) || /^\s*[[{]/.test(data)) return null;
+        const title = cleanSongTitle(data);
+        return title ? { title, source: source || "metadata API", playedAt: 0, exact: false } : null;
+    }
+    if (Array.isArray(data)) {
+        for (const row of data) {
+            const hit = npTrackFromData(row, source, depth + 1, inTrackContext);
+            if (hit) return hit;
+        }
+        return null;
+    }
+    if (typeof data !== "object") return null;
+
+    // Recurse only into object wrappers; string keys such as currentSong are handled with currentArtist below.
+    const nestedKeys = [
+        "now_playing", "nowPlaying", "nowplaying", "current_track", "currentTrack",
+        "current_song", "currentSong", "currently_playing", "currentlyPlaying",
+        "current", "track", "song", "np", "track_info", "song_info", "metadata", "data",
+        "playing_now", "current_item", "live_track"
+    ];
+    for (const key of nestedKeys) {
+        const nested = data[key];
+        if (nested && typeof nested === "object") {
+            const hit = npTrackFromData(nested, source, depth + 1, true);
+            if (hit) {
+                if (!hit.playedAt) hit.playedAt = npParseTime(
+                    data.played_at || data.playedAt || data.started_at || data.start_time || data.start || data.timestamp || data.updated_at
+                );
+                return hit;
+            }
+        }
+    }
+
+    // SHOUTcast-compatible JSON can expose an array of streams.
+    for (const key of ["streams", "sources"]) {
+        const rows = data[key];
+        if (Array.isArray(rows) && rows.length) {
+            const live = rows.find((row) => row && (row.streamstatus === 1 || row.streamstatus === "1" || row.active === true || row.listeners > 0));
+            const hit = npTrackFromData(live || rows[0], source, depth + 1, true);
+            if (hit) return hit;
+        }
+    }
+
+    let artist = npFirstText(data, [
+        "artist", "song_artist", "performer", "creator", "artist_name", "currentArtist",
+        "current_artist", "track_artist", "trackArtist", "author", "singer"
+    ]);
+    if (!artist && data.artist && typeof data.artist === "object") artist = npFirstText(data.artist, ["name", "title", "text"]);
+    if (!artist && data.artists && Array.isArray(data.artists)) {
+        artist = data.artists.map((x) => typeof x === "string" ? x : npFirstText(x, ["name", "title"])).filter(Boolean).join(", ");
+    }
+    const title = npFirstText(data, [
+        "songtitle", "songTitle", "song_title", "track_title", "current_song", "currentSong",
+        "currentTrackTitle", "current_track_title", "streamTitle", "streamtitle", "stream_title",
+        "nowplaying", "now_playing_text", "playing", "song", "track", "track_name", "trackName"
+    ]);
+    let plainTitle = title;
+    // Generic title/name fields count only in a track context or when nearby fields prove track metadata, not station info.
+    const hasTrackMarker = inTrackContext || artist || data.type === "track" || data.type === "song" ||
+        data.songid || data.song_id || data.track_id || data.trackId || data.played_at || data.playedAt ||
+        data.started_at || data.updated_at || data.duration || data.album;
+    if (!plainTitle && hasTrackMarker) plainTitle = npFirstText(data, ["title", "name", "text", "label"]);
+    if (!plainTitle) return null;
+
+    const normalizedTitle = cleanSongTitle(plainTitle);
+    if (!normalizedTitle) return null;
+    const alreadyHasArtist = artist && normalizedTitle.toLowerCase().startsWith((artist + " - ").toLowerCase());
+    const formatted = artist && !alreadyHasArtist && !normalizedTitle.includes(" - ") && !normalizedTitle.includes(" — ")
+        ? artist + " - " + normalizedTitle
+        : normalizedTitle;
+    const playedAt = npParseTime(
+        data.played_at || data.playedAt || data.started_at || data.start_time || data.starts || data.timestamp || data.updated_at
+    );
+    return { title: formatted, source: source || "metadata API", playedAt, exact: false };
+}
+function icecastTitleFromJson(json, pathname) {
+    const src = json && json.icestats && json.icestats.source;
+    if (!src) return null;
+    const list = Array.isArray(src) ? src : [src];
+    const byPath = list.find((s) => {
+        try {
+            const listen = s.listenurl || s.listen_url || "";
+            return listen && new URL(listen, "http://localhost").pathname === pathname;
+        } catch (e) {
+            return false;
+        }
+    });
+    const m = byPath || (list.length === 1 ? list[0] : null);
+    if (!m) return null;
+    const t = m.title || m.yp_currently_playing || m.streamtitle || "";
+    if (m.artist && t && !String(t).toLowerCase().startsWith((String(m.artist) + " - ").toLowerCase()) && !String(t).includes(" - ")) return m.artist + " - " + t;
+    return t || null;
+}
+function decodeIcyBytes(bytes) {
+    let s;
+    try {
+        s = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    } catch (e) {
+        s = new TextDecoder("windows-1252").decode(bytes);
+    }
+    return s.replace(/\0+$/, "");
+}
+function streamTitleFromIcy(meta) {
+    const s = String(meta || "");
+    // The quoted form is normal ICY. Accept either quote style and escaped quotes in titles.
+    const single = /(?:^|;)\s*StreamTitle\s*=\s*'((?:\\.|[^'\\])*)'/i.exec(s);
+    const dbl = single ? null : /(?:^|;)\s*StreamTitle\s*=\s*"((?:\\.|[^"\\])*)"/i.exec(s);
+    const value = single ? single[1] : dbl ? dbl[1] : "";
+    return value ? value.replace(/\\(['"\\])/g, "$1") : null;
+}
+async function npFetchPayload(url, signal, timeout) {
+    // Keeps the deadline active through body reading: fetchWithTimeout() bounds only the headers, and some status endpoints never finish a body.
+    const ctl = new AbortController();
+    const ms = timeout || 4200;
+    const timer = setTimeout(() => ctl.abort(), ms);
+    const onAbort = () => ctl.abort();
+    if (signal) {
+        if (signal.aborted) ctl.abort();
+        else signal.addEventListener("abort", onAbort, { once: true });
+    }
+    try {
+        const res = await fetch(url, {
+            cache: "no-store",
+            credentials: "omit",
+            headers: { Accept: "application/json, text/plain, application/xml, text/xml;q=0.9, */*;q=0.5" },
+            signal: ctl.signal
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const raw = (await readTextLimited(res, 128 * 1024)).trim();
+        if (!raw) return null;
+        // Some legacy radio APIs wrap JSON in a JSONP callback.
+        const jsonText = raw.replace(/^\s*[\w$.]+\s*\(/, "").replace(/\)\s*;?\s*$/, "");
+        if (jsonText !== raw || /^[[{]/.test(raw)) {
+            try { return JSON.parse(jsonText); } catch (e) { swallow(e); }
+        }
+        if (raw[0] === "<") {
+            try {
+                const doc = new DOMParser().parseFromString(raw, "application/xml");
+                if (!doc.querySelector("parsererror")) {
+                    const pick = (names) => {
+                        for (const name of names) {
+                            const node = doc.getElementsByTagName(name)[0];
+                            if (node && node.textContent && node.textContent.trim()) return node.textContent.trim();
+                        }
+                        return "";
+                    };
+                    const obj = {
+                        songtitle: pick(["songtitle", "SONGTITLE", "currenttrack", "CURRENTTRACK", "currentsong", "CURRENTSONG", "current_song", "song", "SONG", "streamtitle", "STREAMTITLE"]),
+                        title: pick(["title", "TITLE"]),
+                        artist: pick(["artist", "ARTIST"])
+                    };
+                    if (obj.songtitle || obj.artist || obj.title) return obj;
+                }
+            } catch (e) { swallow(e); }
+        }
+        return raw;
+    } finally {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener("abort", onAbort);
+    }
+}
+function npCsvSong(raw) {
+    const t = String(raw || "").trim();
+    if (!t || /<html|<!doctype/i.test(t)) return null;
+    const line = t.split(/\r?\n/).find((x) => x.trim()) || "";
+    const fields = line.split(",");
+    // SHOUTcast v1 7.html is a comma-separated status row whose last field is the title (which may itself contain commas).
+    const title = fields.length >= 7 ? fields.slice(6).join(",").replace(/^\s*["']|["']\s*$/g, "").trim() : "";
+    return title || null;
+}
+let somaCache = { at: 0, data: null };
+async function somaNowPlaying(streamUrl, signal) {
+    const first = new URL(streamUrl).pathname.split("/").filter(Boolean)[0] || "";
+    const id = first.replace(/\.[a-z0-9]+$/i, "").split("-")[0].toLowerCase();
+    if (!id) throw new Error("no channel");
+    if (!somaCache.data || Date.now() - somaCache.at > 10000) {
+        const data = await npFetchPayload("https://somafm.com/channels.json", signal, 4200);
+        if (!data || !Array.isArray(data.channels)) throw new Error("SomaFM channel list unavailable");
+        somaCache = { at: Date.now(), data };
+    }
+    const ch = (somaCache.data.channels || []).find((c) => String(c.id).toLowerCase() === id);
+    if (!ch) throw new Error("unknown channel");
+    return npTrackFromData(ch.lastPlaying, "SomaFM");
+}
+function myRadio24Login(streamUrl) {
+    try {
+        const u = new URL(streamUrl);
+        if (!/(^|\.)myradio24\.(com|org)$/i.test(u.hostname)) return "";
+        const first = u.pathname.split("/").filter(Boolean)[0] || "";
+        return /^[a-z0-9_-]{2,40}$/i.test(first) ? first : "";
+    } catch (e) { return ""; }
+}
+async function myRadio24NowPlaying(streamUrl, signal) {
+    const login = myRadio24Login(streamUrl);
+    if (!login) throw new Error("no station login in stream path");
+    const data = await npFetchPayload("https://myradio24.com/users/" + encodeURIComponent(login) + "/status.json", signal);
+    const hit = npTrackFromData(data, "MyRadio24");
+    if (!hit) return null;
+    // Official status.json fields: `song` (full title), `artist`, `songtitle` (title without artist).
+    if (data && typeof data === "object") {
+        const artist = npFirstText(data, ["artist"]);
+        const title = npFirstText(data, ["songtitle", "song"]);
+        if (artist && title && !title.toLowerCase().startsWith((artist + " - ").toLowerCase()) && !title.includes(" - ")) hit.title = artist + " - " + title;
+    }
+    hit.source = "MyRadio24 status.json";
+    return hit;
+}
+function npDebugSource(session, id, state, detail) {
+    if (session && playSession !== session) return;
+    const row = Object.assign({ state, at: new Date().toISOString() }, detail || {});
+    npDebug.sources[id] = row;
+    if (state === "error" && detail && detail.error) npDebug.lastError = String(detail.error).slice(0, 240);
+}
+function npProviderTitle(session, info, source) {
+    if (!session || playSession !== session || !info) return null;
+    const track = npTrackFromData(info, source || "provider callback");
+    if (track && track.title) {
+        npSetTitle(session, track);
+        npDebugSource(session, String(source || "provider").toLowerCase().replace(/[^a-z0-9]+/g, "-"), "ok", {
+            title: track.title, source: source || "provider callback"
+        });
+        return track;
+    }
+    return null;
+}
+function lautFmStation(streamUrl) {
+    try {
+        const u = new URL(streamUrl);
+        if (!/(^|\.)laut\.fm$/i.test(u.hostname)) return "";
+        const parts = u.pathname.split("/").filter(Boolean);
+        const first = parts[0] || "";
+        const name = first.replace(/\.(mp3|aac|m3u8?|pls)$/i, "");
+        return /^[a-z0-9_-]{1,80}$/i.test(name) ? name.toLowerCase() : "";
+    } catch (e) { return ""; }
+}
+async function lautFmNowPlaying(streamUrl, signal) {
+    const station = lautFmStation(streamUrl);
+    if (!station) return null;
+    const data = await npFetchPayload("https://api.laut.fm/station/" + encodeURIComponent(station) + "/current_song", signal, 4500);
+    return npTrackFromData(data, "laut.fm");
+}
+function zenoMount(streamUrl) {
+    try {
+        const u = new URL(streamUrl);
+        if (!/(^|\.)zeno\.fm$/i.test(u.hostname)) return "";
+        const parts = u.pathname.split("/").filter(Boolean).map((x) => decodeURIComponent(x));
+        let mount = parts.find((x) => !/^(source|stream|listen)$/i.test(x)) || "";
+        mount = mount.replace(/\.(mp3|aac|m3u8?|pls)$/i, "");
+        return /^[a-z0-9_-]{6,80}$/i.test(mount) ? mount : "";
+    } catch (e) { return ""; }
+}
+function stopZenoMetadata() {
+    const z = zenoMetadata;
+    if (z.eventSource) { try { z.eventSource.close(); } catch (e) { swallow(e); } }
+    z.session = null; z.mount = ""; z.eventSource = null; z.errors = 0;
+}
+function startZenoMetadata(session, streamUrl) {
+    const mount = zenoMount(streamUrl);
+    if (!mount || typeof EventSource === "undefined") { stopZenoMetadata(); return false; }
+    const z = zenoMetadata;
+    if (z.session === session && z.mount === mount && z.eventSource) return true;
+    stopZenoMetadata();
+    z.session = session; z.mount = mount;
+    const es = new EventSource("https://api.zeno.fm/mounts/metadata/subscribe/" + encodeURIComponent(mount));
+    z.eventSource = es;
+    es.onopen = () => { if (z.session === session) { z.errors = 0; npDebugSource(session, "zeno-sse", "connected", { mount }); } };
+    es.onmessage = (event) => {
+        if (z.session !== session || playSession !== session) return;
+        try {
+            const data = JSON.parse(event.data);
+            npProviderTitle(session, data, "Zeno.fm SSE");
+        } catch (e) {
+            npProviderTitle(session, event.data, "Zeno.fm SSE");
+        }
+    };
+    es.onerror = () => {
+        if (z.session !== session) return;
+        z.errors++;
+        npDebugSource(session, "zeno-sse", "reconnecting", { mount, errors: z.errors, error: "EventSource connection interrupted; browser will retry" });
+    };
+    npDebugSource(session, "zeno-sse", "connecting", { mount });
+    return true;
+}
+function radioMvStation(streamUrl) {
+    try {
+        const u = new URL(streamUrl);
+        if (!/(^|\.)radiomv\.(com|live)$/i.test(u.hostname)) return "";
+        const parts = u.pathname.split("/").filter(Boolean);
+        const i = parts.findIndex((x) => x.toLowerCase() === "stream");
+        const raw = i >= 0 ? parts[i + 1] : parts[0];
+        const station = (raw || "").replace(/\.(mp3|aac|m3u8?|pls)$/i, "");
+        return /^[a-z0-9_-]{1,80}$/i.test(station) ? station : "";
+    } catch (e) { return ""; }
+}
+async function radioMvNowPlaying(streamUrl, signal) {
+    const station = radioMvStation(streamUrl);
+    if (!station) return null;
+    const data = await npFetchPayload("https://stream.radiomv.com/api/metadata/" + encodeURIComponent(station), signal, 4500);
+    return npTrackFromData(data, "RadioMV");
+}
+function stopRadioMvMetadata() {
+    const r = radioMvMetadata;
+    if (r.eventSource) { try { r.eventSource.close(); } catch (e) { swallow(e); } }
+    r.session = null; r.station = ""; r.eventSource = null; r.errors = 0;
+}
+function startRadioMvMetadata(session, streamUrl) {
+    const station = radioMvStation(streamUrl);
+    if (!station || typeof EventSource === "undefined") { stopRadioMvMetadata(); return false; }
+    const r = radioMvMetadata;
+    if (r.session === session && r.station === station && r.eventSource) return true;
+    stopRadioMvMetadata();
+    r.session = session; r.station = station;
+    const es = new EventSource("https://stream.radiomv.com/api/metadata/" + encodeURIComponent(station) + "/events");
+    r.eventSource = es;
+    es.onopen = () => { if (r.session === session) { r.errors = 0; npDebugSource(session, "radiomv-sse", "connected", { station }); } };
+    es.onmessage = (event) => {
+        if (r.session !== session || playSession !== session) return;
+        try { npProviderTitle(session, JSON.parse(event.data), "RadioMV SSE"); }
+        catch (e) { npProviderTitle(session, event.data, "RadioMV SSE"); }
+    };
+    es.onerror = () => {
+        if (r.session !== session) return;
+        r.errors++;
+        npDebugSource(session, "radiomv-sse", "reconnecting", { station, errors: r.errors, error: "EventSource connection interrupted; browser will retry" });
+    };
+    npDebugSource(session, "radiomv-sse", "connecting", { station });
+    return true;
+}
+
+function azuraCastSlug(streamUrl) {
+    try {
+        const u = new URL(streamUrl), p = u.pathname.split("/").filter(Boolean);
+        const i = p.findIndex((x) => x.toLowerCase() === "listen");
+        if (i >= 0 && p[i + 1]) return p[i + 1];
+        return "";
+    } catch (e) { return ""; }
+}
+async function azuraCastNowPlaying(streamUrl, signal) {
+    const u = new URL(streamUrl), slug = azuraCastSlug(streamUrl);
+    const endpoint = slug
+        ? u.origin + "/api/nowplaying/" + encodeURIComponent(slug)
+        : u.origin + "/api/nowplaying";
+    const data = await npFetchPayload(endpoint, signal, 4200);
+    let candidate = data;
+    if (!slug && Array.isArray(data)) {
+        if (data.length === 1) candidate = data[0];
+        else {
+            const currentPath = u.pathname.replace(/\/$/, "");
+            const matches = data.filter((entry) => {
+                const station = entry && (entry.station || entry);
+                const urls = [
+                    station && station.listen_url, station && station.url, station && station.listenUrl,
+                    entry && entry.listen_url, entry && entry.url
+                ];
+                if (Array.isArray(station && station.mounts)) {
+                    for (const mount of station.mounts) urls.push(mount && (mount.url || mount.path));
+                }
+                return urls.some((value) => {
+                    if (!value) return false;
+                    try { return new URL(value, u.origin).pathname.replace(/\/$/, "") === currentPath; }
+                    catch (e) { return String(value).replace(/\/$/, "") === currentPath; }
+                });
+            });
+            candidate = matches.length === 1 ? matches[0] : null;
+        }
+    }
+    return npTrackFromData(candidate, "AzuraCast");
+}
+function radioCoStationId(streamUrl) {
+    try {
+        const u = new URL(streamUrl), parts = u.pathname.split("/").filter(Boolean);
+        const i = parts.findIndex((x) => x.toLowerCase() === "listen");
+        if (i > 0) return parts[i - 1];
+        if (/(^|\.)radio\.co$/i.test(u.hostname) && parts.length) return parts[0];
+    } catch (e) { swallow(e); }
+    return "";
+}
+async function radioCoNowPlaying(streamUrl, signal) {
+    const id = radioCoStationId(streamUrl);
+    if (!id) throw new Error("no Radio.co station ID in stream path");
+    const endpoints = [
+        "https://public.radio.co/stations/" + encodeURIComponent(id) + "/status",
+        "https://public.radio.co/api/v2/" + encodeURIComponent(id) + "/track/current"
+    ];
+    const results = await Promise.allSettled(endpoints.map((endpoint) => npFetchPayload(endpoint, signal, 4200)));
+    for (const result of results) {
+        if (result.status !== "fulfilled") continue;
+        const hit = npTrackFromData(result.value, "Radio.co");
+        if (hit) return hit;
+    }
+    return null;
+}
+async function icecastNowPlaying(streamUrl, signal) {
+    const u = new URL(streamUrl);
+    const data = await npFetchPayload(u.origin + "/status-json.xsl", signal, 4200);
+    const title = icecastTitleFromJson(data, u.pathname);
+    return title ? npTrackFromData(title, "Icecast JSON") : null;
+}
+function centovaProxyBase(streamUrl) {
+    try {
+        const u = new URL(streamUrl), parts = u.pathname.split("/").filter(Boolean);
+        const i = parts.findIndex((x) => x.toLowerCase() === "proxy");
+        if (i >= 0 && parts[i + 1]) return u.origin + "/" + parts.slice(0, i + 2).map(encodeURIComponent).join("/");
+    } catch (e) { swallow(e); }
+    return "";
+}
+async function centovaNowPlaying(streamUrl, signal) {
+    const base = centovaProxyBase(streamUrl);
+    if (!base) throw new Error("not a Centova proxy URL");
+    const endpoints = [base + "/stats?json=1", base + "/currentsong"];
+    const results = await Promise.allSettled(endpoints.map((endpoint) => npFetchPayload(endpoint, signal, 4200)));
+    for (const result of results) {
+        if (result.status !== "fulfilled") continue;
+        const hit = npTrackFromData(result.value, "Centova Cast");
+        if (hit) return hit;
+    }
+    return null;
+}
+async function shoutcastNowPlaying(streamUrl, signal) {
+    const u = new URL(streamUrl);
+    const sid = u.searchParams.get("sid") || "1";
+    const endpoints = [
+        u.origin + "/currentsong?sid=" + encodeURIComponent(sid),
+        u.origin + "/7.html?sid=" + encodeURIComponent(sid),
+        u.origin + "/stats?sid=" + encodeURIComponent(sid) + "&json=1",
+        u.origin + "/statistics?sid=" + encodeURIComponent(sid) + "&json=1"
+    ];
+    const results = await Promise.allSettled(endpoints.map((endpoint) => npFetchPayload(endpoint, signal, 4200)));
+    for (let ri = 0; ri < results.length; ri++) {
+        const result = results[ri];
+        if (result.status !== "fulfilled") continue;
+        const data = result.value;
+        if (typeof data === "string") {
+            // 7.html is trusted only when it parses as the CSV status row; a bare string counts only from /currentsong (first endpoint).
+            const csv = npCsvSong(data);
+            const hit = csv ? npTrackFromData(csv, "SHOUTcast / Centova") : ri === 0 ? npTrackFromData(data, "SHOUTcast / Centova") : null;
+            if (hit) return hit;
+        } else {
+            const hit = npTrackFromData(data, "SHOUTcast / Centova");
+            if (hit) return hit;
+        }
+    }
+    return null;
+}
+async function libreTimeNowPlaying(streamUrl, signal) {
+    const u = new URL(streamUrl);
+    const endpoints = [u.origin + "/api/live-info", u.origin + "/api/live-info-v2"];
+    const results = await Promise.allSettled(endpoints.map((endpoint) => npFetchPayload(endpoint, signal, 4200)));
+    for (const result of results) {
+        if (result.status !== "fulfilled") continue;
+        const data = result.value;
+        const hit = npTrackFromData(data && (data.current || data.data && data.data.current) || data, "LibreTime / Airtime");
+        if (hit) return hit;
+    }
+    return null;
+}
+// Reads one short window of the stream (HTMLMediaElement doesn't expose ICY blocks). Needs CORS and an exposed icy-metaint header.
+async function icyNowPlaying(streamUrl, signal) {
+    const ctl = new AbortController();
+    const onAbort = () => ctl.abort();
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => ctl.abort(), 8000);
+    let reader = null;
+    try {
+        const res = await fetch(streamUrl, { headers: { "Icy-MetaData": "1" }, signal: ctl.signal, cache: "no-store", credentials: "omit" });
+        const mi = parseInt(res.headers.get("icy-metaint"), 10);
+        if (!res.ok || !mi || mi < 256 || mi > 65536 || !res.body || !res.body.getReader) throw new Error("ICY metadata not exposed");
+        reader = res.body.getReader();
+        let buf = new Uint8Array(0);
+        const fill = async (len) => {
+            while (buf.length < len) {
+                const { value, done } = await reader.read();
+                if (done) throw new Error("stream ended");
+                const nb = new Uint8Array(buf.length + value.length);
+                nb.set(buf); nb.set(value, buf.length); buf = nb;
+            }
+        };
+        let pos = 0;
+        for (let block = 0; block < 6; block++) {
+            await fill(pos + mi + 1);
+            const len = buf[pos + mi] * 16;
+            if (len > 0) {
+                await fill(pos + mi + 1 + len);
+                const title = streamTitleFromIcy(decodeIcyBytes(buf.subarray(pos + mi + 1, pos + mi + 1 + len)));
+                if (title) return { title, source: "ICY in-stream metadata", playedAt: 0, exact: false };
+            }
+            pos += mi + 1 + len;
+        }
+        return null;
+    } finally {
+        clearTimeout(timer);
+        ctl.abort();
+        if (reader) try { await reader.cancel(); } catch (e) { swallow(e); }
+        if (signal) signal.removeEventListener("abort", onAbort);
+    }
+}
+function npSourceList(url, usesHls) {
+    const out = [];
+    let host = "";
+    try { host = new URL(url).hostname; } catch (e) { swallow(e); }
+    if (/(^|\.)myradio24\.(com|org)$/i.test(host)) out.push(["myradio24", myRadio24NowPlaying]);
+    if (/(^|\.)somafm\.com$/i.test(host)) out.push(["soma", somaNowPlaying]);
+    if (/(^|\.)radio\.co$/i.test(host) || radioCoStationId(url)) out.push(["radio-co", radioCoNowPlaying]);
+    if (lautFmStation(url)) out.push(["laut-fm", lautFmNowPlaying]);
+    if (radioMvStation(url)) out.push(["radiomv", radioMvNowPlaying]);
+    if (centovaProxyBase(url)) out.push(["centova", centovaNowPlaying]);
+    out.push(["azuracast", azuraCastNowPlaying]);
+    out.push(["icecast", icecastNowPlaying], ["shoutcast-centova", shoutcastNowPlaying], ["libretime", libreTimeNowPlaying]);
+    if (!usesHls) out.push(["icy", icyNowPlaying]);
+    return out;
+}
+
+
+function stopNowPlaying() {
+    stopZenoMetadata();
+    stopRadioMvMetadata();
+    if (!npJob) return;
+    npJob.stopped = true;
+    clearTimeout(npJob.timer);
+    if (npJob.ctl) npJob.ctl.abort();
+    npJob = null;
+}
+// Polls every provider in priority order. A response without a title is not a success: keep looking so other readers aren't suppressed.
+function startNowPlaying(session) {
+    stopNowPlaying();
+    const job = { session, stopped: false, timer: null, ctl: new AbortController() };
+    npJob = job;
+    const url = session.cands[session.candIdx];
+    const sources = npSourceList(url, session.usesHls);
+    npDebug.state = "checking";
+    npDebug.streamUrl = url;
+    npDebug.station = session.item && session.item.title || "";
+    npDebug.startedAt = new Date().toISOString();
+    npDebug.lastPollAt = null; npDebug.lastTitle = ""; npDebug.lastSource = ""; npDebug.lastTitleAt = null; npDebug.lastError = "";
+    npDebug.sources = Object.create(null);
+    for (const [id] of sources) npDebugSource(session, id, "waiting");
+    // Push feeds supplement polling. Every listener belongs to this play session and is closed by stopNowPlaying().
+    startZenoMetadata(session, url);
+    startRadioMvMetadata(session, url);
+    // Discovery asks every adapter once; after one yields a title only that adapter is polled, and the sweep slows after three quiet rounds.
+    let good = null, emptyRounds = 0;
+    const tick = async () => {
+        if (job.stopped || playSession !== session) return;
+        if (document.hidden) { job.timer = setTimeout(tick, NP_POLL_MS); return; }
+        npDebug.lastPollAt = new Date().toISOString();
+        let round = sources;
+        if (good) {
+            const one = round.filter(([id]) => id === good.id && !npBad.has(id + "|" + url));
+            if (one.length) round = one; else good = null;
+        }
+        const pending = round.map(async ([id, fn], index) => {
+            const key = id + "|" + url;
+            if (npBad.has(key)) return { id, index, skipped: true };
+            npDebugSource(session, id, "checking");
+            try {
+                const result = await fn(url, job.ctl.signal);
+                if (job.stopped || playSession !== session) return { id, index, stopped: true };
+                npFails.delete(key);
+                const track = result && typeof result === "object" && result.title ? result : result != null ? npTrackFromData(result, id) : null;
+                return { id, index, track };
+            } catch (e) {
+                if (job.stopped || job.ctl.signal.aborted) return { id, index, stopped: true };
+                const n = (npFails.get(key) || 0) + 1;
+                npFails.set(key, n);
+                const msg = e && (e.name === "AbortError" ? "timeout/aborted" : e.message) || "request failed";
+                npDebugSource(session, id, "error", { failures: n, error: msg });
+                if (n >= 3 && !npBad.has(key)) {
+                    npBad.add(key);
+                    setTimeout(() => npBad.delete(key), 60000); // cool down only this adapter
+                }
+                return { id, index, error: msg };
+            }
+        });
+        const results = await Promise.all(pending);
+        if (job.stopped || playSession !== session) return;
+        // Provider-specific readers precede generic probes in source order; if several report in one round, prefer the earlier.
+        const winner = results.find((row) => row.track && row.track.title);
+        if (winner) {
+            good = { id: winner.id, misses: 0 };
+            emptyRounds = 0;
+            npSetTitle(session, winner.track);
+            npDebugSource(session, winner.id, "ok", { title: winner.track.title, source: winner.track.source || winner.id });
+        } else if (good) {
+            if (++good.misses >= 3) good = null;
+        } else {
+            emptyRounds++;
+        }
+        for (const row of results) {
+            if (row.skipped || row.stopped || row.error || (winner && row.id === winner.id)) continue;
+            if (!(row.track && row.track.title)) npDebugSource(session, row.id, "no-title");
+        }
+        const available = round.some(([id]) => !npBad.has(id + "|" + url));
+        job.timer = setTimeout(() => {
+            if (!available) {
+                for (const [id] of sources) npBad.delete(id + "|" + url);
+                for (const key of Array.from(npFails.keys())) if (key.endsWith("|" + url)) npFails.delete(key);
+            }
+            tick();
+        }, !available ? 60000 : !good && emptyRounds >= 3 ? 30000 : NP_POLL_MS);
+    };
+    if (sources.length) tick(); else npDebug.state = "push-only-or-no-poller";
+}
+// A title from any source (poll, push feed or ICY).
+function npSetTitle(session, raw) {
+    if (playSession !== session) return;
+    const track = raw && typeof raw === "object" && raw.title ? raw : npTrackFromData(raw, "stream metadata");
+    const title = cleanSongTitle(track && track.title, session.item.title);
+    if (!title || title === session.songLive) return;
+    session.songLive = title;
+    session.songSource = track && track.source || "stream metadata";
+    npDebug.state = "title-found"; npDebug.lastTitle = title; npDebug.lastSource = session.songSource;
+    npDebug.lastTitleAt = new Date().toISOString(); npDebug.lastError = "";
+    songsHeard.push({ at: Date.now(), title, station: session.item.title });
+    if (songsHeard.length > 300) songsHeard.shift();
+    session.song = title;
+    showSong(title, session.songSource);
+    dbg("np", title + " [" + session.songSource + "]");
+}
+function showSong(title, source) {
+    const el = $("npSong");
+    if (el) { setMarquee(el, title); el.title = source ? title + "\nSource: " + source : title; }
+    updatePageTitle();
+    updateMediaSession();
+}
+
+/* ------------------------------ marquee for long titles ------------------------------ */
+// Moves left (right for Arabic/Farsi/Hebrew), loops, pauses on hover; titles that are only barely too long keep their ellipsis.
+function setMarquee(el, text) {
+    el.textContent = "";
+    const s = document.createElement("span");
+    s.className = "mq";
+    s.textContent = text;
+    el.appendChild(s);
+    el.title = text;
+    requestAnimationFrame(() => {
+        if (!s.isConnected) return;
+        if (s.scrollWidth - el.clientWidth > 14) {
+            const gap = "\u2003\u2022\u2003";
+            s.textContent = text + gap + text + gap;
+            s.classList.add("run");
+            if (/[\u0590-\u08FF]/.test(text)) s.classList.add("rtl");
+            s.style.setProperty("--mq-dur", Math.max(9, s.scrollWidth / 2 / 42) + "s");
+        }
+    });
+}
+function refreshNowTitles() {
+    const it = currentPlaylist[currentPlaylistIndex];
+    if (!it) return;
+    const t = $("npTitle");
+    if (t) setMarquee(t, it.title);
+    $("modalTitle").textContent = currentListName && currentListName !== it.title ? currentListName + " \u2013 " + it.title : it.title;
+    const s = $("npSong");
+    if (s) { s.textContent = ""; s.title = ""; }
+    updatePageTitle();
+}
+function updatePageTitle() {
+    document.title = playSession && currentListName ? "\u25B6 " + currentListName + " \u2013 File Viewer Mini" : "File Viewer Mini";
+}
+
+/* ------------------------------ lock screen / media keys ------------------------------ */
+let msReady = false;
+function seekBy(sec) {
+    const el = $("audioPlayer");
+    if (!el) return;
+    const dur = el.duration;
+    if (isFinite(dur) && dur > 0) { el.currentTime = Math.max(0, Math.min(dur, el.currentTime + sec)); return; }
+    const r = getSeekableRange(el);
+    if (r) el.currentTime = Math.max(r.start, Math.min(r.end - 1, el.currentTime + sec));
+}
+function setupMediaSession() {
+    if (msReady || !("mediaSession" in navigator)) return;
+    msReady = true;
+    const h = (a, f) => { try { navigator.mediaSession.setActionHandler(a, f); } catch (e) { swallow(e); } };
+    h("play", () => { const el = $("audioPlayer"); if (!el) return; if (streamStopped && currentPlaylist.length) playPlaylistTrack(currentPlaylistIndex); else el.play().catch(swallow); });
+    h("pause", () => { const el = $("audioPlayer"); if (el) softPause(el); });
+    h("previoustrack", goToPrevTrack); h("nexttrack", goToNextTrack);
+    h("stop", () => stopTransport($("audioPlayer")));
+    h("seekbackward", () => seekBy(-10)); h("seekforward", () => seekBy(10));
+}
+function updateMediaSession() {
+    if (!("mediaSession" in navigator) || !window.MediaMetadata) return;
+    const it = currentPlaylist[currentPlaylistIndex];
+    if (!it || !playSession) return;
+    const song = playSession.song;
+    try {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: song || it.title, artist: song ? it.title : (currentListName || ""), album: currentListName || "" });
+    } catch (e) { swallow(e); }
+}
+
+/* ------------------------------ session hooks (called from the player code above) ------------------------------ */
+function onSessionStart(session) {
+    songsHeard = [];
+    updateMediaSession();
+    dbg("play", "start " + (session.item && session.item.title) + " -> " + session.cands[0]);
+}
+function onSessionPlaying(session) {
+    dbg("play", "playing " + session.cands[session.candIdx] + (session.usesHls ? " (hls)" : ""));
+    setupMediaSession();
+    updateMediaSession();
+    updatePageTitle();
+    if (store.getItem("npEnabled") !== "0") startNowPlaying(session);
+}
+function onSessionEnd(s) {
+    stopNowPlaying();
+    if (!s) return;
+    dbg("play", "end " + (s.item && s.item.title));
+    if (REC.on && REC.session === s) recStop();
+    setTimeout(updatePageTitle, 0);
+}
+const _announce = announce;
+announce = function (msg, isError) { if (msg) dbg(isError ? "error" : "play", msg); return _announce(msg, isError); };
+
+/* ------------------------------ the player, from a list of items ------------------------------ */
+function startPlayerWithItems(items, listName) {
     currentPlaylist = items;
     currentPlaylistIndex = 0;
+    currentListName = listName || "";
     failStreak = 0;
     streamStopped = false;
     $("playBtn").classList.add("hidden");
+    $("srcBtn").classList.add("hidden");
+    $("fitBtn").classList.add("hidden");
+    const body = $("modalBody");
     body.classList.remove("scrollable");
+    closeOverlays();
     body.innerHTML = playerHTML();
     wirePlayerButtons();
+    wirePlayerExtras();
     updatePlaylistUI();
     updatePlayIcon();
     playPlaylistTrack(0);
 }
-$("playBtn").addEventListener("click", () => { startPlaylistMode(); });
+function subRowHtml() {
+    return '<div class="sub-row">' +
+        '<button type="button" id="plListBtn" title="Playlist (numbered stations)">' + icons.list + '<span class="lb">Playlist</span></button>' +
+        '<button type="button" id="songsBtn" title="Songs heard on this station">' + icons.music + '<span class="lb">Songs</span></button>' +
+        '<button type="button" id="recBtn" title="Record this stream">' + icons.rec + '<span class="lb">Record</span></button>' +
+        '<button type="button" id="recListBtn" title="Recordings" hidden>' + icons.download + '<span class="lb">Files</span></button></div>';
+}
+function wirePlayerExtras() {
+    $("plListBtn").addEventListener("click", showPlaylistOverlay);
+    $("songsBtn").addEventListener("click", showSongsOverlay);
+    $("recBtn").addEventListener("click", () => { if (REC.on) recStop(); else recStart(); });
+    $("recListBtn").addEventListener("click", showRecOverlay);
+    updateRecUi();
+}
+
+/* ------------------------------ covers inside the player window ------------------------------ */
+function closeOverlays() { document.querySelectorAll(".ov.open").forEach((o) => o.classList.remove("open")); }
+function openOverlay(title, tools) {
+    let ov = $("ov");
+    if (!ov) {
+        ov = document.createElement("div");
+        ov.className = "ov"; ov.id = "ov";
+        ov.innerHTML = '<div class="ov-head"><span id="ovTitle"></span><div class="ov-tools" id="ovTools"></div><button type="button" class="icon-btn" id="ovClose" aria-label="Close list" title="Close">' + icons.close + '</button></div><div class="ov-body" id="ovBody"></div>';
+        document.querySelector("#modal .modal").appendChild(ov);
+        $("ovClose").addEventListener("click", closeOverlays);
+    }
+    ov.style.top = document.querySelector("#modal .modal-header").offsetHeight + "px";
+    $("ovTitle").textContent = title;
+    $("ovTools").innerHTML = tools || "";
+    ov.classList.add("open");
+    return $("ovBody");
+}
+function showPlaylistOverlay() {
+    const body = openOverlay((currentListName || "Playlist") + " (" + currentPlaylist.length + ")");
+    body.innerHTML = currentPlaylist.map((it, i) => '<div class="ov-row' + (i === currentPlaylistIndex ? " current" : "") + '" data-i="' + i + '" role="button" tabindex="0"><span class="n">' + (i + 1) + '.</span><span class="t">' + escapeHtml(it.title) + "</span></div>").join("");
+    const cur = body.querySelector(".current");
+    if (cur) cur.scrollIntoView({ block: "center" });
+    body.onclick = (e) => {
+        const row = e.target.closest(".ov-row");
+        if (!row) return;
+        closeOverlays();
+        playPlaylistTrack(parseInt(row.getAttribute("data-i"), 10));
+    };
+}
+function showSongsOverlay() {
+    const body = openOverlay("Songs heard (" + songsHeard.length + ")");
+    if (!songsHeard.length) { body.innerHTML = '<div class="ov-empty">No titles yet. Stations that publish what is playing will show it here.</div>'; body.onclick = null; return; }
+    const hm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+    body.innerHTML = songsHeard.slice().reverse().map((s, i) => '<div class="ov-row" data-t="' + escapeHtml(s.title) + '" role="button" tabindex="0" title="Click to copy"><span class="n">' + hm(s.at) + '</span><span class="t">' + escapeHtml(s.title) + "</span></div>").join("");
+    body.onclick = async (e) => {
+        const row = e.target.closest(".ov-row");
+        if (!row) return;
+        try { await navigator.clipboard.writeText(row.getAttribute("data-t")); row.querySelector(".t").textContent = "Copied"; setTimeout(showSongsOverlay, 700); } catch (err) { swallow(err); }
+    };
+}
+
+/* ------------------------------ recording (whole stream) ------------------------------ */
+/* Direct: the stream is read with fetch (needs CORS) and kept as one file, optionally cut every hour.
+   Fallback for blocked or HLS streams: record this tab's audio (Chromium desktop). Files stay in the
+   Recordings list (Save one / Save all as zip). Closing the player while recording saves the file at once. */
+const REC = { on: false, mode: "", ctl: null, chunks: [], bytes: 0, t0: 0, segT0: 0, name: "", mime: "", ext: "mp3", session: null, list: [], timer: 0, mr: null, stream: null, autoSave: false, err: "" };
+function recSafeName(s) { return String(s || "stream").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 90) || "stream"; }
+function recStamp(d) {
+    const p = (n) => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + "." + p(d.getMinutes()) + "." + p(d.getSeconds());
+}
+function recExt(mime, url) {
+    mime = String(mime || "").toLowerCase();
+    if (/mpeg|mp3/.test(mime)) return "mp3";
+    if (/aac/.test(mime)) return "aac";
+    if (/opus/.test(mime)) return "opus";
+    if (/ogg/.test(mime)) return "ogg";
+    if (/flac/.test(mime)) return "flac";
+    if (/webm/.test(mime)) return "webm";
+    if (/mp4|m4a/.test(mime)) return "m4a";
+    const e = urlPathExt(url);
+    return ["mp3", "aac", "ogg", "opus", "m4a", "flac"].includes(e) ? e : "mp3";
+}
+function recFinishSegment() {
+    if (!REC.bytes) { REC.chunks = []; return; }
+    const entry = { name: REC.name + " - " + recStamp(new Date(REC.segT0)) + "." + REC.ext, blob: new Blob(REC.chunks, { type: REC.mime || "audio/mpeg" }), size: REC.bytes, at: Date.now() };
+    REC.chunks = []; REC.bytes = 0;
+    REC.list.push(entry);
+    dbg("rec", "segment " + entry.name + " " + formatFileSize(entry.size));
+    if (REC.autoSave) saveRecEntry(entry);
+}
+function recDone() {
+    REC.on = false; REC.mode = ""; REC.ctl = null; REC.mr = null; REC.stream = null;
+    clearInterval(REC.timer); REC.timer = 0;
+    if (!REC.err) announce(REC.autoSave ? "Recording saved." : "Recording kept in the Files list.");
+    REC.autoSave = false;
+    updateRecUi();
+}
+function recStart() {
+    const s = playSession;
+    if (!s || REC.on) return;
+    REC.err = ""; REC.session = s; REC.name = recSafeName(s.item.title);
+    const url = s.cands[s.candIdx];
+    if (s.usesHls) { recTabAudio(); return; }
+    recWhole(url).catch((e) => {
+        dbg("rec", "direct recording failed: " + (e && e.message));
+        if (!REC.on) recTabAudio();
+    });
+}
+async function recWhole(url) {
+    const ctl = new AbortController();
+    const res = await fetch(url, { signal: ctl.signal, cache: "no-store", credentials: "omit" });
+    if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+    const ct = res.headers.get("content-type") || "";
+    if (/mpegurl|html|json|text\//i.test(ct)) throw new Error("not an audio stream (" + ct + ")");
+    Object.assign(REC, { on: true, mode: "stream", ctl, chunks: [], bytes: 0, t0: Date.now(), segT0: Date.now(), mime: ct || "audio/mpeg", ext: recExt(ct, url) });
+    startRecTimer(); updateRecUi(); announce("Recording\u2026");
+    const reader = res.body.getReader();
+    (async () => {
+        try {
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                REC.chunks.push(value); REC.bytes += value.length;
+                if (store.getItem("recSplitHourly") === "1" && Date.now() - REC.segT0 >= 3600e3) { recFinishSegment(); REC.segT0 = Date.now(); }
+            }
+        } catch (e) {
+            if (!(e && e.name === "AbortError")) { REC.err = (e && e.message) || "stream error"; announce("Recording stopped: " + REC.err, true); }
+        }
+        recFinishSegment();
+        recDone();
+    })();
+}
+async function recTabAudio() {
+    const md = navigator.mediaDevices;
+    if (!md || !md.getDisplayMedia || typeof MediaRecorder === "undefined") { announce("This station blocks direct recording, and this browser cannot record tab audio.", true); return; }
+    try {
+        const st = await md.getDisplayMedia({ video: true, audio: true, preferCurrentTab: true });
+        const at = st.getAudioTracks();
+        st.getVideoTracks().forEach((t) => t.stop());
+        if (!at.length) { st.getTracks().forEach((t) => t.stop()); announce("No tab audio was shared. Choose this tab and tick \u201CShare tab audio\u201D.", true); return; }
+        const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
+        const mr = new MediaRecorder(new MediaStream(at), mime ? { mimeType: mime } : undefined);
+        Object.assign(REC, { on: true, mode: "tab", mr, stream: st, chunks: [], bytes: 0, t0: Date.now(), segT0: Date.now(), mime: mr.mimeType || "audio/webm" });
+        REC.ext = /ogg/.test(REC.mime) ? "ogg" : "webm";
+        mr.ondataavailable = (e) => { if (e.data && e.data.size) { REC.chunks.push(e.data); REC.bytes += e.data.size; } };
+        mr.onstop = () => { st.getTracks().forEach((t) => t.stop()); recFinishSegment(); recDone(); };
+        at[0].addEventListener("ended", () => { if (mr.state !== "inactive") mr.stop(); });
+        mr.start(1000);
+        startRecTimer(); updateRecUi(); announce("Recording this tab\u2019s audio\u2026");
+    } catch (e) { announce("Recording was cancelled or blocked.", true); }
+}
+function recStop() {
+    if (!REC.on) return;
+    if (REC.mode === "stream" && REC.ctl) REC.ctl.abort();
+    else if (REC.mr && REC.mr.state !== "inactive") REC.mr.stop();
+}
+function startRecTimer() { clearInterval(REC.timer); REC.timer = setInterval(updateRecUi, 500); }
+function updateRecUi() {
+    const b = $("recBtn"), l = $("recListBtn");
+    if (b) {
+        b.classList.toggle("rec-on", REC.on);
+        const lb = b.querySelector(".lb");
+        const text = REC.on ? formatTime((Date.now() - REC.t0) / 1000) + " \u00B7 " + formatFileSize(REC.bytes) : "Record";
+        if (lb) lb.textContent = REC.on ? text : "Record";
+        b.title = REC.on ? "Stop recording (" + text + ")" : "Record this stream";
+    }
+    if (l) {
+        l.hidden = !REC.list.length;
+        const lb = l.querySelector(".lb");
+        if (lb) lb.textContent = "Files (" + REC.list.length + ")";
+    }
+    if ($("ov") && $("ov").classList.contains("open") && $("ovTitle").textContent.indexOf("Recordings") === 0 && !REC.on) { /* list is redrawn by its own actions */ }
+}
+function saveRecEntry(entry) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(entry.blob);
+    a.download = entry.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 15000);
+}
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+// Store-only zip writer (audio does not compress): no library.
+async function zipStore(files) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    let off = 0, cSize = 0;
+    const used = new Set();
+    for (const f of files) {
+        let nm = f.name;
+        for (let n = 2; used.has(nm); n++) nm = f.name.replace(/(\.[^.]*)?$/, " (" + n + ")$1");
+        used.add(nm);
+        const data = new Uint8Array(await f.blob.arrayBuffer()), name = enc.encode(nm), crc = crc32(data), d = new Date(f.at || Date.now());
+        const dt = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dd = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+        const h = new DataView(new ArrayBuffer(30));
+        h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
+        h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+        parts.push(h.buffer, name, data);
+        const c = new DataView(new ArrayBuffer(46));
+        c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
+        c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+        central.push(c.buffer, name);
+        cSize += 46 + name.length;
+        off += 30 + name.length + data.length;
+    }
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cSize, true); e.setUint32(16, off, true);
+    return new Blob(parts.concat(central, [e.buffer]), { type: "application/zip" });
+}
+function showRecOverlay() {
+    const tools = '<button type="button" id="recZip">Save all as zip</button><button type="button" id="recClear">Clear</button>';
+    const body = openOverlay("Recordings (" + REC.list.length + ")", tools);
+    const draw = () => {
+        $("ovTitle").textContent = "Recordings (" + REC.list.length + ")";
+        body.innerHTML = REC.list.length ? REC.list.map((r, i) => '<div class="ov-row" data-i="' + i + '"><span class="t" title="' + escapeHtml(r.name) + '">' + escapeHtml(r.name) + '</span><span class="m">' + formatFileSize(r.size) + '</span><button type="button" data-save="' + i + '">Save</button></div>').join("") : '<div class="ov-empty">Nothing recorded yet.</div>';
+        updateRecUi();
+    };
+    draw();
+    body.onclick = (e) => {
+        const b = e.target.closest("[data-save]");
+        if (b) saveRecEntry(REC.list[parseInt(b.getAttribute("data-save"), 10)]);
+    };
+    $("recZip").onclick = async () => {
+        if (!REC.list.length) return;
+        const z = await zipStore(REC.list);
+        saveRecEntry({ blob: z, name: "recordings " + recStamp(new Date()) + ".zip" });
+    };
+    $("recClear").onclick = () => { REC.list = []; draw(); };
+}
+
+/* ------------------------------ extra keys ------------------------------ */
+document.addEventListener("keydown", (e) => {
+    if (!$("playPauseBtn") || !$("modal").classList.contains("active")) return;
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "ArrowLeft") { e.preventDefault(); seekBy(-5); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); seekBy(5); }
+});
+
+dbgSection("player", "Player", () => {
+    const s = playSession, el = $("audioPlayer");
+    return {
+        list: currentListName, track: currentPlaylistIndex + 1 + "/" + currentPlaylist.length, stopped: streamStopped, failStreak,
+        session: s ? { station: s.item && s.item.title, url: s.cands[s.candIdx], candidate: s.candIdx + 1 + "/" + s.cands.length, cors: s.cors, corsFailed: s.corsFailed, hls: s.usesHls, nativeHls: s.nativeHls, everPlayed: s.everPlayed, retries: s.retries, reconnecting: s.reconnecting } : "(none)",
+        element: el ? { paused: el.paused, muted: el.muted, volume: el.volume, readyState: el.readyState, networkState: el.networkState, currentTime: +el.currentTime.toFixed(1), duration: isFinite(el.duration) ? +el.duration.toFixed(1) : "live", error: el.error ? el.error.code : null } : "(none)",
+        noCorsHosts: noCorsHosts.size,
+    };
+});
+dbgSection("np", "Now playing", () => ({ enabled: store.getItem("npEnabled") !== "0", job: npJob ? "running" : "idle", ...npDebug, songsHeard: songsHeard.length, badSources: Array.from(npBad) }));
+dbgSection("rec", "Recording", () => ({ on: REC.on, mode: REC.mode, bytes: REC.bytes, elapsed: REC.on ? Math.round((Date.now() - REC.t0) / 1000) + " s" : 0, name: REC.name, mime: REC.mime, ext: REC.ext, splitHourly: store.getItem("recSplitHourly") === "1", files: REC.list.map((r) => r.name + " (" + formatFileSize(r.size) + ")"), error: REC.err }));
+
+/* =====================================================================================
+   ADDITIONS (v2): hidden debug panel (5 taps within 5 s on the cassette icon).
+   Always on top, draggable, resizable, collapsible, own high-contrast look. Zero cost when off:
+   nothing is built, no timer and no error listeners exist until it is switched on.
+   MAINTENANCE: a new feature registers its own section with dbgSection(id, title, fn) and
+   sends events with dbg(kind, message) -- the panel needs no other change.
+   ===================================================================================== */
+const DBGUI = { el: null, timer: 0, cfg: { x: null, y: null, w: 380, h: 440, collapsed: false } };
+try { Object.assign(DBGUI.cfg, JSON.parse(store.getItem("debugPanel") || "{}")); } catch (e) { swallow(e); }
+function dbgOnError(e) {
+    DBG.errs.push({ t: Date.now(), msg: (e.message || String(e.reason && (e.reason.message || e.reason) || e)) + (e.filename ? " @" + String(e.filename).split("/").pop() + ":" + e.lineno : "") });
+    if (DBG.errs.length > 60) DBG.errs.shift();
+}
+function dbgSetOn(on) {
+    DBG.on = on;
+    store.setItem("debugOn", on ? "1" : "0");
+    if (on) {
+        window.addEventListener("error", dbgOnError);
+        window.addEventListener("unhandledrejection", dbgOnError);
+        dbgBuild();
+        dbg("debug", "panel on");
+        DBGUI.timer = setInterval(dbgTick, 1000);
+        dbgTick();
+    } else {
+        window.removeEventListener("error", dbgOnError);
+        window.removeEventListener("unhandledrejection", dbgOnError);
+        clearInterval(DBGUI.timer); DBGUI.timer = 0;
+        if (DBGUI.el) { DBGUI.el.remove(); DBGUI.el = null; }
+    }
+}
+function dbgSave() {
+    const el = DBGUI.el;
+    if (!el) return;
+    const c = DBGUI.cfg;
+    c.x = el.offsetLeft; c.y = el.offsetTop;
+    if (!c.collapsed) { c.w = el.offsetWidth; c.h = el.offsetHeight; }
+    store.setItem("debugPanel", JSON.stringify(c));
+}
+function dbgJson(v) {
+    return JSON.stringify(v, (k, x) => (x instanceof Set ? Array.from(x) : x instanceof Map ? Object.fromEntries(x) : x), 1).replace(/^"|"$/g, "");
+}
+function dbgFlat(v) {
+    if (v === null || typeof v !== "object") return String(v);
+    return Object.keys(v).map((k) => k + ": " + (v[k] !== null && typeof v[k] === "object" ? dbgJson(v[k]).replace(/\n\s*/g, " ") : String(v[k]))).join("\n");
+}
+function dbgNodeCount() {
+    if (dbgNodeCount.v === indexVersion) return dbgNodeCount.n;
+    let n = 0;
+    const walk = (a) => { for (const x of a) { n++; if (x.children) walk(x.children); } };
+    if (fileIndex) walk(fileIndex.root);
+    dbgNodeCount.v = indexVersion; dbgNodeCount.n = n;
+    return n;
+}
+function dbgBuiltinSections() {
+    return [
+        { id: "events", title: "Events", fn: () => DBG.log.slice(-80).reverse().map((r) => new Date(r.t).toTimeString().slice(0, 8) + " " + r.kind.padEnd(7) + " " + r.msg).join("\n") || "(nothing yet)" },
+        ...DBG.sections,
+        { id: "res", title: "Resources", fn: () => {
+            let bytes = 0, keys = 0;
+            for (const k of RESET_SETTING_KEYS) { const v = store.getItem(k); if (v !== null) { keys++; bytes += k.length + v.length; } }
+            return { treeNodes: dbgNodeCount(), indexReady: fullIndexReady, fetchCacheEntries: typeof fetchCache !== "undefined" ? fetchCache.size : "?", settingKeysStored: keys, settingBytes: bytes, domNodes: document.getElementsByTagName("*").length, mediaElements: document.querySelectorAll("audio,video").length, heapMB: performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : "n/a", recordingsInMemoryMB: +(REC.list.reduce((n, r) => n + r.size, 0) / 1048576).toFixed(1) };
+        } },
+        { id: "page", title: "Page state", fn: () => ({
+            url: location.href, path: "/" + currentPath.join("/"), view: viewMode, search: searchQuery, sort: sortKey + " " + sortDir, rowLimit,
+            theme: themePref() + " -> " + themeResolved(), customColor: store.getItem("customColor") || "none", closeOnOutside: store.getItem("closeOutside") === "1",
+            preview: PREVIEW.active ? PREVIEW.label : "off", viewport: innerWidth + "x" + innerHeight + " @" + devicePixelRatio, online: navigator.onLine, secure: isSecureContext,
+            cores: navigator.hardwareConcurrency, ua: navigator.userAgent,
+        }) },
+        { id: "errors", title: "Errors (" + DBG.errs.length + ")", fn: () => DBG.errs.slice().reverse().map((r) => new Date(r.t).toTimeString().slice(0, 8) + " " + r.msg).join("\n") || "(none)" },
+    ];
+}
+function dbgBuild() {
+    if (DBGUI.el) return;
+    const st = document.createElement("style");
+    st.id = "dbgStyle";
+    st.textContent =
+        "#dbgPanel{position:fixed;z-index:2147483000;display:flex;flex-direction:column;min-width:240px;min-height:34px;max-width:100vw;max-height:100vh;resize:both;overflow:hidden;background:#000;color:#fff;border:2px solid #fff;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;box-shadow:none;border-radius:0}" +
+        "#dbgPanel.col{resize:none;height:auto!important;min-height:0}" +
+        "#dbgPanel .dh{display:flex;align-items:center;gap:6px;padding:4px 6px;background:#000;border-bottom:2px solid #fff;cursor:move;touch-action:none;user-select:none;flex:none}" +
+        "#dbgPanel .dh b{flex:1;color:#0ff;font-weight:700}#dbgPanel.col .dh{border-bottom:0}" +
+        "#dbgPanel button{font:inherit;color:#fff;background:#000;border:1px solid #fff;border-radius:0;padding:2px 7px;min-height:0;cursor:pointer}#dbgPanel button:hover{background:#0ff;color:#000}" +
+        "#dbgPanel .db{overflow:auto;flex:1;min-height:0;padding:4px 6px 10px}#dbgPanel.col .db{display:none}" +
+        "#dbgPanel details{border-bottom:1px solid #555;padding:3px 0}#dbgPanel summary{cursor:pointer;color:#0ff;font-weight:700}" +
+        "#dbgPanel pre{margin:3px 0 2px;white-space:pre-wrap;word-break:break-word;color:#fff;font:inherit}" +
+        "#dbgPanel .tune{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}";
+    document.head.appendChild(st);
+    const el = document.createElement("div");
+    el.id = "dbgPanel";
+    el.setAttribute("role", "region"); el.setAttribute("aria-label", "Debug panel");
+    el.innerHTML = '<div class="dh"><b>DEBUG</b><button type="button" data-d="copy" title="Copy a full report">Copy</button><button type="button" data-d="clear" title="Clear events and errors">Clear</button><button type="button" data-d="col" title="Collapse / expand">_</button><button type="button" data-d="x" title="Switch the panel off">X</button></div><div class="db"></div>';
+    document.body.appendChild(el);
+    DBGUI.el = el;
+    const c = DBGUI.cfg;
+    el.style.width = Math.min(c.w || 380, innerWidth) + "px";
+    el.style.height = Math.min(c.h || 440, innerHeight) + "px";
+    el.style.left = Math.max(0, Math.min(c.x == null ? innerWidth - (c.w || 380) - 8 : c.x, innerWidth - 60)) + "px";
+    el.style.top = Math.max(0, Math.min(c.y == null ? 60 : c.y, innerHeight - 34)) + "px";
+    el.classList.toggle("col", !!c.collapsed);
+    // sections are built once; only their <pre> text refreshes, so open/closed state survives
+    const db = el.querySelector(".db");
+    db.innerHTML = dbgBuiltinSections().map((s) => '<details data-s="' + s.id + '"' + (s.id === "events" ? " open" : "") + "><summary>" + escapeHtml(s.title) + "</summary><pre></pre></details>").join("") +
+        '<details data-s="tune"><summary>Live tuning</summary><div class="tune">' +
+        '<button type="button" data-t="cache">Clear fetch cache</button><button type="button" data-t="index">Reload index</button><button type="button" data-t="nocors">Forget no-CORS hosts</button>' +
+        '<button type="button" data-t="np">Now-playing: <span id="dbgNp"></span></button><button type="button" data-t="next">Next station</button><button type="button" data-t="drop">Simulate stream drop</button></div></details>';
+    el.addEventListener("click", (e) => {
+        const b = e.target.closest && e.target.closest("button");
+        if (!b) return;
+        if (b.dataset.d === "x") { dbgSetOn(false); return; }
+        if (b.dataset.d === "col") { DBGUI.cfg.collapsed = !DBGUI.cfg.collapsed; el.classList.toggle("col", DBGUI.cfg.collapsed); dbgSave(); return; }
+        if (b.dataset.d === "clear") { DBG.log = []; DBG.errs = []; dbgTick(); return; }
+        if (b.dataset.d === "copy") { dbgCopy(b); return; }
+        const t = b.dataset.t;
+        if (t === "cache") { fetchCache.clear(); dbg("tune", "fetch cache cleared"); }
+        else if (t === "index") { fullIndexReady = false; loadIndex(); dbg("tune", "index reload"); }
+        else if (t === "nocors") { noCorsHosts.clear(); store.removeItem(NOCORS_KEY); dbg("tune", "no-CORS hosts forgotten"); }
+        else if (t === "np") { store.setItem("npEnabled", store.getItem("npEnabled") === "0" ? "1" : "0"); if (store.getItem("npEnabled") === "0") stopNowPlaying(); dbg("tune", "now-playing " + (store.getItem("npEnabled") === "0" ? "off" : "on (next start)")); }
+        else if (t === "next") { if (playSession) goToNextTrack(); }
+        else if (t === "drop") { if (playSession) dropAndReconnect(playSession); }
+        dbgTick();
+    });
+    // drag by the header (pointer events: mouse, touch and pen)
+    const head = el.querySelector(".dh");
+    let drag = null;
+    head.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+        drag = { dx: e.clientX - el.offsetLeft, dy: e.clientY - el.offsetTop };
+        head.setPointerCapture(e.pointerId);
+    });
+    head.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        el.style.left = Math.max(0, Math.min(e.clientX - drag.dx, innerWidth - 60)) + "px";
+        el.style.top = Math.max(0, Math.min(e.clientY - drag.dy, innerHeight - 34)) + "px";
+    });
+    const end = () => { if (drag) { drag = null; dbgSave(); } };
+    head.addEventListener("pointerup", end); head.addEventListener("pointercancel", end);
+    el.addEventListener("pointerup", () => { if (!drag) dbgSave(); });
+}
+function dbgTick() {
+    const el = DBGUI.el;
+    if (!el || DBGUI.cfg.collapsed) return;
+    const secs = dbgBuiltinSections();
+    for (const s of secs) {
+        const d = el.querySelector('details[data-s="' + s.id + '"]');
+        if (!d) continue;
+        if (!d.open) continue; // closed sections cost nothing
+        let out;
+        try { out = s.fn(); } catch (e) { out = "(section failed: " + e.message + ")"; }
+        d.querySelector("pre").textContent = typeof out === "string" ? out : dbgFlat(out);
+        if (s.id === "errors") d.querySelector("summary").textContent = "Errors (" + DBG.errs.length + ")";
+    }
+    const np = el.querySelector("#dbgNp");
+    if (np) np.textContent = store.getItem("npEnabled") === "0" ? "off" : "on";
+}
+async function dbgCopy(btn) {
+    const rep = {};
+    for (const s of dbgBuiltinSections()) { try { rep[s.id] = s.fn(); } catch (e) { rep[s.id] = "failed: " + e.message; } }
+    const text = JSON.stringify(rep, (k, x) => (x instanceof Set ? Array.from(x) : x), 1);
+    try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; } catch (e) { btn.textContent = "Blocked"; }
+    setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+}
+/* Taps: n taps within ms on an element runs fn. */
+function onTaps(el, n, ms, fn) {
+    let hits = [];
+    el.addEventListener("click", () => {
+        const now = Date.now();
+        hits = hits.filter((t) => now - t < ms);
+        hits.push(now);
+        if (hits.length >= n) { hits = []; fn(); }
+    });
+}
+onTaps(document.querySelector(".header .logo"), 5, 5000, () => dbgSetOn(!DBG.on));
+
+/* =====================================================================================
+   ADDITIONS (v2): hidden "Preview an index" window (5 taps within 5 s on the "File Viewer" title).
+   An intentional developer easter egg: the `placeholder` and `m3u-repo` shortcut buttons must stay.
+   "user/repo" reads file_index.json from that repo's GitHub Pages site, then its main or master
+   branch; "user/repo@branch" reads that branch; a full link is used as written.
+   ===================================================================================== */
+const PREVIEW = { active: false, saved: null, busy: false, url: "", label: "" };
+const pvWin = makeWindow("pvWin", "Preview an index",
+    '<div class="pv-actions" id="pvPresets"><button type="button" data-pv="junguler/placeholder">placeholder</button><button type="button" data-pv="junguler/m3u-radio-music-playlists">m3u-repo</button></div>' +
+    '<label class="pv-label" for="pvJson">Index JSON link</label>' +
+    '<input class="pv-input" id="pvJson" type="text" inputmode="url" placeholder="user/repo   (or a full link to its file_index.json)" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+    '<label class="pv-label" for="pvFiles">Load files from <span>(optional)</span></label>' +
+    '<input class="pv-input" id="pvFiles" type="text" placeholder="user/repo@branch   (default: the repo the index came from)" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+    '<p class="pv-status" id="pvStatus" role="status"></p>' +
+    '<div class="pv-actions"><button type="button" id="pvLoad">Load</button><button type="button" id="pvStop" hidden>Stop previewing</button></div>');
+
+function pvStatus(text, isErr) { const s = $("pvStatus"); s.textContent = text || ""; s.classList.toggle("err", !!isErr); }
+function pvShortSpec(input) {
+    const m = /^\s*([A-Za-z0-9][A-Za-z0-9-]*)\/([\w.-]+?)(?:@(\S+))?\s*$/.exec(String(input || ""));
+    if (!m || /\.json$/i.test(m[2])) return null;
+    const user = m[1], name = m[2];
+    const rawOf = (b) => "https://raw.githubusercontent.com/" + user + "/" + name + "/" + encodePath(b) + "/file_index.json";
+    if (m[3]) return { user, name, branch: m[3], urls: [rawOf(m[3])] };
+    const site = name.toLowerCase() === (user + ".github.io").toLowerCase() ? "https://" + user + ".github.io/" : "https://" + user + ".github.io/" + name + "/";
+    return { user, name, branch: "", urls: [site + "file_index.json", rawOf("main"), rawOf("master")] };
+}
+function pvJsonUrl(input) {
+    let u = String(input || "").trim();
+    if (!u) return "";
+    if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+    const gh = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i.exec(u);
+    return gh ? "https://raw.githubusercontent.com/" + gh[1] + "/" + gh[2] + "/" + gh[3] + "/" + gh[4] : u;
+}
+// Where the previewed repo's files are read from.
+function pvResolveBase(filesIn, spec, hitUrl) {
+    const rawBase = (u, n, b) => "https://raw.githubusercontent.com/" + u + "/" + n + "/" + encodePath(b) + "/";
+    let user = "", name = "", branch = "", alt = "";
+    const f = /^\s*([A-Za-z0-9][A-Za-z0-9-]*)\/([\w.-]+?)(?:@(\S+))?\s*$/.exec(filesIn || "");
+    if (f) { user = f[1]; name = f[2]; branch = f[3] || ""; }
+    else if (spec) { user = spec.user; name = spec.name; branch = spec.branch; }
+    if (!user) {
+        let m;
+        if ((m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(.+?)\/[^/]*$/i.exec(hitUrl))) { user = m[1]; name = m[2]; branch = m[3]; }
+        else if ((m = /^https:\/\/([^.]+)\.github\.io\/([^/]*)/i.exec(hitUrl))) { user = m[1]; name = m[2] && !/\.json$/i.test(m[2]) ? m[2] : m[1] + ".github.io"; }
+        else return { raw: hitUrl.replace(/[^/]*$/, ""), alt: "", repo: SRC.repo, label: hitUrl };
+    }
+    if (!branch && spec && hitUrl.indexOf("raw.githubusercontent.com") > 0) { const mm = /\/([^/]+)\/file_index\.json$/.exec(hitUrl); if (mm) branch = decodeURIComponent(mm[1]); }
+    if (!branch) { branch = "main"; alt = rawBase(user, name, "master"); }
+    return { raw: rawBase(user, name, branch), alt, repo: user + "/" + name, label: user + "/" + name + (branch && !alt ? "@" + branch : "") };
+}
+async function pvLoad() {
+    if (PREVIEW.busy) return;
+    const jsonIn = $("pvJson").value.trim(), filesIn = $("pvFiles").value.trim();
+    PREVIEW.busy = true; $("pvLoad").disabled = true;
+    pvStatus("Loading\u2026");
+    try {
+        const spec = pvShortSpec(jsonIn);
+        let urls;
+        if (spec) urls = spec.urls;
+        else {
+            const u = pvJsonUrl(jsonIn);
+            if (!u) throw new Error("Paste user/repo, or the link of a file_index.json.");
+            urls = [u.replace(/_lean(\.json)(?=$|[?#])/i, "$1")];
+        }
+        let data = null, hit = "", firstErr = null;
+        for (const u of urls) {
+            try {
+                const d = await fetchFirst([u], true, 60000);
+                if (!d || !Array.isArray(d.root)) throw new Error("That JSON has no \u201Croot\u201D list, so it is not a file_index.json.");
+                if (d.root.some((r) => Array.isArray(r))) throw new Error("That is the lean index. Use the full file_index.json link.");
+                data = d; hit = u; break;
+            } catch (e) { if (!firstErr) firstErr = e; }
+        }
+        if (!data) throw firstErr || new Error("Could not load that index.");
+        const base = pvResolveBase(filesIn, spec, hit);
+        store.setItem("previewJsonUrl", jsonIn); store.setItem("previewFilesFrom", filesIn);
+        pvEnter(data, hit, base);
+        pvStatus("Previewing " + base.label + "\nFiles are read from " + base.raw);
+        $("pvStop").hidden = false; $("pvLoad").textContent = "Load another";
+    } catch (e) {
+        pvStatus((e && e.message) || "Could not load that index.", true);
+    } finally {
+        PREVIEW.busy = false; $("pvLoad").disabled = false;
+    }
+}
+function pvEnter(data, url, base) {
+    if ($("modal").classList.contains("active")) closeModal();
+    if (!PREVIEW.active) PREVIEW.saved = { fileIndex, fullIndexReady, path: currentPath.slice(), src: Object.assign({}, SRC), status: $("loadStatus").textContent };
+    Object.assign(SRC, { local: false, raw: base.raw, alt: base.alt || "", repo: base.repo });
+    fileIndex = data; fullIndexReady = true; indexVersion++;
+    PREVIEW.active = true; PREVIEW.url = url; PREVIEW.label = base.label;
+    fetchCache.clear();
+    expandedFolders.clear();
+    exitSpecialViews();
+    navigateTo([]);
+    $("loadStatus").textContent = "previewing " + base.label;
+    dbg("preview", "enter " + base.label + " from " + url);
+}
+function pvExit() {
+    if (!PREVIEW.active) return;
+    if ($("modal").classList.contains("active")) closeModal();
+    const s = PREVIEW.saved;
+    PREVIEW.active = false; PREVIEW.saved = null; PREVIEW.url = ""; PREVIEW.label = "";
+    if (s) { Object.assign(SRC, s.src); fileIndex = s.fileIndex; fullIndexReady = s.fullIndexReady; $("loadStatus").textContent = s.status; }
+    indexVersion++;
+    fetchCache.clear();
+    expandedFolders.clear();
+    exitSpecialViews();
+    navigateTo(s ? s.path : []);
+    $("pvStop").hidden = true; $("pvLoad").textContent = "Load";
+    pvStatus("Stopped previewing.");
+    dbg("preview", "exit");
+}
+function openPreviewWin() {
+    if (!$("pvJson").value) $("pvJson").value = store.getItem("previewJsonUrl") || "";
+    if (!$("pvFiles").value) $("pvFiles").value = store.getItem("previewFilesFrom") || "";
+    $("pvStop").hidden = !PREVIEW.active;
+    $("pvLoad").textContent = PREVIEW.active ? "Load another" : "Load";
+    pvStatus(PREVIEW.active ? "Previewing " + PREVIEW.label + "\nFiles are read from " + SRC.raw : "");
+    pvWin.classList.add("active");
+    setTimeout(() => $("pvJson").focus(), 30);
+}
+$("pvLoad").addEventListener("click", pvLoad);
+$("pvStop").addEventListener("click", pvExit);
+pvWin.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-pv]");
+    if (b) { $("pvJson").value = b.getAttribute("data-pv"); $("pvFiles").value = ""; $("pvJson").focus(); }
+});
+[$("pvJson"), $("pvFiles")].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); pvLoad(); } }));
+onTaps($("titleTap"), 5, 5000, openPreviewWin);
+dbgSection("preview", "Index preview", () => ({ active: PREVIEW.active, label: PREVIEW.label, indexUrl: PREVIEW.url, filesFrom: SRC.raw, alt: SRC.alt, repo: SRC.repo, local: SRC.local }));
+
+/* last: the debug panel re-opens itself if it was left on */
+if (DBG.on) dbgSetOn(true);
+
+/* header and window buttons get their icons here so the markup stays short */
+(function () {
+    const put = (id, svg) => { const el = $(id); if (el) el.innerHTML = svg; };
+    put("favBtn", icons.star); put("recentBtn", icons.clock); put("keysBtn", icons.help); put("settingsBtn", icons.sliders);
+    put("starBtn", icons.star); put("linkBtn", icons.link); put("dlBtn", icons.download); put("fitBtn", icons.fit);
+})();
 
 /* =====================================================================================
    init
@@ -2893,5 +5263,5 @@ navigateTo(hashToPath(), true);
     })();
     
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a68bd8ce6fd57d58',t:'MTc5NzA2OTI1Nw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a68bd8ce6fd57d58',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>

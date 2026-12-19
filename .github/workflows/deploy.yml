@@ -112,23 +112,25 @@ jobs:
                 throw new Error(`HTML minifier produced an empty file for ${file}`);
               }
 
-              // Verify the document shell without counting tag-like text inside
-              // embedded JavaScript, CSS, or strings.
-              const checks = [
-                ["HTML doctype", /^<!doctype\s+html\b/i.test(minified.trimStart())],
-                ["opening html tag", /<html(?:\s|>)/i.test(minified)],
-                ["closing html tag", /<\/html\s*>/i.test(minified)],
-                ["opening head tag", /<head(?:\s|>)/i.test(minified)],
-                ["closing head tag", /<\/head\s*>/i.test(minified)],
-                ["opening body tag", /<body(?:\s|>)/i.test(minified)],
-                ["closing body tag", /<\/body\s*>/i.test(minified)],
-              ];
+              // Preserve the full document checks for the main viewer.
+              // Other HTML files may be fragments or omit optional tags.
+              if (file === "index.html") {
+                const checks = [
+                  ["HTML doctype", /^<!doctype\s+html\b/i.test(minified.trimStart())],
+                  ["opening html tag", /<html(?:\s|>)/i.test(minified)],
+                  ["closing html tag", /<\/html\s*>/i.test(minified)],
+                  ["opening head tag", /<head(?:\s|>)/i.test(minified)],
+                  ["closing head tag", /<\/head\s*>/i.test(minified)],
+                  ["opening body tag", /<body(?:\s|>)/i.test(minified)],
+                  ["closing body tag", /<\/body\s*>/i.test(minified)],
+                ];
 
-              for (const [name, passed] of checks) {
-                if (!passed) {
-                  throw new Error(
-                    `${file}: HTML minification output is missing the ${name}`
-                  );
+                for (const [name, passed] of checks) {
+                  if (!passed) {
+                    throw new Error(
+                      `${file}: HTML minification output is missing the ${name}`
+                    );
+                  }
                 }
               }
 
@@ -156,6 +158,7 @@ jobs:
             const totalPercent = totalOriginalBytes
               ? ((totalSaved / totalOriginalBytes) * 100).toFixed(1)
               : "0.0";
+
             console.log(
               `Total (${files.length} files): ${(totalOriginalBytes / 1024).toFixed(1)} KB -> ` +
               `${(totalMinifiedBytes / 1024).toFixed(1)} KB ` +
@@ -205,6 +208,8 @@ jobs:
               const attrs = m[1], code = m[2];
               if (/\bsrc\s*=/i.test(attrs) || !code.trim()) continue;
               const type = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1];
+              // The embedded HLS engine (<script type="text/plain" id="hlsSrc">) is compiled too:
+              // the page runs it later, so a typo there would otherwise only show up in the browser.
               const isHls = /\bid\s*=\s*["']?hlsSrc\b/i.test(attrs);
               if (type && !isHls && !/^(text|application)\/(javascript|ecmascript)$/i.test(type)) continue;
               try {
@@ -275,7 +280,7 @@ jobs:
           # GitHub's published-site limit is 1 GB: this only warns, never fails the build.
           bytes=$(find . -type f -not -path "./.git/*" -not -path "./.github/*" -printf '%s\n' | awk '{ s += $1 } END { print s + 0 }')
           if [ "$bytes" -gt 1073741824 ]; then
-            echo "::warning title=Site is over GitHub Pages'\'' 1 GB limit::The upload is $((bytes / 1048576)) MB"
+            echo "::warning title=Site is over GitHub Pages' 1 GB limit::The upload is $((bytes / 1048576)) MB"
           fi
 
       - name: Setup Pages

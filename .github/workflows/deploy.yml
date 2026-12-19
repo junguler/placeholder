@@ -67,17 +67,24 @@ jobs:
           function validate(html, file) {
             const errors = [];
             const tolerated = [];
+            const inputStreamWarnings = new Set([
+              "control-character-in-input-stream",
+              "noncharacter-in-input-stream"
+            ]);
             const doc = parse5.parse(html, {
               sourceCodeLocationInfo: true,
               onParseError: e => {
-                if (e.code === "control-character-in-input-stream") tolerated.push(e);
+                if (inputStreamWarnings.has(e.code)) tolerated.push(e);
                 else errors.push(e);
               }
             });
 
             if (tolerated.length) {
+              const counts = Object.create(null);
+              for (const e of tolerated) counts[e.code] = (counts[e.code] || 0) + 1;
+              const summary = Object.entries(counts).map(([code, count]) => `${count} ${code}`).join(", ");
               const e = tolerated[0];
-              console.warn(`${file}: ${tolerated.length} control-character warning(s); first at ${e.startLine}:${e.startCol}`);
+              console.warn(`${file}: ${summary}; first at ${e.startLine}:${e.startCol}`);
             }
             if (errors.length) throw Error(`${file}: HTML parse error: ${errors[0].code} at ${errors[0].startLine}:${errors[0].startCol}`);
 

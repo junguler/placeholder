@@ -151,7 +151,39 @@ function applySteps(src, steps) {
     return out;
 }
 
-// Syntax-check every <script> block the patch touched: node --check on the block body.
+// Exclusive-create a uniquely named temporary file (flag "wx" fails with EEXIST if the
+// path already exists, so an existing file of ours or the user's can never be overwritten)
+// and return its path. Retries with a fresh name in the theoretical event of a collision.
+let tempSeq = 0;
+function writeTempFileExclusive(dir, base, ext, content) {
+    let lastErr;
+    for (let attempt = 0; attempt < 5; attempt++) {
+        const u = `${process.pid}.${Date.now().toString(36)}.${(tempSeq++).toString(36)}.${Math.random().toString(36).slice(2, 8)}`;
+        const tmp = path.join(dir, `${base}.${u}${ext}`);
+        try {
+            writeFileSync(tmp, content, { flag: "wx" });
+            return tmp;
+        } catch (e) {
+            if (e.code !== "EEXIST") throw e;
+            lastErr = e;
+        }
+    }
+    throw lastErr;
+}
+
+// Best-effort removal of a temporary file created by this invocation; returns null on
+// success or the error so the caller can report it (never silently swallowed).
+function removeTempFile(tmp) {
+    try {
+        unlinkSync(tmp);
+        return null;
+    } catch (e) {
+        return e;
+    }
+}
+
+// Syntax-check every <script> block the patch touched: node --check on the block body,
+// written to a unique exclusive-create temporary .js file next to nothing it can clobber.
 function checkModifiedScriptBlocks(original, patched, filePath) {
     const failures = [];
     const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/g;
@@ -160,13 +192,18 @@ function checkModifiedScriptBlocks(original, patched, filePath) {
         const body = m[2];
         if (original.includes(body)) continue; // untouched block
         const isModule = /type\s*=\s*["']module["']/.test(m[1]);
-        const tmp = `${filePath}.syntmp.${isModule ? "mjs" : "js"}`;
+        let tmp;
         try {
-            writeFileSync(tmp, body);
+            tmp = writeTempFileExclusive(path.dirname(filePath), path.basename(filePath), isModule ? ".syntmp.mjs" : ".syntmp.js", body);
             const r = spawnSync(process.execPath, ["--check", tmp], { encoding: "utf8" });
             if (r.status !== 0) failures.push(`script block #${re.lastIndex}: ${(r.stderr || "").trim()}`);
+        } catch (e) {
+            failures.push(`could not create syntax-check temporary file: ${e.message}`);
         } finally {
-            try { unlinkSync(tmp); } catch {}
+            if (tmp) {
+                const cleanupErr = removeTempFile(tmp);
+                if (cleanupErr) failures.push(`could not remove temporary file ${tmp}: ${cleanupErr.message}`);
+            }
         }
     }
     return failures;
@@ -209,6 +246,7 @@ async function main() {
     }
 
     let hadError = false;
+    let foundAny = false; // at least one target file was found and successfully read
     for (let fi = 0; fi < TARGETS.length; fi++) {
         const name = TARGETS[fi];
         const spec = SPECS[name];
@@ -217,10 +255,16 @@ async function main() {
         let src;
         try {
             src = readFileSync(file, "utf8");
-        } catch {
-            console.log(`   not found — skipped\n`);
+        } catch (e) {
+            if (e && e.code === "ENOENT") {
+                console.log(`   not found — skipped\n`);
+            } else {
+                console.error(`   ✖ ${name} could not be read — ${e.message}\n`);
+                hadError = true;
+            }
             continue;
         }
+        foundAny = true;
 
         const list = discoverThemes(src);
         if (!spec.detect(src) || !list.length) {
@@ -253,9 +297,16 @@ async function main() {
             if (spec.detect(patched) !== choice) throw new Error("post-patch check read back an unexpected value");
             const errs = checkModifiedScriptBlocks(src, patched, file);
             if (errs.length) throw new Error("patched script block(s) failed a syntax check:\n     " + errs.join("\n     "));
-            const tmp = file + ".tmp";
-            writeFileSync(tmp, patched);
-            renameSync(tmp, file);
+            // Same-directory unique temp + rename keeps the replacement atomic, and the
+            // exclusive create can never overwrite an existing file.
+            const tmp = writeTempFileExclusive(path.dirname(file), path.basename(file), ".tmp", patched);
+            try {
+                renameSync(tmp, file);
+            } catch (renameErr) {
+                const cleanupErr = removeTempFile(tmp);
+                if (cleanupErr) console.error(`   ⚠ ${name}: could not remove temporary file ${tmp} — remove it manually (${cleanupErr.message})`);
+                throw renameErr;
+            }
             console.log(`   ✔ default set to ${choice}\n`);
         } catch (e) {
             console.error(`   ✖ ${name} was NOT modified — ${e.message}\n`);
@@ -263,6 +314,10 @@ async function main() {
         }
     }
     rl.close();
+    if (!foundAny) {
+        console.error(`✖ none of ${TARGETS.join(", ")} was found (and readable) in ${dir} — nothing to do`);
+        return 1;
+    }
     return hadError ? 1 : 0;
 }
 

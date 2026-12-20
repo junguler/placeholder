@@ -9018,7 +9018,7 @@ function setupEventListeners() {
     initBtnLabelFit();
     document.getElementById("skipDeadToggle").addEventListener("change", (e) => {
         skipDeadStreams = e.target.checked;
-        store.setItem(SKIPDEAD_KEY, skipDeadStreams ? "1" : "0");
+        try { store.setItem(SKIPDEAD_KEY, skipDeadStreams ? "1" : "0"); } catch (err) { swallow(err); }
     });
     document.getElementById("playlistToPlayerToggle").addEventListener("change", (e) => {
         playlistToPlayer = e.target.checked;

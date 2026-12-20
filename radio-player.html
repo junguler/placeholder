@@ -8132,6 +8132,12 @@ function renderSongsList() {
             })
             .join("") + (rows.length > 200 ? `<div class="songs-empty">Showing the newest 200 of ${rows.length}.</div>` : "");
 }
+// Shared row match test: a playlist row matches the active search exactly the way
+// renderPlaylistList counts matches (position number + title, case-insensitive substring).
+function playlistRowMatches(i, q) {
+    const t = currentPlaylist[i].title || currentPlaylist[i].url || "";
+    return !q || (String(i + 1) + " " + t).toLowerCase().includes(q);
+}
 function renderPlaylistList() {
     const body = document.getElementById("playlistListBody");
     if (!body) return;
@@ -8144,14 +8150,10 @@ function renderPlaylistList() {
     // The whole playlist is scanned so the match count is exact, but only the first 500
     // matching entries are rendered; the track now playing is kept reachable by adding it
     // as one extra row when it falls outside those first 500 matches.
-    const matchesQ = (i) => {
-        const t = currentPlaylist[i].title || currentPlaylist[i].url || "";
-        return !q || (String(i + 1) + " " + t).toLowerCase().includes(q);
-    };
     const rows = [];
     let shown = 0, matched = 0, curRendered = false;
     for (let i = 0; i < total; i++) {
-        if (!matchesQ(i)) continue;
+        if (!playlistRowMatches(i, q)) continue;
         matched++;
         if (shown >= 500) continue;
         shown++;
@@ -8159,7 +8161,7 @@ function renderPlaylistList() {
         rows.push(`<button type="button" class="plist-row${i === currentPlaylistIndex ? " current" : ""}" data-idx="${i}"${i === currentPlaylistIndex ? ' aria-current="true"' : ""}><span class="plist-num">${i + 1}</span><span class="plist-title">${escapeHtml(currentPlaylist[i].title || currentPlaylist[i].url || "")}</span></button>`);
     }
     const cur = currentPlaylistIndex;
-    const curAdded = cur >= 0 && cur < total && !curRendered && matchesQ(cur);
+    const curAdded = cur >= 0 && cur < total && !curRendered && playlistRowMatches(cur, q);
     if (curAdded) {
         const t = currentPlaylist[cur].title || currentPlaylist[cur].url || "";
         rows.push(`<button type="button" class="plist-row current" data-idx="${cur}" aria-current="true"><span class="plist-num">${cur + 1}</span><span class="plist-title">${escapeHtml(t)}</span></button>`);
@@ -8170,8 +8172,10 @@ function renderPlaylistList() {
         : '<div class="songs-empty">No matches.</div>';
 }
 // Moves the highlight to the track now playing (and keeps it in view) without rebuilding the list.
-// If the track is not among the rendered rows (e.g. playback moved past the first 500 matches),
-// the list is rebuilt once, since renderPlaylistList always keeps the playing track reachable.
+// If the track is not among the rendered rows, the list is rebuilt once so the playing track is
+// appended, highlighted and scrolled into view — but only when the track actually matches the
+// active search: if the query filters it out, the filtered results and their scroll position
+// are left untouched.
 function syncPlaylistListCurrent(scroll) {
     const m = document.getElementById("playlistModal");
     if (!m || !m.classList.contains("active")) return;
@@ -8183,9 +8187,12 @@ function syncPlaylistListCurrent(scroll) {
     let cur = body.querySelector(`.plist-row[data-idx="${currentPlaylistIndex}"]`);
     let rebuilt = false;
     if (!cur && currentPlaylistIndex >= 0 && currentPlaylistIndex < currentPlaylist.length) {
-        rebuilt = true;
-        renderPlaylistList();
-        cur = body.querySelector(`.plist-row[data-idx="${currentPlaylistIndex}"]`);
+        const q = (document.getElementById("playlistSearch").value || "").trim().toLowerCase();
+        if (playlistRowMatches(currentPlaylistIndex, q)) {
+            rebuilt = true;
+            renderPlaylistList();
+            cur = body.querySelector(`.plist-row[data-idx="${currentPlaylistIndex}"]`);
+        }
     }
     if (cur) {
         cur.classList.add("current");

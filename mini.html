@@ -2476,15 +2476,38 @@ document.addEventListener("click", (e) => {
 });
 
 /* ------------------------------ small windows (keys, preview an index) ------------------------------ */
+// Focus bookkeeping for the small .overlay.win dialogs: remember the element that had focus
+// when a window opens and put focus back on it when the window closes (the same contract the
+// file-preview modal already follows with modalReturnFocus).
+function winOpened(w) { w._returnFocus = document.activeElement; }
+function winClosed(w) {
+    const el = w._returnFocus;
+    w._returnFocus = null;
+    if (el && document.contains(el)) {
+        try { el.focus(); } catch (e) { /* trigger may have been removed */ }
+    }
+}
 function makeWindow(id, title, bodyHtml) {
     const w = document.createElement("div");
-    // role="dialog" without aria-modal: these small windows do not hide the page, so the
-    // background must stay readable by screen readers (unlike the file-preview modal).
-    w.className = "overlay win"; w.id = id; w.setAttribute("role", "dialog"); w.setAttribute("aria-label", title);
+    // These windows sit on the full-screen .overlay treatment and behave like modal dialogs,
+    // so they carry aria-modal="true" and trap Tab focus just like the file-preview modal.
+    w.className = "overlay win"; w.id = id; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", title);
     w.innerHTML = '<div class="modal"><div class="modal-header"><div class="modal-title">' + escapeHtml(title) + '</div><div class="modal-actions"><button type="button" class="icon-btn" data-win-close aria-label="Close" title="Close">' + icons.close + '</button></div></div><div class="modal-body">' + bodyHtml + "</div></div>";
     w.addEventListener("click", (e) => {
-        if (e.target.closest && e.target.closest("[data-win-close]")) { w.classList.remove("active"); return; }
-        if (e.target === w && store.getItem("closeOutside") === "1") w.classList.remove("active");
+        if (e.target.closest && e.target.closest("[data-win-close]")) { w.classList.remove("active"); winClosed(w); return; }
+        if (e.target === w && store.getItem("closeOutside") === "1") { w.classList.remove("active"); winClosed(w); }
+    });
+    /* Tab trap: while the window is open, keyboard focus stays inside it (aria-modal="true"). */
+    w.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab" || !w.classList.contains("active")) return;
+        const focusables = Array.from(w.querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]'))
+            .filter((el) => !el.disabled && el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const inside = w.contains(document.activeElement);
+        if (!inside || (!e.shiftKey && document.activeElement === last)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     });
     document.body.appendChild(w);
     return w;
@@ -2499,7 +2522,7 @@ const keysWin = makeWindow("keysWin", "Keyboard shortcuts",
     "<tr><td>ext:m3u</td><td>Only these extensions (comma list)</td></tr><tr><td>size:&gt;1mb</td><td>Size filter (&gt;, &lt;, or a..b)</td></tr>" +
     "<tr><td>newer:7d</td><td>Changed within 7d / 2w / 3m / 1y (older: too)</td></tr><tr><td>in:jazz</td><td>Match inside the whole path</td></tr>" +
     "<tr><td>type:folder</td><td>Folders or files only</td></tr><tr><td>-word</td><td>Leave out matches</td></tr><tr><td>sort:size</td><td>name, size, new, old</td></tr></table>");
-$("keysBtn").addEventListener("click", () => { keysWin.classList.add("active"); keysWin.querySelector("[data-win-close]").focus(); });
+$("keysBtn").addEventListener("click", () => { winOpened(keysWin); keysWin.classList.add("active"); keysWin.querySelector("[data-win-close]").focus(); });
 
 /* Escape closes the topmost thing; "/" jumps to search. */
 document.addEventListener("keydown", (e) => {
@@ -2507,7 +2530,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
         if (settingsMenu.classList.contains("open")) { toggleSettings(false); return; }
         const wins = Array.from(document.querySelectorAll(".overlay.win.active"));
-        if (wins.length) { wins[wins.length - 1].classList.remove("active"); return; }
+        if (wins.length) { const w = wins[wins.length - 1]; w.classList.remove("active"); winClosed(w); return; }
         const ov = document.querySelector(".ov.open");
         if (ov) { ov.classList.remove("open"); return; }
         if (document.activeElement === $("search") && $("search").value) { $("search").value = ""; onSearchInput(); return; }
@@ -2865,6 +2888,14 @@ function exportFavoritesM3u() {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
+/* The folder panel is also closed automatically when a folder is picked, so every path that
+   opens or closes #treePanel goes through this helper, which keeps #treeToggle's
+   aria-expanded attribute in sync with the panel's real state. */
+function setTreePanel(open) {
+    $("treePanel").classList.toggle("open", !!open);
+    $("treeToggle").setAttribute("aria-expanded", String(!!open));
+}
+
 /* ------------------------------ clicks ------------------------------ */
 document.addEventListener("click", (e) => {
     const t = e.target;
@@ -2905,7 +2936,7 @@ document.addEventListener("click", (e) => {
     if (treeItem) {
         const p = treeItem.getAttribute("data-path");
         navigateTo(p ? p.split("/") : []);
-        $("treePanel").classList.remove("open");
+        setTreePanel(false);
         return;
     }
     const row = t.closest(".row");
@@ -2927,8 +2958,7 @@ document.addEventListener("keydown", (e) => {
     }
 });
 $("treeToggle").addEventListener("click", () => {
-    const open = $("treePanel").classList.toggle("open");
-    $("treeToggle").setAttribute("aria-expanded", String(open));
+    setTreePanel(!$("treePanel").classList.contains("open"));
 });
 
 /* =====================================================================================
@@ -4558,6 +4588,7 @@ function openPreviewWin() {
     $("pvStop").hidden = !PREVIEW.active;
     $("pvLoad").textContent = PREVIEW.active ? "Load another" : "Load";
     pvStatus(PREVIEW.active ? "Previewing " + PREVIEW.label + "\nFiles are read from " + SRC.raw : "");
+    winOpened(pvWin);
     pvWin.classList.add("active");
     setTimeout(() => $("pvJson").focus(), 30);
 }

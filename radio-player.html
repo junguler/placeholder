@@ -5358,7 +5358,7 @@ function playerControlsHTML() {
           <div class="player-seek-row">
             <span class="player-time" id="playerCurTime">0:00</span>
             <input type="range" class="player-seek" id="playerSeek" min="0" max="1000" value="0" step="1" aria-label="Seek" aria-valuetext="0:00" disabled />
-            <span class="player-time" id="playerDurTime" role="button" tabindex="0" aria-label="Jump to live">--:--</span>
+            <span class="player-time" id="playerDurTime">--:--</span>
           </div>
           <div class="player-controls-row">
             <button type="button" class="playlist-btn prev-btn" id="playlistPrev" title="Previous track" aria-label="Previous track" disabled>${icons.prevCtl}</button>
@@ -5462,6 +5462,22 @@ function wireMediaControls(mediaEl) {
         else seek.style.setProperty("--seek-cache", Math.max(seek.value / 10, parseFloat(seek.style.getPropertyValue("--seek-cache")) || 0) + "%");
     }
     let cachePctNow = 0;
+    // The duration label doubles as the "Jump to live" control only while playback is actually
+    // behind the live edge (.is-behind); in every other state it is ordinary text, so the
+    // button role, tabbability and accessible name are toggled with that state.
+    function setJumpLiveUI(on) {
+        const isBtn = durTimeEl.getAttribute("role") === "button";
+        if (!!on === isBtn) return;
+        if (on) {
+            durTimeEl.setAttribute("role", "button");
+            durTimeEl.setAttribute("tabindex", "0");
+            durTimeEl.setAttribute("aria-label", "Jump to live");
+        } else {
+            durTimeEl.removeAttribute("role");
+            durTimeEl.removeAttribute("tabindex");
+            durTimeEl.removeAttribute("aria-label");
+        }
+    }
     function syncSeekBar() {
         syncSeekBarInner();
         paintSeek(cachePctNow);
@@ -5471,6 +5487,7 @@ function wireMediaControls(mediaEl) {
         const dur = mediaEl.duration;
         durTimeEl.classList.remove("is-live", "is-behind");
         if (isFinite(dur) && dur > 0) {
+            setJumpLiveUI(false);
             durTimeEl.removeAttribute("title");
             seek.disabled = false;
             durTimeEl.textContent = formatTime(dur);
@@ -5491,10 +5508,12 @@ function wireMediaControls(mediaEl) {
                 durTimeEl.textContent = "LIVE";
                 durTimeEl.classList.add("is-live");
                 durTimeEl.classList.remove("is-behind");
+                setJumpLiveUI(false);
                 durTimeEl.removeAttribute("title");
             } else {
                 durTimeEl.textContent = "-" + formatTime(behind);
                 durTimeEl.classList.add("is-behind");
+                setJumpLiveUI(true);
                 durTimeEl.title = "Jump to live";
             }
             const ax = mediaEl._waveAxis && mediaEl._waveAxis(range); // waveform on: the minute around the playhead in detail, the rest condensed
@@ -5507,6 +5526,7 @@ function wireMediaControls(mediaEl) {
             seek.value = streamStopped ? 0 : 1000;
             durTimeEl.textContent = streamStopped ? "--:--" : "LIVE";
             if (!streamStopped) durTimeEl.classList.add("is-live");
+            setJumpLiveUI(false);
             seek.setAttribute("aria-valuetext", streamStopped ? "stopped" : "live");
         }
     }
@@ -8121,20 +8141,37 @@ function renderPlaylistList() {
         body.innerHTML = '<div class="songs-empty">No playlist is loaded.</div>';
         return;
     }
-    const rows = [];
-    let shown = 0;
-    for (let i = 0; i < total && shown < 500; i++) {
+    // The whole playlist is scanned so the match count is exact, but only the first 500
+    // matching entries are rendered; the track now playing is kept reachable by adding it
+    // as one extra row when it falls outside those first 500 matches.
+    const matchesQ = (i) => {
         const t = currentPlaylist[i].title || currentPlaylist[i].url || "";
-        if (q && !(String(i + 1) + " " + t).toLowerCase().includes(q)) continue;
+        return !q || (String(i + 1) + " " + t).toLowerCase().includes(q);
+    };
+    const rows = [];
+    let shown = 0, matched = 0, curRendered = false;
+    for (let i = 0; i < total; i++) {
+        if (!matchesQ(i)) continue;
+        matched++;
+        if (shown >= 500) continue;
         shown++;
-        rows.push(`<button type="button" class="plist-row${i === currentPlaylistIndex ? " current" : ""}" data-idx="${i}"${i === currentPlaylistIndex ? ' aria-current="true"' : ""}><span class="plist-num">${i + 1}</span><span class="plist-title">${escapeHtml(t)}</span></button>`);
+        if (i === currentPlaylistIndex) curRendered = true;
+        rows.push(`<button type="button" class="plist-row${i === currentPlaylistIndex ? " current" : ""}" data-idx="${i}"${i === currentPlaylistIndex ? ' aria-current="true"' : ""}><span class="plist-num">${i + 1}</span><span class="plist-title">${escapeHtml(currentPlaylist[i].title || currentPlaylist[i].url || "")}</span></button>`);
+    }
+    const cur = currentPlaylistIndex;
+    const curAdded = cur >= 0 && cur < total && !curRendered && matchesQ(cur);
+    if (curAdded) {
+        const t = currentPlaylist[cur].title || currentPlaylist[cur].url || "";
+        rows.push(`<button type="button" class="plist-row current" data-idx="${cur}" aria-current="true"><span class="plist-num">${cur + 1}</span><span class="plist-title">${escapeHtml(t)}</span></button>`);
     }
     body.style.setProperty("--plist-num-w", String(total).length + "ch");
     body.innerHTML = rows.length
-        ? rows.join("") + (shown < total ? `<div class="songs-empty">Showing the first 500 of ${total}. Type to narrow it down.</div>` : "")
+        ? rows.join("") + (matched > 500 ? `<div class="songs-empty">Showing the first 500 of ${matched} matching tracks${curAdded ? ", plus the track now playing" : ""}. Type to narrow it down.</div>` : "")
         : '<div class="songs-empty">No matches.</div>';
 }
 // Moves the highlight to the track now playing (and keeps it in view) without rebuilding the list.
+// If the track is not among the rendered rows (e.g. playback moved past the first 500 matches),
+// the list is rebuilt once, since renderPlaylistList always keeps the playing track reachable.
 function syncPlaylistListCurrent(scroll) {
     const m = document.getElementById("playlistModal");
     if (!m || !m.classList.contains("active")) return;
@@ -8143,11 +8180,17 @@ function syncPlaylistListCurrent(scroll) {
         r.classList.remove("current");
         r.removeAttribute("aria-current");
     });
-    const cur = body.querySelector(`.plist-row[data-idx="${currentPlaylistIndex}"]`);
+    let cur = body.querySelector(`.plist-row[data-idx="${currentPlaylistIndex}"]`);
+    let rebuilt = false;
+    if (!cur && currentPlaylistIndex >= 0 && currentPlaylistIndex < currentPlaylist.length) {
+        rebuilt = true;
+        renderPlaylistList();
+        cur = body.querySelector(`.plist-row[data-idx="${currentPlaylistIndex}"]`);
+    }
     if (cur) {
         cur.classList.add("current");
         cur.setAttribute("aria-current", "true");
-        if (scroll) cur.scrollIntoView({ block: "center" });
+        if (scroll || rebuilt) cur.scrollIntoView({ block: "center" });
     }
 }
 function playlistRowClick(e) {
@@ -12216,19 +12259,31 @@ function railUrl(i) { const it = currentPlaylist[i] || {}; return String(it.url 
 function railFill() {
     const list = $("galList"), total = currentPlaylist.length, q = railQuery.trim().toLowerCase();
     const parts = [];
-    let first = -1, shown = 0;
-    for (let i = 0; i < total && shown < 500; i++) {
+    // The whole playlist is scanned so the match count is exact, but only the first 500
+    // matching entries are rendered; the track now playing is kept reachable by adding it
+    // as one extra entry when it falls outside those first 500 matches.
+    let first = -1, shown = 0, matched = 0, curRendered = false;
+    for (let i = 0; i < total; i++) {
         const t = railTitle(i);
         if (q && !t.toLowerCase().includes(q)) continue;
+        matched++;
+        if (shown >= 500) continue;
         if (first < 0) first = i;
         const cur = i === currentPlaylistIndex;
+        if (cur) curRendered = true;
         shown++;
         parts.push(`<button type="button" class="gal-item${cur ? " active" : ""}" data-i="${i}" tabindex="${cur ? 0 : -1}"${cur ? ' aria-current="true"' : ""} title="${escapeHtml(t)}"><span class="gal-num">${i + 1}</span><span class="gal-name">${escapeHtml(t)}</span></button>`);
+    }
+    const cur = currentPlaylistIndex;
+    const curAdded = cur >= 0 && cur < total && !curRendered && (!q || railTitle(cur).toLowerCase().includes(q));
+    if (curAdded) {
+        const t = railTitle(cur);
+        parts.push(`<button type="button" class="gal-item active" data-i="${cur}" tabindex="0" aria-current="true" title="${escapeHtml(t)}"><span class="gal-num">${cur + 1}</span><span class="gal-name">${escapeHtml(t)}</span></button>`);
     }
     list.innerHTML = (parts.length
         ? parts.join("")
         : `<div class="gal-empty">${total ? "No matches." : "Your playlist shows up here."}</div>`)
-        + (shown < total ? `<div class="gal-empty">Showing the first 500 of ${total}. Type to narrow it down.</div>` : "");
+        + (matched > 500 ? `<div class="gal-empty">Showing the first 500 of ${matched} matching tracks${curAdded ? ", plus the track now playing" : ""}. Type to narrow it down.</div>` : "");
     if (first >= 0 && !list.querySelector('[tabindex="0"]')) list.firstElementChild.tabIndex = 0;
     railHealth();
 }
@@ -12254,7 +12309,16 @@ function syncRail() {
     if (railIdx !== currentPlaylistIndex) {
         const prev = list.querySelector(".gal-item.active");
         if (prev) { prev.classList.remove("active"); prev.removeAttribute("aria-current"); prev.tabIndex = -1; }
-        const cur = list.querySelector(`.gal-item[data-i="${currentPlaylistIndex}"]`);
+        let cur = list.querySelector(`.gal-item[data-i="${currentPlaylistIndex}"]`);
+        if (!cur && currentPlaylistIndex >= 0 && currentPlaylistIndex < total) {
+            // Playback moved to a track that is not among the rendered entries (e.g. past the
+            // first 500 matches): re-fill so it stays represented, highlighted and in view.
+            const qn = railQuery.trim().toLowerCase();
+            if (!qn || railTitle(currentPlaylistIndex).toLowerCase().includes(qn)) {
+                railFill();
+                cur = list.querySelector(`.gal-item[data-i="${currentPlaylistIndex}"]`);
+            }
+        }
         if (cur) { cur.classList.add("active"); cur.setAttribute("aria-current", "true"); cur.tabIndex = 0; cur.scrollIntoView({ block: "nearest" }); }
         railIdx = currentPlaylistIndex;
     }

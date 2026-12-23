@@ -193,13 +193,17 @@ jobs:
           function files(dir) {
             const out = [];
             for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-              if ([".git", ".github", "node_modules"].includes(e.name)) continue;
+              if ([".git", "node_modules"].includes(e.name)) continue;
               const p = path.join(dir, e.name);
               if (e.isDirectory()) out.push(...files(p));
               else if (e.isFile() && /\.(js|mjs|cjs|css)$/i.test(e.name)) out.push(p);
             }
             return out.sort();
           }
+
+          // Build and maintenance scripts are validated but never rewritten; the rest are site assets.
+          const keepAsIs = file => file.startsWith(".github" + path.sep) ||
+            ["generate_index.js", "set-default-theme.js"].includes(file);
 
           function checkJs(code, file, isModule) {
             const r = spawnSync(process.execPath, ["--check", `--input-type=${isModule ? "module" : "commonjs"}`],
@@ -217,8 +221,8 @@ jobs:
               if (isCss) postcss.parse(source, { from: file });
               else checkJs(source, file, isModule);
 
-              // Already-minified files are validated but left as they are.
-              if (/\.min\.(js|css)$/i.test(file) || !source.trim()) continue;
+              // Already-minified files are also left as they are.
+              if (keepAsIs(file) || /\.min\.(js|css)$/i.test(file) || !source.trim()) continue;
 
               let result;
               if (isCss) {

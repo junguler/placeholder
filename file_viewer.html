@@ -8631,16 +8631,18 @@ async function finishFullIndex(firstTry) {
 // The button in the "index failed" note: re-run the loader of the index that is on
 // screen — the preview's own source while a preview is active, the home one otherwise.
 function retryFullIndex() {
-    if (!fileIndex || !fileIndex.partial) return;
+    // Only a failed load can be retried, so a second click while one runs does nothing.
+    if (!fileIndex || !fileIndex.partial || !activeFullFailed()) return;
+    const preview = PREVIEW.active && PREVIEW.url;
+    if (preview) previewFullFailed = false;
+    else homeFullFailed = false;
     render();
-    if (PREVIEW.active && PREVIEW.url) {
-        previewFullFailed = false;
+    if (preview) {
         const res = { url: PREVIEW.url, full: fetchPreviewJson(PREVIEW.url) };
         res.full.catch(() => {});
         PREVIEW.pending = res;
         previewFinishFull(res);
     } else {
-        homeFullFailed = false;
         finishFullIndex();
     }
 }

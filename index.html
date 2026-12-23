@@ -53,6 +53,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
+      padding: 0;
+      font-family: inherit;
       height: 18px;
       border: 1px solid CanvasText;
       background: color-mix(in srgb, CanvasText 12%, Canvas);
@@ -120,7 +123,7 @@
 </head>
 <body>
   <nav id="switcher" aria-label="Pages">
-    <div id="drag-handle" title="Drag to move" aria-label="Drag to move">:::</div>
+    <button type="button" id="drag-handle" title="Drag or use arrow keys to move" aria-label="Move page switcher: drag or use arrow keys">:::</button>
     <div id="pages">
       <span id="status">Loading pages.txt...</span>
     </div>
@@ -156,14 +159,7 @@
 
     handle.addEventListener('pointermove', (e) => {
       if (!dragging) return;
-      const rect = switcher.getBoundingClientRect();
-      const maxX = Math.max(8, window.innerWidth - rect.width - 8);
-      const maxY = Math.max(8, window.innerHeight - rect.height - 8);
-      const nextX = Math.min(Math.max(8, e.clientX - offsetX), maxX);
-      const nextY = Math.min(Math.max(8, e.clientY - offsetY), maxY);
-
-      switcher.style.left = `${nextX}px`;
-      switcher.style.top = `${nextY}px`;
+      moveTo(e.clientX - offsetX, e.clientY - offsetY);
     });
 
     function stopDrag(e) {
@@ -177,14 +173,32 @@
     handle.addEventListener('pointerup', stopDrag);
     handle.addEventListener('pointercancel', stopDrag);
 
-    // Keep a dragged switcher reachable after a resize or rotation.
-    window.addEventListener('resize', () => {
-      if (!switcher.style.left) return;
+    // Position the switcher, keeping it inside the window.
+    function moveTo(x, y) {
       const rect = switcher.getBoundingClientRect();
       const maxX = Math.max(8, window.innerWidth - rect.width - 8);
       const maxY = Math.max(8, window.innerHeight - rect.height - 8);
-      switcher.style.left = `${Math.min(rect.left, maxX)}px`;
-      switcher.style.top = `${Math.min(rect.top, maxY)}px`;
+      switcher.style.left = `${Math.min(Math.max(8, x), maxX)}px`;
+      switcher.style.top = `${Math.min(Math.max(8, y), maxY)}px`;
+      switcher.style.right = 'auto';
+      switcher.style.bottom = 'auto';
+    }
+
+    // Arrow keys move the focused handle; Shift takes bigger steps.
+    handle.addEventListener('keydown', (e) => {
+      const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!dir) return;
+      e.preventDefault();
+      const step = e.shiftKey ? 48 : 12;
+      const rect = switcher.getBoundingClientRect();
+      moveTo(rect.left + dir[0] * step, rect.top + dir[1] * step);
+    });
+
+    // Keep a moved switcher reachable after a resize or rotation.
+    window.addEventListener('resize', () => {
+      if (!switcher.style.left) return;
+      const rect = switcher.getBoundingClientRect();
+      moveTo(rect.left, rect.top);
     });
 
     function toLabel(entry) {

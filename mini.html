@@ -1040,7 +1040,7 @@ const expandedFolders = new Set();
 function isSafeBranch(b) {
     return typeof b === "string" && b.length <= 200
         && /^[A-Za-z0-9_](?:[\w.-]*[\w-])?(?:\/[A-Za-z0-9_](?:[\w.-]*[\w-])?)*$/.test(b)
-        && !b.includes("..") && !/(^|\/)\.lock$/i.test(b);
+        && !b.includes("..") && !/\.lock(\/|$)/i.test(b);
 }
 // The repo/branch an index says it was built from (null when the index carries no usable
 // metadata, e.g. a third-party file_index.json).
@@ -4706,6 +4706,13 @@ function pvResolveBase(filesIn, spec, hitUrl, data) {
         else if ((m = /^https:\/\/([^.]+)\.github\.io\/([^/]*)/i.exec(hitUrl))) { user = m[1]; name = m[2] && !/\.json$/i.test(m[2]) ? m[2] : m[1] + ".github.io"; }
         else return { raw: hitUrl.replace(/[^/]*$/, ""), alt: "", repo: SRC.repo, branch: SRC.branch, label: hitUrl };
     }
+    // A URL-derived ref can swallow folders ("main/docs"). When the index's own branch is
+    // its leading part, use that as the branch; raw keeps the URL's directory.
+    let dir = "";
+    if (!f && !spec && branch) {
+        const src = srcFromIndex(data);
+        if (src && src.repo.toLowerCase() === (user + "/" + name).toLowerCase() && branch.startsWith(src.branch + "/")) { dir = branch; branch = src.branch; }
+    }
     if (!branch || !isSafeBranch(branch)) {
         // The index knows the branch it was built from; main+master-fallback only for an
         // index without usable metadata (or an unparseable URL branch).
@@ -4713,7 +4720,7 @@ function pvResolveBase(filesIn, spec, hitUrl, data) {
         if (src && src.repo.toLowerCase() === (user + "/" + name).toLowerCase()) branch = src.branch;
     }
     if (!branch || !isSafeBranch(branch)) { branch = "main"; alt = rawBase(user, name, "master"); }
-    return { raw: rawBase(user, name, branch), alt, repo: user + "/" + name, branch, label: user + "/" + name + (branch && !alt ? "@" + branch : "") };
+    return { raw: rawBase(user, name, dir || branch), alt, repo: user + "/" + name, branch, label: user + "/" + name + (branch && !alt ? "@" + branch : "") };
 }
 async function pvLoad() {
     if (PREVIEW.busy) return;

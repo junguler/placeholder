@@ -8604,9 +8604,15 @@ function applyFullIndex(full) {
     TWIN.refresh();
     if (document.getElementById("statsModal").classList.contains("active")) renderLibraryStats();
 }
-// Set when the full index failed every attempt: sub-folders of the lean tree would
-// otherwise sit on eternal loading skeletons. Cleared by a retry or a successful load.
-let fullIndexFailed = false;
+// Failure state of the two possible "full index" sources, kept apart: the hosted home
+// library and the active preview each report their own outcome, so a background or
+// stale request can never flip the flag of the index that is actually on screen. A
+// home failure stays parked while a preview is up and reappears after exiting it.
+let homeFullFailed = false;
+let previewFullFailed = false;
+// Which flag render() must consult: the preview's own when one is active, the home
+// library's otherwise.
+function activeFullFailed() { return PREVIEW.active ? previewFullFailed : homeFullFailed; }
 async function finishFullIndex(firstTry) {
     let full = null;
     for (let attempt = 0; attempt < 2 && !full; attempt++) {
@@ -8616,20 +8622,28 @@ async function finishFullIndex(firstTry) {
             if (!attempt) await new Promise((r) => setTimeout(r, 3000));
         }
     }
-    if (full && full.root) { fullIndexFailed = false; applyFullIndex(full); }
-    else { fullIndexFailed = true; if (fileIndex && fileIndex.partial) render(); }
+    if (full && full.root) { homeFullFailed = false; applyFullIndex(full); } // applyFullIndex parks it while a preview is up
+    else {
+        homeFullFailed = true;
+        // A preview owns the screen: keep the failure parked for exitPreview, don't touch its UI.
+        if (!PREVIEW.active && fileIndex && fileIndex.partial) render();
+    }
 }
-// The button in the "index failed" note: re-run the same loader the page started with.
+// The button in the "index failed" note: re-run the loader of the index that is on
+// screen — the preview's own source while a preview is active, the home one otherwise.
 function retryFullIndex() {
     if (!fileIndex || !fileIndex.partial) return;
-    fullIndexFailed = false;
     render();
     if (PREVIEW.active && PREVIEW.url) {
+        previewFullFailed = false;
         const res = { url: PREVIEW.url, full: fetchPreviewJson(PREVIEW.url) };
         res.full.catch(() => {});
         PREVIEW.pending = res;
         previewFinishFull(res);
-    } else finishFullIndex();
+    } else {
+        homeFullFailed = false;
+        finishFullIndex();
+    }
 }
 async function init() {
     loadSettings();
@@ -10373,7 +10387,7 @@ function render() {
 
     // Show a placeholder in folders until the full index arrives, then render again.
     if (fileIndex.partial && !searchQuery && currentPath.length > 0) {
-        if (fullIndexFailed) {
+        if (activeFullFailed()) {
             // Both full-index attempts failed: say so instead of skeletons that never end.
             mainEl.innerHTML = '<div class="index-failed-note">The full file index could not be loaded, so folders cannot open right now. ' +
                 '<button type="button" class="theme-reset-btn" id="retryFullIndexBtn">Retry</button></div>';
@@ -19345,13 +19359,14 @@ async function previewFinishFull(res) {
     }
     if (!full) {
         // Both attempts failed: mark it so a folder in this preview shows the retry note
-        // (render's partial branch) instead of skeletons that never end. A newer preview
-        // that has since taken over reports its own outcome.
-        if (PREVIEW.pending === res) fullIndexFailed = true;
+        // (render's partial branch) instead of skeletons that never end. Only the request
+        // that is still the active preview's own may report the outcome: a stale preview's
+        // late failure must not touch the one that superseded it.
+        if (PREVIEW.pending === res) { previewFullFailed = true; if (PREVIEW.active) render(); }
         return;
     }
-    fullIndexFailed = false;
-    if (PREVIEW.pending !== res) return;
+    if (PREVIEW.pending !== res) return; // superseded: the newer preview reports its own outcome
+    previewFullFailed = false;
     PREVIEW.pending = null;
     const parked = installPreviewIndex(full);
     if (parked) { TWIN.refresh(); return; }
@@ -19390,7 +19405,7 @@ function previewPathExists(pathArr) {
 function enterPreview(index, url, base, pending, radioSet) {
     if (document.getElementById("modal").classList.contains("active")) closeModal();
     const parked = installPreviewIndex(index);
-    fullIndexFailed = false; // the preview's own full index has not been attempted yet
+    previewFullFailed = false; // the preview's own full index has not been attempted yet; the home failure stays parked for exit
     PREVIEW.active = true; PREVIEW.url = url; PREVIEW.base = base; PREVIEW.label = previewLabel(base); PREVIEW.pending = pending || null;
     PREVIEW.radioSet = radioSet || new Set();
     fetchCache.clear();

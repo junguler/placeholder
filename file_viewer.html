@@ -3138,6 +3138,11 @@ html:not([data-vivid]) .theme-btn.active {
 }
 html:not([data-vivid]) .theme-btn.active svg { color: var(--accent-text); }
 html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-text) !important; }
+/* Narrow phones: the toolbar wraps instead of running off the screen. */
+@media (max-width: 420px) {
+    body.twin-on .header-actions,
+    body .header-actions > .header-tools { flex: 1 1 100%; flex-wrap: wrap; max-width: 100%; min-width: 0; }
+}
 </style>
 </head>
 <body>
@@ -5673,12 +5678,6 @@ function applyHueCycle() {
     de.style.setProperty("--hue-cycle-period", s.period + "s");
     de.style.setProperty("--hue-cycle-deg", s.deg + "deg");
     de.style.setProperty("--hue-cycle-steps", String(s.steps));
-}
-function setHueCycleSetting(patch) {
-    const s = Object.assign(hueCycleRead(), patch);
-    try { store.setItem(HUE_CYCLE_KEY, JSON.stringify(s)); } catch (e) { swallow(e); }
-    applyHueCycle();
-    return s;
 }
 function renderIntensityBar() {
     const wrap = document.getElementById("colorIntensityControl");

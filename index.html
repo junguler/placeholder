@@ -103,7 +103,14 @@
       font-weight: 600;
     }
 
-    #status {
+    #drag-handle:focus-visible,
+    .page-bar:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
+
+    #status,
+    .status {
       padding: 5px 10px;
       font-size: 12px;
       background: Canvas;
@@ -170,6 +177,16 @@
     handle.addEventListener('pointerup', stopDrag);
     handle.addEventListener('pointercancel', stopDrag);
 
+    // Keep a dragged switcher reachable after a resize or rotation.
+    window.addEventListener('resize', () => {
+      if (!switcher.style.left) return;
+      const rect = switcher.getBoundingClientRect();
+      const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+      switcher.style.left = `${Math.min(rect.left, maxX)}px`;
+      switcher.style.top = `${Math.min(rect.top, maxY)}px`;
+    });
+
     function toLabel(entry) {
       return entry.replace(/\.html?$/i, '').replace(/[-_]+/g, ' ');
     }
@@ -201,7 +218,7 @@
         pagesContainer.innerHTML = '';
 
         if (!entries.length) {
-          pagesContainer.innerHTML = '<span id="status">pages.txt is empty</span>';
+          pagesContainer.innerHTML = '<span class="status">pages.txt is empty</span>';
           return;
         }
 

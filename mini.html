@@ -800,6 +800,12 @@ table.csv th { position: sticky; top: 0; }
 .sub-row button[hidden] { display: none; }
 .ov-tools { display: flex; gap: 0.4rem; flex: none; }
 .ov-row button { min-height: 1.8rem; font-size: 0.78rem; }
+/* Narrow phones: search takes its own row so it and the title stay readable. */
+@media (max-width: 480px) {
+    header { flex-wrap: wrap; }
+    header .search-box { order: 9; flex: 1 0 100%; }
+    header .hdr-btns { margin-left: auto; }
+}
 </style>
 </head>
 <body>

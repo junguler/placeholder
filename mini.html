@@ -1016,8 +1016,10 @@ const FULL_URLS = ["./file_index.json", PAGES_BASE + "file_index.json"];
 // re-points SRC there — the same mini.html ships in two repos with different libraries,
 // so a loaded index must never keep using a hard-coded repo it does not belong to.
 const SRC = { local: true, raw: RAW_BASE, alt: "", repo: REPO, branch: BRANCH };
-// The page's own folder; the base for share/export links while SRC is local.
-const HOME_BASE = location.href.replace(/[^/]*$/, "");
+// The page's own folder; the base for share/export links while SRC is local. Resolved as
+// a URL so the query string and the hash fragment (folder deep links like #/a/b) never
+// leak into it: mini.html#/x/y must still share links into mini.html's own directory.
+const HOME_BASE = new URL(".", location.href).href;
 
 let fileIndex = null;         // { root: [nodes] }
 let fullIndexReady = false;
@@ -1025,12 +1027,21 @@ let currentPath = [];         // path segments of the folder shown in the main l
 let rowLimit = 500;
 const expandedFolders = new Set();
 
+// Branch-name check for index metadata. Git allows "/" in branch names (feature/new-player),
+// so segments of letters/digits/_/./- joined by "/" are accepted; whitespace, control
+// characters, ~^:?*[\, "..", ".lock" endings and empty/edge segments stay rejected — they
+// are either impossible in Git or unsafe to put in a URL.
+function isSafeBranch(b) {
+    return typeof b === "string" && b.length <= 200
+        && /^[A-Za-z0-9_](?:[\w.-]*[\w-])?(?:\/[A-Za-z0-9_](?:[\w.-]*[\w-])?)*$/.test(b)
+        && !b.includes("..") && !/(^|\/)\.lock$/i.test(b);
+}
 // The repo/branch an index says it was built from (null when the index carries no usable
 // metadata, e.g. a third-party file_index.json).
 function srcFromIndex(data) {
     const s = data && typeof data.source === "object" && data.source;
     const repo = s && typeof s.repo === "string" && /^[^/\\\s]+\/[^/\\\s]+$/.test(s.repo) ? s.repo : "";
-    const branch = s && typeof s.branch === "string" && /^[\w.-]+$/.test(s.branch) ? s.branch : "";
+    const branch = s && isSafeBranch(s.branch) ? s.branch : "";
     if (!repo || !branch) return null;
     return { repo, branch, raw: "https://raw.githubusercontent.com/" + repo + "/" + encodePath(branch) + "/" };
 }
@@ -1112,11 +1123,14 @@ async function graftFromApi(node, pathStr) {
                 out.length = 0;
                 for (const el of data.tree) {
                     if (!el || !el.path) continue;
-                    // A non-recursive tree reply lists this folder's own entries (blobs,
-                    // subtrees; commits are submodules).
-                    out.push(el.type === "blob"
-                        ? { name: el.path, type: "file", size: el.size || 0, category: "other" }
-                        : { name: el.path, type: "directory", children: null });
+                    // A non-recursive tree reply lists this folder's own entries. Only
+                    // "tree" entries are browsable directories of this repository;
+                    // "commit" entries are submodules — shown like the Contents API
+                    // shows them, as plain entries (fetching their contents fails with
+                    // an honest error), never as folders to expand.
+                    out.push(el.type === "tree"
+                        ? { name: el.path, type: "directory", children: null }
+                        : { name: el.path, type: "file", size: el.size || 0, category: "other" });
                 }
                 complete = true;
             }
@@ -1179,17 +1193,34 @@ async function ensureChildren(node, pathStr) {
     return graftFromApi(node, pathStr);
 }
 
-// The full home index, kept when it resolved while a preview owned the screen; pvExit
-// swaps it in so leaving a preview does not fall back to the thinner lean tree.
-let lastFullIndex = null;
+// Home indexes that resolved while a preview owned the screen; pvExit() swaps the best
+// one in (the full tree when it has arrived, else the lean one) so leaving a preview
+// never drops back to an empty screen or a wrong source.
+let parkedLeanIndex = null; // { data, url }
+let lastFullIndex = null;   // { data, url }
+let fullIndexSettled = false; // the home full-index request has finished (success or failure)
 function applyFullHomeIndex(entry) {
     lastFullIndex = entry;
     applyIndexSource(entry.data, entry.url.charAt(0) === ".");
     fileIndex = entry.data;
     indexVersion++;
     fullIndexReady = true;
+    fullIndexSettled = true;
     const status = $("loadStatus");
     status.textContent = entry.data.stats ? entry.data.stats.files.toLocaleString() + " files" : "";
+    renderTree();
+    renderMain();
+}
+// The parked lean index on exit: same source derivation as a live lean load, but the
+// screen keeps the preview's restored path and the status reflects the full index's fate.
+function applyParkedLean(entry) {
+    parkedLeanIndex = null;
+    applyIndexSource(entry.data, entry.url.charAt(0) === ".");
+    fileIndex = expandLeanIndex(entry.data);
+    indexVersion++;
+    fullIndexReady = false;
+    const status = $("loadStatus");
+    status.textContent = fullIndexSettled ? "full index unavailable — folders load on demand" : "loading full index…";
     renderTree();
     renderMain();
 }
@@ -1198,7 +1229,7 @@ function loadIndex() {
     const status = $("loadStatus");
     // Lean index: root listing in ~3 KB, shown at once.
     fetchFirst(LEAN_URLS, true, 12000).then(({ data: lean, url }) => {
-        if (PREVIEW.active) return; // a preview owns the screen and the source
+        if (PREVIEW.active) { parkedLeanIndex = { data: lean, url }; return; } // a preview owns the screen; park it for exit
         if (!fileIndex) {
             applyIndexSource(lean, url.charAt(0) === ".");
             fileIndex = expandLeanIndex(lean);
@@ -1216,7 +1247,10 @@ function loadIndex() {
         applyFullHomeIndex({ data: full, url });
         return full;
     }).catch((e) => {
-        status.textContent = fileIndex ? "full index unavailable — folders load on demand" : "index unavailable";
+        fullIndexSettled = true;
+        // A preview owns the screen and the status line: report the home failure only
+        // when the home library is the one being shown (it reappears after exit too).
+        if (!PREVIEW.active) status.textContent = fileIndex ? "full index unavailable — folders load on demand" : "index unavailable";
         throw e;
     });
     fullIndexPromise.catch(swallow);
@@ -4648,8 +4682,10 @@ function pvJsonUrl(input) {
     const gh = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\/([^/]+)\/(.+)$/i.exec(u);
     return gh ? "https://raw.githubusercontent.com/" + gh[1] + "/" + gh[2] + "/" + gh[3] + "/" + gh[4] : u;
 }
-// Where the previewed repo's files are read from. `data` is the loaded index: when the
-// branch was not spelled out, its own source metadata (repo@branch) is preferred.
+// Where the previewed repo's files are read from. `data` is the loaded index: when no
+// branch was spelled out, its own source metadata (repo@branch) is preferred — it names
+// the exact branch the index was built from, including ones with slashes, which a URL
+// alone cannot tell apart from a folder prefix.
 function pvResolveBase(filesIn, spec, hitUrl, data) {
     const rawBase = (u, n, b) => "https://raw.githubusercontent.com/" + u + "/" + n + "/" + encodePath(b) + "/";
     let user = "", name = "", branch = "", alt = "";
@@ -4658,17 +4694,19 @@ function pvResolveBase(filesIn, spec, hitUrl, data) {
     else if (spec) { user = spec.user; name = spec.name; branch = spec.branch; }
     if (!user) {
         let m;
-        if ((m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/[^/]*$/i.exec(hitUrl))) { user = m[1]; name = m[2]; branch = decodeURIComponent(m[3]); }
+        // raw URLs: every path segment between the repo and the file is the ref (a
+        // multi-segment branch name like feature/new-player, or a folder prefix).
+        if ((m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(.+)\/[^/]*$/i.exec(hitUrl))) { user = m[1]; name = m[2]; branch = decodeURIComponent(m[3]); }
         else if ((m = /^https:\/\/([^.]+)\.github\.io\/([^/]*)/i.exec(hitUrl))) { user = m[1]; name = m[2] && !/\.json$/i.test(m[2]) ? m[2] : m[1] + ".github.io"; }
         else return { raw: hitUrl.replace(/[^/]*$/, ""), alt: "", repo: SRC.repo, branch: SRC.branch, label: hitUrl };
     }
-    if (!branch) {
+    if (!branch || !isSafeBranch(branch)) {
         // The index knows the branch it was built from; main+master-fallback only for an
-        // index without metadata.
+        // index without usable metadata (or an unparseable URL branch).
         const src = srcFromIndex(data);
         if (src && src.repo.toLowerCase() === (user + "/" + name).toLowerCase()) branch = src.branch;
     }
-    if (!branch) { branch = "main"; alt = rawBase(user, name, "master"); }
+    if (!branch || !isSafeBranch(branch)) { branch = "main"; alt = rawBase(user, name, "master"); }
     return { raw: rawBase(user, name, branch), alt, repo: user + "/" + name, branch, label: user + "/" + name + (branch && !alt ? "@" + branch : "") };
 }
 async function pvLoad() {
@@ -4725,9 +4763,16 @@ function pvExit() {
     const s = PREVIEW.saved;
     PREVIEW.active = false; PREVIEW.saved = null; PREVIEW.url = ""; PREVIEW.label = "";
     if (s) { Object.assign(SRC, s.src); fileIndex = s.fileIndex; fullIndexReady = s.fullIndexReady; $("loadStatus").textContent = s.status; }
-    // The home full index may have resolved while the preview was up (loadIndex parks it
-    // then): swap it in now so leaving the preview does not drop back to the lean tree.
-    if (lastFullIndex && lastFullIndex.data !== fileIndex) applyFullHomeIndex(lastFullIndex);
+    // A home index may have resolved while the preview was up (loadIndex parks it then):
+    // swap in the best one — the full tree when it arrived, else the parked lean — so
+    // leaving the preview never drops back to an empty screen. A skip when the saved tree
+    // already IS that index keeps the exit free of redundant work.
+    const home = lastFullIndex || parkedLeanIndex;
+    if (home && (!s || home.data !== s.fileIndex)) {
+        if (home === lastFullIndex) applyFullHomeIndex(home);
+        else applyParkedLean(home);
+    }
+    parkedLeanIndex = null; // consumed (or superseded by the full index) either way
     indexVersion++;
     fetchCache.clear();
     expandedFolders.clear();

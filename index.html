@@ -40,7 +40,7 @@
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 4px;
+      gap: 6px;
       padding: 6px;
       background: Canvas;
       border: 2px solid CanvasText;
@@ -89,6 +89,8 @@
       padding: 6px 12px;
       font-size: 12px;
       line-height: 1.2;
+      font-family: inherit;
+      min-height: 28px;
       text-align: left;
       cursor: pointer;
       white-space: nowrap;
@@ -216,6 +218,8 @@
       });
       btn.setAttribute('aria-current', 'page');
       viewer.src = url;
+      document.title = `${btn.textContent} · Page Switcher`;
+      history.replaceState(null, '', `#${encodeURIComponent(btn.textContent)}`);
     }
 
     fetch(TXT_FILE, { cache: 'no-store' })
@@ -236,6 +240,10 @@
           return;
         }
 
+        // The hash names the open page, so reloads and bookmarks return to it.
+        const wanted = location.hash.slice(1);
+        const start = Math.max(0, entries.findIndex(e => encodeURIComponent(toLabel(e)) === wanted));
+
         entries.forEach((entry, index) => {
           const url = toUrl(entry);
           const btn = document.createElement('button');
@@ -246,7 +254,7 @@
           btn.addEventListener('click', () => selectPage(btn, url));
           pagesContainer.appendChild(btn);
 
-          if (index === 0) {
+          if (index === start) {
             selectPage(btn, url);
           }
         });

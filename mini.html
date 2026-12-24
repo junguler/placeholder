@@ -4480,6 +4480,7 @@ dbgSection("player", "Player", () => {
         noCorsHosts: noCorsHosts.size,
     };
 });
+dbgSection("sitedef", "Site defaults", () => JSON.parse(store.getItem("siteDefaults") || "{}"));
 dbgSection("np", "Now playing", () => ({ enabled: store.getItem("npEnabled") !== "0", job: npJob ? "running" : "idle", ...npDebug, songsHeard: songsHeard.length, badSources: Array.from(npBad) }));
 dbgSection("rec", "Recording", () => ({ on: REC.on, mode: REC.mode, bytes: REC.bytes, elapsed: REC.on ? Math.round((Date.now() - REC.t0) / 1000) + " s" : 0, name: REC.name, mime: REC.mime, ext: REC.ext, splitHourly: store.getItem("recSplitHourly") === "1", files: REC.list.map((r) => r.name + " (" + formatFileSize(r.size) + ")"), error: REC.err }));
 

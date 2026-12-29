@@ -1,17 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!--
-        DO NOT CHANGE: Source-reader map for the hidden five-tap features (SECRET_TAP_MS).
-        1. Theme menu: unlocks Psychedelic strength (Off / Calm / Psycho / Acid trip),
-           a hue-rotation layer for any theme. It stays unlocked until Reset; no effect
-           runs until a strength is selected.
-        2. Cassette icon: opens the debug panel, including its saved hue-cycle tool.
-        3. Logo text: opens the hidden GitHub repo/file importer.
-        4. Settings menu: restores the dormant demo backup through the normal validated
-           restore path. The JSON island is near the end of the body.
-        Implementation notes live beside each feature.
-    -->
+    <!-- DO NOT CHANGE: hidden five-tap features (SECRET_TAP_MS). Theme: unlocks Psychedelic until Reset. Cassette icon: debug panel.
+     Logo text: repo/file importer. Settings: restores the demo backup (JSON island near end of body) via normal validation. -->
     <meta charset="UTF-8" />
     <script>
 (function () {
@@ -2531,12 +2522,8 @@ body.tw-boxes-in-heads .header-actions { flex: 0 0 auto; margin-left: auto; }
 .tw-head .search-container { display: block; }
 .tw-head .tw-path { min-width: 6rem; }
 .tw-head .search-input { padding-top: 0.25rem; padding-bottom: 0.25rem; }
-/* A panel too narrow for a search bar does what a narrow screen does to the top bar: the box waits as a little
-   square (icon only, one per panel) and opens over the row when used; the path gives its room back while it is open,
-   and keeps only a sliver when idle (it scrolls, pinned to the tail, so the current folder stays readable).
-   The too-narrow mark is set in JS (see TWIN.alignBoxes), not a container query: container-gated rules did not
-   restyle when focus or typing flipped their pseudo-classes, only when the panel was resized.
-   Tier "2" (below 24em) also drops the shuffle and random-play buttons, the same tier where the ext column goes. */
+/* Narrow twin panel: search collapses to an icon and opens over the row. Width mark is set in JS (TWIN.alignBoxes) because
+   container-query rules did not restyle on focus/typing. Tier "2" (<24em) also drops shuffle and random-play. */
 body.tw-boxes-in-heads .tw-pane[data-narrow-search] .search-container:focus-within { flex: 1 1 12rem; min-width: 7rem; }
 body.tw-boxes-in-heads .tw-pane[data-narrow-search] .tw-head:has(.search-container:focus-within) .tw-path { min-width: 0; }
 body.tw-boxes-in-heads .tw-pane[data-narrow-search] .tw-head:has(.search-container.has-text) .tw-path { min-width: 0; }
@@ -2968,7 +2955,7 @@ html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([dat
     html[data-theme="concrete"][data-variant="light"] .file-list-header .col.active,
     html[data-theme="concrete"][data-variant="light"] .file-list-header .col:hover { color: var(--accent-text); }
 
-/* DO NOT CHANGE: =====================================================================================
+/* DO NOT CHANGE:
    PSYCHEDELIC — the hidden hue-rotation layer. Not a theme: the Theme menu offers no
    Psychedelic entry. Press the Theme button in the header 5 times (within 5 seconds)
    and the menu gains a Psychedelic strength control (Off / Calm / Psycho / Acid trip)
@@ -2980,7 +2967,7 @@ html[data-theme]:not([data-theme="light"]):not([data-theme="hc-light"]):not([dat
    no per-frame repaint, and it all stops for prefers-reduced-motion users. The
    :where() keeps every mode rule at the same specificity as the Debug hue-rotation
    rule at the bottom of this block, so that toggle can take over whenever it is on.
-   ===================================================================================== */
+    */
 /* CALM: compositor-stepped hue drift; full spectrum in 80s (dark) or 100s (light). */
 @keyframes psy-drift { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
 html[data-psy-mode="calm"] body { animation: psy-drift 80s steps(80, end) infinite; }
@@ -3083,7 +3070,7 @@ html[data-theme="dither"] .switch input:checked + .switch-slider::before { backg
 
 
 <style>
-/* =====================================================================
+/*
    Visual-pass fixes v2 — applied to file_viewer.html AND radio-player.html
    (same styling language; Vivid's tray/segment design is left intact)
    1. .view-btn was a "ghost" among boxed siblings (non-vivid themes)
@@ -3094,7 +3081,7 @@ html[data-theme="dither"] .switch input:checked + .switch-slider::before { backg
    (The old item 4 — list columns never getting .col.active — is fixed
    at the render source now: the twin header marks it via hcol(), the
    main list via syncSortUI(); the observer patch was removed.)
-   ===================================================================== */
+    */
 
 /* 1 + 3 (non-vivid): standard button face and metrics */
 html:not([data-vivid]) .view-toggle { background: transparent; }
@@ -6529,10 +6516,8 @@ function searchFiles(query) {
     return rankSearch(allFiles, query, currentPath.join("/").toLowerCase());
 }
 
-// ---- Loudness leveler (on by default) ----
-// Chain: source -> [compressor] -> level gain -> make-up gain -> equalizer -> limiter -> speakers. The level gain follows loudness measured per EBU R128 / BS.1770
-// (K-weighting, 3 s window, silence ignored); only the limiter catches peaks. The element's own volume is applied before Web Audio, so the meter divides it back out.
-// The loudness target (stream loudness at the level gain's output) is a sound setting: FX_DEFAULTS.target.
+// Leveler: source -> compressor? -> level gain -> make-up -> EQ -> limiter. Gain follows EBU R128 loudness (3 s window,
+// silence ignored); element volume is divided back out. Target (as -LUFS) is FX_DEFAULTS.target.
 const LEVEL_POST_DB = 14;       // make-up gain after it, tuned so the 25% slider matches the old chain (about -26 LUFS); above ~50% the limiter starts catching peaks
 const LEVEL_GAIN_MIN = -18, LEVEL_GAIN_MAX = 12;
 // Level gain before the first measurement. Loud stations need about -7 to -11 dB, so starting low avoids a loud start; quiet ones swell up within seconds.
@@ -7323,11 +7308,9 @@ function formatTime(seconds) {
     return `${m}:${sec.toString().padStart(2, "0")}`;
 }
 
-// ---- Waveform on the seek bar ----
-// Each bar shows how loud that stretch is (stretched between the track's quiet and loud ends, peaks expanded) and how busy it is (rapid jumps draw taller); bars are smoothed in time.
-// Data: music files are decoded once (8 kHz, then dropped; 40 MB / 20 min limit); live radio on the page's own buffer is decoded chunk by chunk, so cached audio ahead of the playhead is drawn and survives un-pausing;
-// anything else uses the loudness the leveler measures during playback. A station refusing CORS can't be measured: flat ticks for the cached stretch, never an invented picture.
-// Live axis: the minute either side of the playhead is 1:1, older/newer cache is condensed (log scale); seeking re-centres it. The bar style is the user's choice and never switches by itself.
+// Seek-bar waveform: height = loudness and busyness, smoothed. Sources: decoded music files (8 kHz, 40 MB / 20 min cap),
+// decoded live-cache chunks, else the leveler's measurements; CORS-refused stations get flat ticks, never an invented shape.
+// Live axis is 1:1 for a minute each side of the playhead, log-condensed beyond. The style never switches by itself.
 const WAVE_KEY = "waveform", XFADE_KEY = "crossfadeSec";
 const WAVE_FAR_C = 12;    // how fast the log scale condenses beyond that
 // Seek bar styles: plain bar, live visualizer, or waveform. Waveform analysis runs only while the waveform is selected.
@@ -7789,10 +7772,8 @@ function wireWaveform(mediaEl, seek, getRange) {
         const lim = Math.min(S.L.length, Math.floor((r.start - 5) * S.spr));
         while (S.pruned < lim) { S.L[S.pruned] = 0; S.F[S.pruned] = 0; S.pruned++; }
     }
-    // ---- Visualizer: the third seek-bar style ----
-    // Cheap on purpose: a 1024-point analyser is attached to the source node only while this style shows and read ~20 times a second; the spectrum is folded into a few dozen
-    // log-spaced, smoothed bars (quick up, slower down). A frame is painted only when a bar's height really changed (whole-pixel steps, one path filled into both layers), and the loop stops once the bars settle.
-    // Hidden tab, closed player or a style change stop it; silence or a muted context slows it to a few checks a second. Volume is divided out, so the slider doesn't shrink the bars.
+    // Visualizer seek style: 1024-point analyser attached only while shown, read ~20/s, log-spaced bars; paints only on a
+// whole-pixel change. Stops when hidden, closed or restyled; slows on silence. Volume is divided out.
     function vizAttach() {
         if (V.an) return V.an;
         if (V.bad || !audioCtx) return null;
@@ -11092,11 +11073,8 @@ function plTextItems(text, abs) {
     }
     return items;
 }
-// Reads the text itself (any extension) and returns its entries as { url, title, header }, [] when it isn't a playlist.
-// base is the playlist's URL (or directory); relative entries resolve against it. asM3u: the caller knows it is an m3u/m3u8
-// (by name), so a list without any #EXT line is still read line by line like before (any non-# line is an entry).
-// The title separator in #EXTINF is the first comma outside double quotes; a comma inside
-// tvg-name="A, B" is part of the attribute, not the title (kept in sync with radio-player).
+// Returns { url, title, header } entries, [] if not a playlist. base resolves relative entries; asM3u reads lists with no
+// #EXT lines. #EXTINF title starts at the first comma outside quotes (same rule in radio-player).
 function plCommaOutsideQuotes(line) {
     let q = false;
     for (let i = 0; i < line.length; i++) { const c = line[i]; if (c === '"') q = !q; else if (c === "," && !q) return i; }
@@ -18994,12 +18972,8 @@ async function fetchPreviewJson(url) {
     if (!res.ok) throw new Error(`GitHub answered ${res.status}. Check the link${res.status === 404 ? " (private repos cannot be read)" : ""}.`);
     try { return await res.json(); } catch (err) { throw new Error("That file is not valid JSON."); }
 }
-// ---- Whole-API import ----
-// An "API" here is a static JSON site such as the m3u REST API: an index.json lists endpoints and every endpoint is one playlist (a genre).
-// No schema is assumed. The index is searched for links to .json files of the same site, so any layout that lists its endpoints works.
-// Safety: only endpoints on the index's own origin and inside its own site folder are accepted, so the JSON cannot send the viewer elsewhere.
-// One catalogue reader feeds both entry points: "Load extra source" (a visitor feature, opens as a virtual folder, see apiLibrary)
-// and the hidden five-tap preview (see loadRadioApiIndex). Endpoints themselves are read by the ordinary playlist parser (parsePlaylistItems).
+// Whole-API import: a static JSON site (index.json listing .json endpoints, one playlist each). No schema assumed.
+// Safety: endpoints must be on the index's origin and inside its folder. Parsed by parsePlaylistItems.
 const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 10000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
 const API_TITLE_HINT = /\b(?:station|radio|channel|service|display|title|names?|labels?|genre|category|collection|playlist)\b/;
 const API_STATS = { url: "", name: "", count: 0, unit: "playlists", opened: 0, failed: 0, last: "" }; // debug panel: the API library on screen and how its playlists fared
@@ -19331,11 +19305,8 @@ async function collectRepoFiles(owner, repo, rootSha, rootPath, rootIsTruncated)
     }
     return found;
 }
-// A URL like user/repo/tree/feature/x/y/path is ambiguous when branch names may contain slashes. One matching-refs
-// lookup lists every branch (or, failing that, tag) that starts with the first segment, which settles the split in a
-// single call instead of one tree request per possible length. Returns the segment counts to try, longest first;
-// [] when GitHub confirms no such multi-segment ref exists; null when the lookup could not decide (rate limit,
-// network error, or 100+ refs sharing the prefix), so the caller walks the lengths itself.
+// Splits branch/path in tree URLs with one matching-refs lookup. Returns segment counts to try (longest first),
+// [] if no multi-segment ref exists, null if undecidable (rate limit, network, 100+ refs).
 async function repoRefSplits(owner, repo, rest) {
     const joined = rest.join("/"), names = [];
     let complete = true;
@@ -22151,7 +22122,7 @@ const TWIN = (() => {
     mark();
 })();
 
-/* ===== Debug panel =====
+/*  Debug panel
 Hidden tool, opened with 5 taps on the cassette icon (reopens at load if left on). Everything below is only function definitions until the first open:
 the panel, its CSS and its samplers are built then. While it is off nothing is wrapped, observed or sampled; the page only keeps the null check `dbgSink`. */
 const DBG_KEY = "debugPanel", DBG_ON_KEY = "debugOn";

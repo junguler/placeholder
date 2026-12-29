@@ -428,7 +428,9 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .player-seek:focus-visible { outline: 2px solid var(--on-control); outline-offset: 2px; }
 .player-seek:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* Waveform on the seek bar: two canvases under the transparent slider. The dim one holds the whole picture, the lit one the same picture clipped (clip-path) to the played part, so playing moves a clip edge instead of redrawing. As tall as the plain bar (--seek-h), so switching moves nothing. */
+/* Seek-bar waveform: height = loudness and busyness, smoothed. Sources: decoded music files (8 kHz, 40 MB / 20 min cap),
+   decoded live-cache chunks, else the leveler's measurements; CORS-refused stations get flat ticks, never an invented shape.
+   Live axis is 1:1 for a minute each side of the playhead, log-condensed beyond. The style never switches by itself. */
 :root { --seek-h: 22px; }
 .player-seek-row .player-wave { position: absolute; display: none; pointer-events: none; z-index: 0; color: var(--seek-fill, var(--stat-fill, var(--accent))); }
 .player-seek-row.wave-on .player-wave { display: block; }
@@ -1542,7 +1544,7 @@ button, input, select, textarea { font-family: inherit; }
 #modalContent:not(.focus-view):not(.rail-off) #playlistBar #playlistList { display: none !important; }
 html[data-theme="concrete"] .gal-item.active { box-shadow: none; }
 @media (max-width: 640px) { .gallery-rail { width: clamp(5.25rem, 29vw, 7.5rem); } .gal-num { display: none; } .gal-head { padding: 0.45rem 0.4rem 0.3rem; font-size: 0.62rem; } .gal-item { padding: 0.3rem 0.4rem; font-size: 0.74rem; } }
-/* ===== Standalone player layout ===== */
+/*  Standalone player layout  */
 /* The player window is the page: one large fixed-size window (it never changes height with what is playing),
    Settings and Theme are centered panels over this window only. */
 html, body { height: 100%; }
@@ -1592,12 +1594,12 @@ textarea.pv-input { resize: vertical; min-height: 5rem; font-family: inherit; }
 </style>
 
 <style>
-/* =====================================================================
+/*
    Visual-pass fixes v2 — the player keeps only the theme-selection
    styling below: the .view-btn fixes and the sorting-indicator script
    belong to the file viewer and have no counterpart here.
    5. selected theme segment/tile = grey ring + muted label
-   ===================================================================== */
+    */
 
 /* 5: selected segment / theme tile wears the accent, not a grey step */
 html:not([data-vivid]) #variantToggle .variant-btn.active,
@@ -3821,11 +3823,8 @@ function isPlaylistExtension(e) {
     const t = e.toLowerCase();
     return t.endsWith(".m3u") || t.endsWith(".m3u8") || t.endsWith(".pls") || t.endsWith(".asx") || t.endsWith(".xspf") || t.endsWith(".wpl");
 }
-// ---- Loudness leveler (on by default) ----
-// Chain: source -> [compressor] -> level gain -> make-up gain -> equalizer -> limiter -> speakers. The level gain follows loudness measured per EBU R128 / BS.1770
-// (K-weighting, 3 s window, silence ignored); only the limiter catches peaks. The element's own volume is applied before Web Audio, so the meter divides it back out.
-// The loudness target (stream loudness at the level gain's output) is a sound setting: FX_DEFAULTS.target.
-// stream loudness at the level gain's output, as -LUFS (-16 LUFS)
+// Leveler: source -> compressor? -> level gain -> make-up -> EQ -> limiter. Gain follows EBU R128 loudness (3 s window,
+// silence ignored); element volume is divided back out. Target (as -LUFS) is FX_DEFAULTS.target.
 const LEVEL_POST_DB = 14;
 // make-up gain after it, tuned so the 25% slider matches the old chain (about -26 LUFS); above ~50% the limiter starts catching peaks
 const LEVEL_GAIN_MIN = -18, LEVEL_GAIN_MAX = 12;
@@ -4616,11 +4615,9 @@ function formatTime(seconds) {
         sec = Math.floor(seconds % 60);
     return `${m}:${sec.toString().padStart(2, "0")}`;
 }
-// ---- Waveform on the seek bar ----
-// Each bar shows how loud that stretch is (stretched between the track's quiet and loud ends, peaks expanded) and how busy it is (rapid jumps draw taller); bars are smoothed in time.
-// Data: music files are decoded once (8 kHz, then dropped; 40 MB / 20 min limit); live radio on the page's own buffer is decoded chunk by chunk, so cached audio ahead of the playhead is drawn and survives un-pausing;
-// anything else uses the loudness the leveler measures during playback. A station refusing CORS can't be measured: flat ticks for the cached stretch, never an invented picture.
-// Live axis: the minute either side of the playhead is 1:1, older/newer cache is condensed (log scale); seeking re-centres it. The bar style is the user's choice and never switches by itself.
+// Seek-bar waveform: height = loudness and busyness, smoothed. Sources: decoded music files (8 kHz, 40 MB / 20 min cap),
+// decoded live-cache chunks, else the leveler's measurements; CORS-refused stations get flat ticks, never an invented shape.
+// Live axis is 1:1 for a minute each side of the playhead, log-condensed beyond. The style never switches by itself.
 const WAVE_KEY = "waveform", XFADE_KEY = "crossfadeSec";
 const WAVE_FAR_C = 12;
 // how fast the log scale condenses beyond that
@@ -5072,10 +5069,8 @@ function wireWaveform(mediaEl, seek, getRange) {
         const lim = Math.min(S.L.length, Math.floor((r.start - 5) * S.spr));
         while (S.pruned < lim) { S.L[S.pruned] = 0; S.F[S.pruned] = 0; S.pruned++; }
     }
-    // ---- Visualizer: the third seek-bar style ----
-    // Cheap on purpose: a 1024-point analyser is attached to the source node only while this style shows and read ~20 times a second; the spectrum is folded into a few dozen
-    // log-spaced, smoothed bars (quick up, slower down). A frame is painted only when a bar's height really changed (whole-pixel steps, one path filled into both layers), and the loop stops once the bars settle.
-    // Hidden tab, closed player or a style change stop it; silence or a muted context slows it to a few checks a second. Volume is divided out, so the slider doesn't shrink the bars.
+    // Visualizer seek style: 1024-point analyser attached only while shown, read ~20/s, log-spaced bars; paints only on a
+// whole-pixel change. Stops when hidden, closed or restyled; slows on silence. Volume is divided out.
     function vizAttach() {
         if (V.an) return V.an;
         if (V.bad || !audioCtx) return null;
@@ -6190,9 +6185,8 @@ function plTextItems(text, abs) {
     }
     return items;
 }
-// Reads the text itself (any extension) and returns its entries as { url, title, header }, [] when it isn't a playlist.
-// base is the playlist's URL (or directory); relative entries resolve against it. asM3u: the caller knows it is an m3u/m3u8
-// (by name), so a list without any #EXT line is still read line by line like before (any non-# line is an entry).
+// Returns { url, title, header } entries, [] if not a playlist. base resolves relative entries; asM3u reads lists with no
+// #EXT lines. #EXTINF title starts at the first comma outside quotes (same rule in radio-player).
 function parsePlaylistItems(text, base, asM3u) {
     plFmt = "none";
     try {
@@ -10989,12 +10983,8 @@ function categoryForName(name) {
     if (i > 0) return CAT_EXT[name.slice(i + 1).toLowerCase()] || "other";
     return TEXT_NAMES.has(name.toLowerCase()) ? "text" : "other";
 }
-// ---- Whole-API import ----
-// An "API" here is a static JSON site such as the m3u REST API: an index.json lists endpoints and every endpoint is one playlist (a genre).
-// No schema is assumed. The index is searched for links to .json files of the same site, so any layout that lists its endpoints works.
-// Safety: only endpoints on the index's own origin and inside its own site folder are accepted, so the JSON cannot send the viewer elsewhere.
-// One catalogue reader powers the built-in API button and custom API links through loadExtraSource, plus the hidden five-tap preview.
-// Endpoints themselves are read by the ordinary playlist parser (parsePlaylistItems).
+// Whole-API import: a static JSON site (index.json listing .json endpoints, one playlist each). No schema assumed.
+// Safety: endpoints must be on the index's origin and inside its folder. Parsed by parsePlaylistItems.
 const M3U_REST_API_INDEX_URL = "https://junguler.github.io/m3u-rest-api/api/index.json";
 const API_MAX_NODES = 120000, API_MAX_DEPTH = 14, API_MAX_ENDPOINTS = 10000, API_INDEX_MAX_BYTES = 8 * 1024 * 1024;
 const API_TITLE_HINT = /\b(?:station|radio|channel|service|display|title|names?|labels?|genre|category|collection|playlist)\b/;
@@ -11867,7 +11857,7 @@ const Marquee = (() => {
     }
     return { refresh: queueAll, fitBar };
 })();
-// ===== Standalone player shell =====
+//  Standalone player shell
 // The file viewer is gone: everything below the shell is the player engine, driven only by playlists.
 // A single file or link is just a one-item playlist. Do not reintroduce viewer state (paths, folders, gallery) here.
 

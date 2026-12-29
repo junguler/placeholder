@@ -589,11 +589,11 @@ input[type="range"].seek::-moz-range-thumb {
     .mq.run, .mq.run.rtl { animation: none; }
 }
     
-/* =====================================================================================
+/*
    Additions over the first mini: themes, header tools, search/sort/favorites/recent
    rows, settings menu, small windows, richer file previews, player extras.
    Same rules as everything above: flat, hairline borders, square corners, purple accent.
-   ===================================================================================== */
+    */
 :root { --zebra: rgba(255, 255, 255, 0.025); --pv-size: 0.8rem; }
 html[data-theme="light"] {
     --bg-primary: #ffffff; --bg-secondary: #f5f5f5; --bg-tertiary: #ececec; --bg-hover: #dddddd;
@@ -869,15 +869,15 @@ table.csv th { position: sticky; top: 0; }
         </div>
     </div>
     <script>
-/* =====================================================================================
+/*
    File Viewer MINI. Tree/list with search, sorting, favorites and recent; themes and settings;
    text/markdown/csv/image/audio/video previews; playlist player with a plain trackbar, loudness
    leveler (always on), audio-only HLS, now-playing titles, songs heard and recording. Hidden debug
    panel (5 taps on the cassette) and index preview (5 taps on the title). No twin panels, no EQ.
-   ===================================================================================== */
+    */
 "use strict";
 
-/* ------------------------------ tiny helpers ------------------------------ */
+/*  tiny helpers  */
 const store = {
     getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     setItem(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
@@ -925,12 +925,8 @@ async function fetchWithTimeout(url, opts, ms) {
         if (timer) clearTimeout(timer);
     }
 }
-// Reads at most max bytes and reports whether the response had MORE than that. Truncation
-// must be decided from the received byte count, not from the decoded string: .length counts
-// UTF-16 code units, which undercounts multi-byte UTF-8 text (received can never exceed the
-// response's real size, so a file of exactly max bytes ends with done and truncated=false).
-// Characters split across chunks stay intact because the bytes are joined before the single
-// decode below; the no-stream fallback cuts the same byte limit on a character boundary.
+// Reads up to max bytes; truncation is judged by bytes received, not string length. Chunks are joined before one decode
+// so split characters survive; the no-stream fallback cuts on a character boundary.
 async function readTextLimited(res, max) {
     if (!res.body || !res.body.getReader) {
         // No streaming available: buffer once, encode, and cut at max UTF-8 bytes on a
@@ -993,7 +989,7 @@ async function fetchTextCached(url) {
     return text;
 }
 
-/* ------------------------------ icons (kept set) ------------------------------ */
+/*  icons (kept set)  */
 const iconCodeBrackets = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>`;
 const iconDocPage = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>`;
 const icons = {
@@ -1018,10 +1014,10 @@ function iconFor(name) {
     return icons.text;
 }
 
-/* =====================================================================================
+/*
    Library index: lean index first (top level), full index in the background.
    While the full index is missing, folders open on demand via the GitHub API.
-   ===================================================================================== */
+    */
 const REPO = "junguler/m3u-radio-music-playlists";
 const BRANCH = "main";
 const RAW_BASE = "https://raw.githubusercontent.com/" + REPO + "/" + BRANCH + "/";
@@ -1102,14 +1098,8 @@ function expandLeanIndex(lean) {
     return { root: expand(lean.root) };
 }
 
-// GitHub API listing for one folder, grafted into the tree when the full index is not
-// available. The Contents API caps a directory listing at 1,000 entries and ignores
-// per_page/page, so asking for "page 2" would just repeat the first page (simulated
-// pagination that the endpoint does not support). A listing of exactly 1,000 entries may
-// therefore be truncated; those folders are re-enumerated with the Git Trees API, whose
-// non-recursive reply is the complete contents of one tree object. A folder that could not
-// be listed throws (so a failed folder never renders as an empty one) and one whose
-// listing could not be completed gets node.partial = true.
+// One folder via the GitHub API, used when the full index is unavailable. Contents API caps at 1,000 and ignores paging, so a
+// listing that size is redone with the Git Trees API. Failure throws (never shows as empty); incomplete sets node.partial.
 async function graftFromApi(node, pathStr) {
     const ref = SRC.branch ? "?ref=" + encodeURIComponent(SRC.branch) : "";
     const listUrl = "https://api.github.com/repos/" + SRC.repo + "/contents/" + encodePath(pathStr) + ref;
@@ -1268,7 +1258,7 @@ function loadIndex() {
         fullIndexSettled = true;
         // A preview owns the screen and the status line: report the home failure only
         // when the home library is the one being shown (it reappears after exit too).
-        if (!PREVIEW.active) status.textContent = fileIndex ? "full index unavailable — folders load on demand" : "index unavailable";
+        if (!PREVIEW.active) status.textContent = fileIndex ? "full index unavailable — folders load on demand" : "";
         if (!PREVIEW.active && !fileIndex) $("rows").innerHTML = '<div class="empty-note">No file index next to this page.</div>';
         throw e;
     });
@@ -1291,7 +1281,7 @@ function nodesOfPath(pathArr) {
     return (node && node.children) || [];
 }
 
-/* ------------------------------ routing ------------------------------ */
+/*  routing  */
 function pathToHash(pathArr) { return "#/" + pathArr.map(encodeURIComponent).join("/"); }
 function hashToPath() {
     const raw = location.hash.replace(/^#\/?/, "");
@@ -1329,7 +1319,7 @@ window.addEventListener("hashchange", () => {
     navigateTo(hashToPath(), true);
 });
 
-/* ------------------------------ tree + list rendering ------------------------------ */
+/*  tree + list rendering  */
 function renderTree() {
     const host = $("treeContent");
     if (!fileIndex) { host.innerHTML = ""; return; }
@@ -1358,10 +1348,10 @@ function renderTree() {
 // (list rendering, search, sorting and click handling live in the v2 list module below)
 
 
-/* =====================================================================================
+/*
    File preview: text with line numbers (capped), Play button for playlists. No image
    viewer, no PDF, no archive — those show the unavailable card with a download link.
-   ===================================================================================== */
+    */
 const MAX_PREVIEW_BYTES = 512 * 1024;
 const MAX_PREVIEW_LINES = 2000;
 const TEXT_EXTS = new Set("m3u m3u8 pls txt csv tsv json sh js html htm css md xml asx xspf wpl cue log ini conf yml yaml".split(" "));
@@ -1423,10 +1413,10 @@ function showUnavailable(container, name, url, err) {
 
 // (openFile, closeModal and the file kinds live in the v2 view module below)
 
-/* =====================================================================================
+/*
    Playlist reading: m3u/m3u8, PLS, plain link lists. Stream URL resolution follows
    playlist wrappers up to 5 deep; HLS masters resolve to their best AUDIO-ONLY variant.
-   ===================================================================================== */
+    */
 // The title separator in #EXTINF is the first comma outside double quotes; a comma inside
 // tvg-name="A, B" is part of the attribute, not the title (kept in sync with the full viewer).
 function plCommaOutsideQuotes(line) {
@@ -1537,11 +1527,11 @@ async function resolveStreamUrl(url, depth) {
     return url;
 }
 
-/* =====================================================================================
+/*
    Audio graph: loudness leveler, fixed to the page's default "Level" mode.
    Chain: source -> comp -> level gain -> fade -> make-up gain -> limiter -> speakers.
    K-weighted EBU R128 measurement, 3 s window, silence ignored. No options.
-   ===================================================================================== */
+    */
 const LEVEL_TARGET_LUFS = 16;
 const LEVEL_POST_DB = 14;
 const LEVEL_GAIN_MIN = -18, LEVEL_GAIN_MAX = 12;
@@ -1756,10 +1746,10 @@ function releaseMediaElement(el) {
 
 
 
-/* =====================================================================================
+/*
    Player: transport buttons, seek, volume. One media element (audio only), rebuilt
    only when the CORS flag must change (an element can join Web Audio just once).
-   ===================================================================================== */
+    */
 const STREAM_TIMEOUT_MS = 15000;
 const RECONNECT_MAX = 3;
 const RECONNECT_DELAYS_MS = [400, 1500, 3500];
@@ -2229,7 +2219,7 @@ function stopTransport(el) {
     updatePlayIcon();
 }
 
-/* ------------------------------ player DOM + controls ------------------------------ */
+/*  player DOM + controls  */
 function playerHTML() {
     return (
         '<div class="player">' +
@@ -2407,9 +2397,9 @@ async function startPlaylistMode() {
 $("playBtn").addEventListener("click", () => { startPlaylistMode(); });
 
 
-/* =====================================================================================
+/*
    ADDITIONS (v2): settings, optional Vivid palette/visit rotation, small windows, debug hook.
-   ===================================================================================== */
+    */
 
 /* Every persisted preference key lives here. "Reset all settings" clears exactly this list
    (localStorage is shared by the whole github.io origin, so never clear() it), and backup/restore
@@ -2449,7 +2439,7 @@ Object.assign(icons, {
     close: ico('<path d="M5 5l14 14M19 5L5 19"/>'),
 });
 
-/* ------------------------------ theme ------------------------------ */
+/*  theme  */
 const THEME_LIST = [["auto", "Auto"], ["dark", "Dark"], ["light", "Light"], ["hc-dark", "HC Dark"], ["hc-light", "HC Light"], ["vivid", "Vivid"]];
 const THEME_BAR = { dark: "#1a1a1a", light: "#f5f5f5", "hc-dark": "#000000", "hc-light": "#ffffff" };
 const lightMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
@@ -2562,7 +2552,7 @@ applyTheme();
 applyPvSize();
 dbg("theme", "Vivid color=" + (document.documentElement.style.getPropertyValue("--mini-vivid-color").trim() || "inactive") + " rotate=" + miniRandomColorOn);
 
-/* ------------------------------ settings menu ------------------------------ */
+/*  settings menu  */
 const settingsMenu = document.createElement("div");
 settingsMenu.className = "menu"; settingsMenu.id = "settingsMenu"; settingsMenu.setAttribute("role", "dialog"); settingsMenu.setAttribute("aria-label", "Settings");
 settingsMenu.innerHTML =
@@ -2659,7 +2649,7 @@ document.addEventListener("click", (e) => {
     toggleSettings(false);
 });
 
-/* ------------------------------ small windows (keys, preview an index) ------------------------------ */
+/*  small windows (keys, preview an index)  */
 // Focus bookkeeping for the small .overlay.win dialogs: remember the element that had focus
 // when a window opens and put focus back on it when the window closes (the same contract the
 // file-preview modal already follows with modalReturnFocus).
@@ -2730,10 +2720,10 @@ document.addEventListener("keydown", (e) => {
     }
 });
 
-/* =====================================================================================
+/*
    ADDITIONS (v2): list views. Folder list with sortable columns, fuzzy search with
    operators, favorites (export as m3u), recently opened.
-   ===================================================================================== */
+    */
 let viewMode = "folder";            // "folder" | "favs" | "recent"
 let searchQuery = "";
 let sortKey = store.getItem("sortKey") || "name";
@@ -2760,7 +2750,7 @@ function pushRecent(p) {
     store.setItem("recentOpened", JSON.stringify(recentOpened));
 }
 
-/* ------------------------------ dates, sizes, ages ------------------------------ */
+/*  dates, sizes, ages  */
 function itemDateMs(n) {
     const raw = n.mtime != null ? n.mtime : n.modified != null ? n.modified : n.date != null ? n.date : n.lastModified != null ? n.lastModified : n.updated_at != null ? n.updated_at : n.time;
     if (raw == null || raw === "") return 0;
@@ -2786,7 +2776,7 @@ function parseAge(s) {
     return Date.now() - parseFloat(m[1]) * unit;
 }
 
-/* ------------------------------ search ------------------------------ */
+/*  search  */
 let searchIdx = null, searchIdxVer = -1;
 function buildSearchIndex() {
     if (searchIdx && searchIdxVer === indexVersion) return searchIdx;
@@ -2894,7 +2884,7 @@ dbgSection("search", "Search and list", () => ({
     shown: renderMain._ordered ? renderMain._ordered.length : 0,
 }));
 
-/* ------------------------------ entries for each view ------------------------------ */
+/*  entries for each view  */
 function sortEntries(list) {
     const dir = sortDir === "desc" ? -1 : 1;
     const key = sortKey;
@@ -2935,7 +2925,7 @@ function recentEntries() {
     return out;
 }
 
-/* ------------------------------ rendering ------------------------------ */
+/*  rendering  */
 const STAR_BTN = (p, on) => '<button type="button" class="star" data-star="' + escapeHtml(p) + '" aria-pressed="' + on + '" aria-label="' + (on ? "Remove from favorites" : "Add to favorites") + '" title="Favorite">' + icons.star + "</button>";
 function renderCrumbs() {
     const host = $("crumbs");
@@ -3093,7 +3083,7 @@ function setTreePanel(open) {
     $("treeToggle").setAttribute("aria-expanded", String(!!open));
 }
 
-/* ------------------------------ clicks ------------------------------ */
+/*  clicks  */
 document.addEventListener("click", (e) => {
     const t = e.target;
     if (!t.closest) return;
@@ -3158,11 +3148,11 @@ $("treeToggle").addEventListener("click", () => {
     setTreePanel(!$("treePanel").classList.contains("open"));
 });
 
-/* =====================================================================================
+/*
    ADDITIONS (v2): file previews. Text (as before), Markdown (rendered, View source),
    CSV/TSV table, images (fit / 1:1), audio files (same player), video (native),
    plus star / copy link / download in the window header.
-   ===================================================================================== */
+    */
 const IMG_EXTS = new Set("png jpg jpeg gif webp svg bmp avif ico".split(" "));
 const AUDIO_EXTS = new Set("mp3 aac m4a ogg oga opus flac wav weba".split(" "));
 const VIDEO_EXTS = new Set("mp4 webm m4v mov ogv".split(" "));
@@ -3182,7 +3172,7 @@ function fileKind(name) {
     return "other";
 }
 
-/* ------------------------------ Markdown (small, escapes everything) ------------------------------ */
+/*  Markdown (small, escapes everything)  */
 function mdSafeUrl(u, base) {
     u = String(u).trim().replace(/^<|>$/g, "");
     if (!u) return "";
@@ -3289,7 +3279,7 @@ function renderMarkdown(text, base) {
     return out.join("\n");
 }
 
-/* ------------------------------ CSV / TSV ------------------------------ */
+/*  CSV / TSV  */
 function parseDelimited(text, delim, maxRows) {
     const rows = [];
     let row = [], cell = "", q = false;
@@ -3315,7 +3305,7 @@ function tableHtml(text, delim) {
         rows.slice(1).map((r) => "<tr>" + r.map((c) => "<td>" + escapeHtml(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table></div>";
 }
 
-/* ------------------------------ opening a file ------------------------------ */
+/*  opening a file  */
 function setModalActions(f) {
     const k = f.kind;
     $("playBtn").classList.toggle("hidden", k !== "playlist");
@@ -3464,12 +3454,12 @@ $("linkBtn").addEventListener("click", async () => {
 });
 dbgSection("file", "Open file", () => currentFile ? { path: currentFile.path, kind: currentFile.kind, urls: currentFile.urls, textChars: currentFile.text == null ? null : currentFile.text.length, truncated: currentFile.truncated, showingSource: currentFile.src } : "(none)");
 
-/* =====================================================================================
+/*
    ADDITIONS (v2): player extras. Now-playing titles (ICY plus the provider APIs used by
    the full viewer), songs heard, numbered playlist list, marquee for long titles, lock-screen
    controls, page title, and whole-stream recording with a recordings list and zip.
    The player window never changes height: every list opens as a cover inside the window.
-   ===================================================================================== */
+    */
 const NP_POLL_MS = 10000;
 let npJob = null;
 const zenoMetadata = { session: null, mount: "", eventSource: null, errors: 0 };
@@ -4140,7 +4130,7 @@ function showSong(title, source) {
     updateMediaSession();
 }
 
-/* ------------------------------ marquee for long titles ------------------------------ */
+/*  marquee for long titles  */
 // Moves left (right for Arabic/Farsi/Hebrew), loops, pauses on hover; titles that are only barely too long keep their ellipsis.
 function setMarquee(el, text) {
     el.textContent = "";
@@ -4174,7 +4164,7 @@ function updatePageTitle() {
     document.title = playSession && currentListName ? "\u25B6 " + currentListName + " \u2013 File Viewer Mini" : "File Viewer Mini";
 }
 
-/* ------------------------------ lock screen / media keys ------------------------------ */
+/*  lock screen / media keys  */
 let msReady = false;
 function seekBy(sec) {
     const el = $("audioPlayer");
@@ -4204,7 +4194,7 @@ function updateMediaSession() {
     } catch (e) { swallow(e); }
 }
 
-/* ------------------------------ session hooks (called from the player code above) ------------------------------ */
+/*  session hooks (called from the player code above)  */
 function onSessionStart(session) {
     songsHeard = [];
     updateMediaSession();
@@ -4227,7 +4217,7 @@ function onSessionEnd(s) {
 const _announce = announce;
 announce = function (msg, isError) { if (msg) dbg(isError ? "error" : "play", msg); return _announce(msg, isError); };
 
-/* ------------------------------ the player, from a list of items ------------------------------ */
+/*  the player, from a list of items  */
 function startPlayerWithItems(items, listName) {
     currentPlaylist = items;
     currentPlaylistIndex = 0;
@@ -4265,7 +4255,7 @@ function wirePlayerExtras() {
     updateRecUi();
 }
 
-/* ------------------------------ covers inside the player window ------------------------------ */
+/*  covers inside the player window  */
 function closeOverlays() { document.querySelectorAll(".ov.open").forEach((o) => o.classList.remove("open")); }
 function openOverlay(title, tools) {
     let ov = $("ov");
@@ -4306,7 +4296,7 @@ function showSongsOverlay() {
     };
 }
 
-/* ------------------------------ recording (whole stream) ------------------------------ */
+/*  recording (whole stream)  */
 /* Direct: the stream is read with fetch (needs CORS) and kept as one file, optionally cut every hour.
    Fallback for blocked or HLS streams: record this tab's audio (Chromium desktop). Files stay in the
    Recordings list (Save one / Save all as zip). Closing the player while recording saves the file at once. */
@@ -4476,7 +4466,7 @@ function showRecOverlay() {
     $("recClear").onclick = () => { REC.list = []; draw(); };
 }
 
-/* ------------------------------ extra keys ------------------------------ */
+/*  extra keys  */
 document.addEventListener("keydown", (e) => {
     if (!$("playPauseBtn") || !$("modal").classList.contains("active")) return;
     const tag = (e.target.tagName || "").toLowerCase();
@@ -4498,13 +4488,13 @@ dbgSection("sitedef", "Site defaults", () => JSON.parse(store.getItem("siteDefau
 dbgSection("np", "Now playing", () => ({ enabled: store.getItem("npEnabled") !== "0", job: npJob ? "running" : "idle", ...npDebug, songsHeard: songsHeard.length, badSources: Array.from(npBad) }));
 dbgSection("rec", "Recording", () => ({ on: REC.on, mode: REC.mode, bytes: REC.bytes, elapsed: REC.on ? Math.round((Date.now() - REC.t0) / 1000) + " s" : 0, name: REC.name, mime: REC.mime, ext: REC.ext, splitHourly: store.getItem("recSplitHourly") === "1", files: REC.list.map((r) => r.name + " (" + formatFileSize(r.size) + ")"), error: REC.err }));
 
-/* =====================================================================================
+/*
    ADDITIONS (v2): hidden debug panel (5 taps within 5 s on the cassette icon).
    Always on top, draggable, resizable, collapsible, own high-contrast look. Zero cost when off:
    nothing is built, no timer and no error listeners exist until it is switched on.
    MAINTENANCE: a new feature registers its own section with dbgSection(id, title, fn) and
    sends events with dbg(kind, message) -- the panel needs no other change.
-   ===================================================================================== */
+    */
 const DBGUI = { el: null, timer: 0, cfg: { x: null, y: null, w: 380, h: 440, collapsed: false } };
 try { Object.assign(DBGUI.cfg, JSON.parse(store.getItem("debugPanel") || "{}")); } catch (e) { swallow(e); }
 function dbgOnError(e) {
@@ -4670,12 +4660,12 @@ function onTaps(el, n, ms, fn) {
 }
 onTaps(document.querySelector(".header .logo"), 5, 5000, () => dbgSetOn(!DBG.on));
 
-/* =====================================================================================
+/*
    ADDITIONS (v2): hidden "Preview an index" window (5 taps within 5 s on the "File Viewer" title).
    An intentional developer easter egg: the `placeholder` and `m3u-repo` shortcut buttons must stay.
    "user/repo" reads file_index.json from that repo's GitHub Pages site, then its main or master
    branch; "user/repo@branch" reads that branch; a full link is used as written.
-   ===================================================================================== */
+    */
 const PREVIEW = { active: false, saved: null, busy: false, url: "", label: "" };
 const pvWin = makeWindow("pvWin", "Preview an index",
     '<div class="pv-actions"><button type="button" data-pv="junguler/placeholder">placeholder</button><button type="button" data-pv="junguler/m3u-radio-music-playlists">m3u-repo</button></div>' +
@@ -4844,9 +4834,9 @@ if (DBG.on) dbgSetOn(true);
     put("starBtn", icons.star); put("linkBtn", icons.link); put("dlBtn", icons.download); put("fitBtn", icons.fit);
 })();
 
-/* =====================================================================================
+/*
    init
-   ===================================================================================== */
+    */
 installOnce();
 loadIndex();
 navigateTo(hashToPath(), true);

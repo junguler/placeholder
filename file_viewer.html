@@ -3014,6 +3014,17 @@ html[data-variant="light"][data-theme] *,
 html[data-variant="light"][data-theme] *::before,
 html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !important; }
 
+/* Skeletons keep their theme colors even when light variants return normal UI to Windows forced colors.
+   This deliberately outranks the broad rule above, but only inside loading placeholders. */
+html[data-theme] .skeleton-list,
+html[data-theme] .skeleton-list *,
+html[data-theme] .skeleton-list *::before,
+html[data-theme] .skeleton-list *::after,
+html:not([data-theme]) .skeleton-list,
+html:not([data-theme]) .skeleton-list *,
+html:not([data-theme]) .skeleton-list *::before,
+html:not([data-theme]) .skeleton-list *::after { forced-color-adjust: none !important; }
+
 /* Phones get larger dialog controls and taller invisible hit areas on tight header controls. */
 @media (max-width: 640px) {
     .variant-btn { min-height: 36px; }

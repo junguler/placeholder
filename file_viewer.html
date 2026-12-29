@@ -1275,12 +1275,9 @@ html[data-theme="concrete"] .file-icon svg.ib { --bg-secondary: #ffffff; }
 
 .header { position: relative; z-index: 10; }
 
-/* Keep the loading wrapper transparent; its panel supplies the theme background. */
-.skeleton-list { display: flex; flex-direction: column; gap: 1px; padding-top: 0.25rem; background: transparent !important; forced-color-adjust: none !important; }
-.skeleton-block { forced-color-adjust: none !important; }
+.skeleton-list { display: flex; flex-direction: column; gap: 1px; padding-top: 0.25rem; }
 .index-failed-note { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 1.25rem 1rem; color: var(--text-secondary); font-size: 0.95rem; }
-/* Forced-colors must not turn each full-width placeholder row into a solid system-gray band. */
-.skeleton-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; border-radius: var(--radius-sm); background: transparent !important; forced-color-adjust: none !important; }
+.skeleton-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; border-radius: var(--radius-sm); }
 .skeleton-block { border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 37%, var(--skeleton-base) 63%); background-size: 400% 100%; animation: skeleton-shimmer 1.4s ease infinite; }
 .skeleton-icon { width: 24px; height: 24px; flex-shrink: 0; }
 .skeleton-name { height: 12px; width: 45%; }
@@ -3014,17 +3011,6 @@ html[data-variant="light"][data-theme] *,
 html[data-variant="light"][data-theme] *::before,
 html[data-variant="light"][data-theme] *::after { forced-color-adjust: auto !important; }
 
-/* Skeletons keep their theme colors even when light variants return normal UI to Windows forced colors.
-   This deliberately outranks the broad rule above, but only inside loading placeholders. */
-html[data-theme] .skeleton-list,
-html[data-theme] .skeleton-list *,
-html[data-theme] .skeleton-list *::before,
-html[data-theme] .skeleton-list *::after,
-html:not([data-theme]) .skeleton-list,
-html:not([data-theme]) .skeleton-list *,
-html:not([data-theme]) .skeleton-list *::before,
-html:not([data-theme]) .skeleton-list *::after { forced-color-adjust: none !important; }
-
 /* Phones get larger dialog controls and taller invisible hit areas on tight header controls. */
 @media (max-width: 640px) {
     .variant-btn { min-height: 36px; }
@@ -3163,6 +3149,18 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
 @media (max-width: 420px) {
     body.twin-on .header-actions,
     body .header-actions > .header-tools { flex: 1 1 100%; flex-wrap: wrap; max-width: 100%; min-width: 0; }
+}
+</style>
+<style>
+/* Give the main and twin scrollports an explicit theme surface. Without one,
+   forced-colors can leave their empty areas as a separate system Canvas slab. */
+html[data-theme] .main,
+html:not([data-theme]) .main,
+html[data-theme] .tw-pane,
+html:not([data-theme]) .tw-pane,
+html[data-theme] .tw-pane .tw-scroll,
+html:not([data-theme]) .tw-pane .tw-scroll {
+    background-color: var(--bg-primary) !important;
 }
 </style>
 </head>

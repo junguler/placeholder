@@ -1279,7 +1279,8 @@ html[data-theme="concrete"] .file-icon svg.ib { --bg-secondary: #ffffff; }
 .skeleton-list { display: flex; flex-direction: column; gap: 1px; padding-top: 0.25rem; background: transparent !important; forced-color-adjust: none !important; }
 .skeleton-block { forced-color-adjust: none !important; }
 .index-failed-note { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 1.25rem 1rem; color: var(--text-secondary); font-size: 0.95rem; }
-.skeleton-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; border-radius: var(--radius-sm); }
+/* Forced-colors must not turn each full-width placeholder row into a solid system-gray band. */
+.skeleton-row { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; border-radius: var(--radius-sm); background: transparent !important; forced-color-adjust: none !important; }
 .skeleton-block { border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 37%, var(--skeleton-base) 63%); background-size: 400% 100%; animation: skeleton-shimmer 1.4s ease infinite; }
 .skeleton-icon { width: 24px; height: 24px; flex-shrink: 0; }
 .skeleton-name { height: 12px; width: 45%; }

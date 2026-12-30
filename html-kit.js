@@ -22,7 +22,7 @@ const crypto = require('node:crypto');
 const { TextDecoder } = require('node:util');
 const { pathToFileURL, fileURLToPath } = require('node:url');
 
-const VERSION = '1.1.0';
+const VERSION = '1.3.0';
 const JS_MIME_TYPES = new Set([
   'application/ecmascript', 'application/javascript', 'application/x-ecmascript',
   'application/x-javascript', 'text/ecmascript', 'text/javascript',
@@ -431,6 +431,19 @@ function hasBaseHref(tags) {
     if (!tag.closing && !tag.insideSvg && !tag.insideMath && !tag.insideTemplate && tag.name === 'base' && getAttr(tag, 'href')) return true;
   }
   return false;
+}
+// Moving a block empties its textContent (and a <style> turns into a <link>), so a page that
+// reads its own blocks must keep them. Deliberately over-cautious: a false hit only stays inline.
+function pageReadsBlock(source, tag) {
+  const kind = tag.name;
+  const query = new RegExp(`getElementsByTagName\\(\\s*["'\`]${kind}["'\`]|querySelector(?:All)?\\(\\s*(["'\`])(?:(?!\\1)[^\\n])*?(?<![\\w.#=-])${kind}(?![\\w-])`, 'i');
+  if (query.test(source)) return true;
+  if (kind === 'script' ? /\bdocument\s*\.\s*scripts\b/.test(source) : /\bstyleSheets\b/.test(source)) return true;
+  const id = getAttr(tag, 'id');
+  if (!id || !id.value) return false;
+  const escaped = id.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rest = source.slice(0, tag.absoluteStart) + source.slice(tag.absoluteStart + tag.raw.length);
+  return new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`).test(rest);
 }
 function tagIsJavaScript(tag) {
   const type = getAttr(tag, 'type');
@@ -891,6 +904,121 @@ function relativeHref(fromDir, targetFile) {
   if (!rel.startsWith('.') && !rel.startsWith('/')) rel = `./${rel}`;
   return encodeRelativePath(rel);
 }
+const FULL_MINIFY_OPTIONS = {
+  collapseWhitespace: true,
+  conservativeCollapse: false,
+  preserveLineBreaks: false,
+  removeOptionalTags: false,
+  removeComments: true,
+  removeAttributeQuotes: true,
+  collapseBooleanAttributes: true,
+  normalizeAttributeValues: false,
+  removeRedundantAttributes: false, // input[type=text] selectors need the attribute
+  removeScriptTypeAttributes: true,
+  removeStyleLinkTypeAttributes: true,
+  minifyCSS: { level: 2 },
+  minifyJS: {
+    compress: { passes: 2 },
+    mangle: true,
+    // Keep top-level names stable: separate classic script blocks share the
+    // same global environment and may refer to one another's declarations.
+    format: { comments: false, beautify: false },
+  },
+};
+
+const INSTALL_COMMAND = 'npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund ' +
+  'html-minifier-terser@7.2.0 terser@5.31.6 clean-css@5.3.3';
+
+function loadFullMinifier() {
+  const paths = [process.cwd(), __dirname];
+  function load(name) {
+    try { return require(require.resolve(name, { paths })); }
+    catch (_) { return null; }
+  }
+  const html = load('html-minifier-terser');
+  const terser = load('terser');
+  const CleanCSS = load('clean-css');
+  const missing = [];
+  if (!html) missing.push('html-minifier-terser');
+  if (!terser) missing.push('terser');
+  if (!CleanCSS) missing.push('clean-css');
+  if (missing.length) {
+    fail(`--minify needs optional packages that are not installed: ${missing.join(', ')}.\n` +
+      `Install them in this folder with:\n` +
+      `  ${INSTALL_COMMAND}\n` +
+      `Normal split/merge use still has no external dependencies.`);
+  }
+  return { html, terser, CleanCSS };
+}
+
+function assertMinifyCspSafe(source, file) {
+  const { elements, tags } = scanHtml(source);
+  if (!hasCspMeta(tags)) return;
+  const inlineCode = elements.some((element) => {
+    const tag = element.tag;
+    if (element.unclosed || element.insideSvg || element.insideMath || element.insideTemplate) return false;
+    if (tag.name === 'style' && tagIsCss(tag)) return true;
+    return tag.name === 'script' && !hasAttr(tag, 'src') && tagIsJavaScript(tag) &&
+      source.slice(element.contentStart, element.contentEnd).trim();
+  }) || tags.some((tag) => !tag.closing && tag.attrs.some((attr) =>
+    attr.name === 'style' || /^on[a-z]/i.test(attr.name) ||
+    ((attr.name === 'href' || attr.name === 'xlink:href') && /^\s*javascript:/i.test(attr.value))));
+  if (inlineCode) {
+    fail(`${file}: --minify was stopped because a meta Content-Security-Policy may use hashes for inline code. Minifying it could invalidate the policy.`);
+  }
+}
+
+function compactJsonScriptData(source, file) {
+  const { elements } = scanHtml(source);
+  const edits = [];
+  for (const element of elements) {
+    const tag = element.tag;
+    if (tag.name !== 'script' || element.unclosed || element.insideSvg || element.insideMath || element.insideTemplate) continue;
+    const typeAttr = getAttr(tag, 'type');
+    const type = typeAttr ? typeAttr.value.trim().toLowerCase().split(';')[0] : '';
+    if (!['application/json', 'application/ld+json', 'importmap', 'speculationrules'].includes(type)) continue;
+    const raw = source.slice(element.contentStart, element.contentEnd);
+    if (!raw.trim()) continue;
+    let compact;
+    try { compact = JSON.stringify(JSON.parse(raw)); }
+    catch (error) { fail(`${file}: invalid JSON in <script type="${type}">: ${error.message}`); }
+    edits.push({ start: element.contentStart, end: element.contentEnd, text: compact });
+  }
+  edits.sort((a, b) => b.start - a.start);
+  for (const edit of edits) source = source.slice(0, edit.start) + edit.text + source.slice(edit.end);
+  return source;
+}
+
+async function minifyHtml(source, tools, file) {
+  assertMinifyCspSafe(source, file);
+  source = compactJsonScriptData(source, file);
+  let result;
+  try { result = await tools.html.minify(source, FULL_MINIFY_OPTIONS); }
+  catch (error) { fail(`${file}: HTML minification failed: ${error.message}`); }
+  if (typeof result !== 'string' || !result.trim()) fail(`${file}: minification produced empty HTML.`);
+  return result;
+}
+
+async function minifyAsset(asset, tools) {
+  const extension = path.extname(asset.file).toLowerCase();
+  if (extension === '.css') {
+    const result = new tools.CleanCSS({ level: 2, rebase: false, inline: false }).minify(asset.content);
+    if (result.errors && result.errors.length) fail(`${asset.file}: CSS minification failed: ${result.errors[0]}`);
+    if (result.warnings && result.warnings.length) {
+      for (const warning of result.warnings) warn(`${asset.file}: ${warning}`);
+    }
+    return result.styles;
+  }
+  const result = await tools.terser.minify(asset.content, {
+    compress: { passes: 2 },
+    mangle: true,
+    module: !!asset.module,
+    format: { comments: false, beautify: false },
+  });
+  if (!result || typeof result.code !== 'string') fail(`${asset.file}: JavaScript minification produced no output.`);
+  return result.code;
+}
+
 function parseArgs(argv) {
   const args = [...argv];
   const command = args.shift();
@@ -901,10 +1029,12 @@ function parseArgs(argv) {
     jsName: null,
     cssName: null,
     noComments: false,
+    minify: false,
     force: false,
     dryRun: false,
     backup: true,
     allowOutside: false,
+    splitModules: false,
     help: false,
     version: false,
     files: [],
@@ -932,10 +1062,12 @@ function parseArgs(argv) {
       if (!args.length) fail('--css-name needs a file name or path.');
       options.cssName = args.shift();
     } else if (item === '--no-comments' || item === '--no-comment') options.noComments = true;
+    else if (item === '--minify') options.minify = true;
     else if (item === '--force' || item === '-f') options.force = true;
     else if (item === '--dry-run' || item === '-n') options.dryRun = true;
     else if (item === '--no-backup') options.backup = false;
     else if (item === '--allow-outside') options.allowOutside = true;
+    else if (item === '--split-modules') options.splitModules = true;
     else if (item.startsWith('-')) fail(`Unknown option: ${item}`);
     else options.files.push(item);
   }
@@ -1033,13 +1165,17 @@ function printHelp() {
 `      --css-name <file>  Name/path for the first generated CSS file\n` +
 `      --assets-dir <dir> Put generated .css/.js files in this directory\n` +
 `      --no-comments      Remove HTML, CSS and JavaScript comments (not minification)\n` +
-`  -f, --force            Overwrite colliding output/assets\n` +
+`      --minify           Full HTML/CSS/JS minification (optional packages required)\n` +
+`      --split-modules    Also extract module scripts (they will not run over file://)\n` +
+`  -f, --force            Overwrite colliding output/assets (old copies are backed up)\n` +
 `  -n, --dry-run          Show what would change without writing files\n` +
-`      --no-backup        Do not back up an in-place HTML file (not recommended)\n\n` +
+`      --no-backup        Do not back up files before overwriting them (not recommended)\n\n` +
 `Merge options:\n` +
 `  -o, --out <file>       Output path (default: <name>.single.html)\n` +
 `      --no-comments      Remove HTML, CSS and JavaScript comments (not minification)\n` +
-`  -f, --force            Overwrite the output file\n` +
+`      --minify           Full HTML/CSS/JS minification (optional packages required)\n` +
+`  -f, --force            Overwrite the output file (the old copy is backed up)\n` +
+`      --no-backup        Do not back up files before overwriting them\n` +
 `  -n, --dry-run          Show what would change without writing files\n` +
 `      --allow-outside    Permit local references outside the HTML folder\n\n` +
 `Examples:\n` +
@@ -1047,8 +1183,10 @@ function printHelp() {
 `  node html-kit.js split index.html --js-name app.js --css-name theme.css\n` +
 `  node html-kit.js split page.html --html-name build/page.html --assets-dir build/assets\n` +
 `  node html-kit.js split *.html --no-comments\n` +
+`  node html-kit.js split index.html --minify\n` +
 `  node html-kit.js merge "my page.html"\n` +
-`  node html-kit.js merge app.html -o release/app.html --no-comments\n\n` +
+`  node html-kit.js merge app.html -o release/app.html --no-comments\n` +
+`  node html-kit.js merge app.html --minify\n\n` +
 `Notes:\n` +
 `  • You can pass multiple files; common patterns like *.html and **/*.html are expanded too.\n` +
 `  • Default split names are page.html, page.js and page.css.\n` +
@@ -1061,12 +1199,19 @@ function printHelp() {
 `  • Merge inlines local stylesheet links and executable script src references.\n` +
 `  • Remote/root-relative resources, JSON/import maps and non-JS script types stay put.\n` +
 `    Merge only reads local files; it never downloads.\n` +
+`  • --minify uses html-minifier-terser, Terser and Clean-CSS for aggressive\n` +
+`    HTML/CSS/JS compression. They are optional and only needed with --minify.\n` +
+`    Install with this one line:\n` +
+`      ${INSTALL_COMMAND}\n` +
+`    It also minifies extracted .js/.css assets; top-level names stay stable.\n` +
 `  • --no-comments removes HTML comments, CSS/JS comments in inline blocks and\n` +
 `    style/event-handler attributes, plus local CSS/JS as merge inlines them.\n` +
 `    It preserves other whitespace and line breaks; it does not minify or reformat.\n` +
 `  • For safety, inline CSS/JS comments are retained when a meta CSP is present,\n` +
 `    because removing them can invalidate a content-hash policy.\n` +
-`  • In-place split creates page.html.bak (or the next free .bak.N name).\n` +
+`  • Any file about to be overwritten with different content is first copied to\n` +
+`    <name>.bak (or the next free .bak.N name).\n` +
+`  • Blocks the page reads back (by id or tag name) stay inline.\n` +
 `  • A <base href> makes safe splitting ambiguous, so affected inline blocks stay inline.\n` +
 `  • Blocks inside SVG/MathML/template, with load handlers, or using document.currentScript stay put.\n` +
 `  • Dynamic imports and module imports stay put when URL resolution could change.\n` +
@@ -1076,7 +1221,8 @@ function printHelp() {
 `  • Only UTF-8 files are changed; unsupported encodings are rejected, not corrupted.\n` +
 `  • Local SRI hashes are verified before merge. Meta CSP blocks are left alone.\n` +
 `  • Scripts/styles containing HTML raw-text closing/parser sequences stay external.\n` +
-`  • This is a conservative tokenizer, not a full HTML5 parser/minifier.\n`);
+`  • This is a conservative tokenizer, not a full HTML5 parser; --minify delegates\n` +
+`    actual compression to dedicated minifier packages.\n`);
 }
 
 function prepareWrite(file, content, options, { inPlace = false, bom = false } = {}) {
@@ -1106,16 +1252,19 @@ function commitWrites(writes, options) {
       fail(`Refusing to edit ${item.file} without a backup. Remove --no-backup or use --force.`);
     }
   }
-  const inPlaceFiles = writes.filter((w) => w.exists && w.inPlace);
   const backups = [];
-  for (const item of inPlaceFiles) {
-    if (options.backup && !options.dryRun) backups.push([item.file, makeBackup(item.file)]);
+  if (options.backup && !options.dryRun) {
+    for (const item of writes) {
+      if (!fs.existsSync(item.file)) continue;
+      const next = Buffer.from((item.bom ? '\uFEFF' : '') + item.content, 'utf8');
+      if (!fs.readFileSync(item.file).equals(next)) backups.push([item.file, makeBackup(item.file)]);
+    }
   }
   for (const item of writes) writeUtf8(item.file, item.content, item.bom);
-  for (const [original, backup] of backups) info(`Backup: ${backup}`);
+  for (const [, backup] of backups) info(`Backup: ${backup}`);
 }
 
-function splitCommand(input, options) {
+async function splitCommand(input, options, minifyTools) {
   const requestedInputPath = path.resolve(input);
   if (!fs.existsSync(requestedInputPath) || !fs.statSync(requestedInputPath).isFile()) fail(`HTML file not found: ${input}`);
   const inputPath = fs.realpathSync(requestedInputPath);
@@ -1179,6 +1328,13 @@ function splitCommand(input, options) {
     }
     const content = source.slice(element.contentStart, element.contentEnd);
     if (!content.trim()) continue;
+    const extractable = (tag.name === 'style' && tagIsCss(tag)) ||
+      (tag.name === 'script' && !hasAttr(tag, 'src') && tagIsJavaScript(tag));
+    if (extractable && pageReadsBlock(source, tag)) {
+      warn(`Inline <${tag.name}> at offset ${tag.absoluteStart} left inline because the page appears to read it (by id or tag name).`);
+      skipped++;
+      continue;
+    }
 
     if (tag.name === 'style' && tagIsCss(tag)) {
       if (hasAttr(tag, 'scoped')) {
@@ -1209,6 +1365,11 @@ function splitCommand(input, options) {
     if (tag.name === 'script' && !hasAttr(tag, 'src') && tagIsJavaScript(tag)) {
       const isModule = tagIsModule(tag);
       if (isModule) {
+        if (!options.splitModules) {
+          warn(`Module script at offset ${tag.absoluteStart} left inline because browsers block external modules over file://. Use --split-modules if the page is served over http(s).`);
+          skipped++;
+          continue;
+        }
         if (hasAttr(tag, 'async')) {
           warn(`Module script at offset ${tag.absoluteStart} left inline because its async timing could change when externalized.`);
           skipped++;
@@ -1248,7 +1409,7 @@ function splitCommand(input, options) {
       const omit = new Set(['src', 'integrity', 'crossorigin', 'referrerpolicy', 'fetchpriority', 'attributionsrc', 'charset']);
       if (!isModule) { omit.add('async'); omit.add('defer'); }
       const opening = addAttributeToOpeningTag(tag, 'src', href, omit);
-      assets.push({ file: assetPath, content, bom: false, exists: fs.existsSync(assetPath), inPlace: false });
+      assets.push({ file: assetPath, content, module: isModule, bom: false, exists: fs.existsSync(assetPath), inPlace: false });
       replacements.push({
         start: tag.absoluteStart,
         end: element.contentEnd,
@@ -1270,22 +1431,30 @@ function splitCommand(input, options) {
     rewritten = rewritten.slice(0, replacement.start) + replacement.text + rewritten.slice(replacement.end);
   }
 
-  if (!changes.length && !commentsChanged) {
+  let minifyChanged = false;
+  if (minifyTools) {
+    for (const asset of assets) asset.content = await minifyAsset(asset, minifyTools);
+    const minified = await minifyHtml(rewritten, minifyTools, outputPath);
+    minifyChanged = minified !== rewritten;
+    rewritten = minified;
+  }
+
+  if (!changes.length && !commentsChanged && !minifyChanged) {
     info('Nothing to split; no eligible inline CSS/JavaScript blocks were found.');
     if (skipped) info(`Left ${skipped} non-extractable or intentionally preserved block(s) unchanged.`);
     return;
   }
-  if (!changes.length && commentsChanged) {
+  if (!changes.length && (commentsChanged || minifyChanged)) {
     const htmlWrite = prepareWrite(outputPath, rewritten, options, {
       inPlace: samePath(inputPath, outputPath), bom,
     });
     if (options.dryRun) {
       if (fs.existsSync(outputPath) && !samePath(inputPath, outputPath) && !options.force) info('Would stop: HTML output already exists; use --force to overwrite it.');
-      info(`Dry run: comments would be removed from ${outputPath}; no CSS/JavaScript blocks need extraction.`);
+      info(`Dry run: ${[commentsChanged ? 'comments' : '', minifyChanged ? 'minification' : ''].filter(Boolean).join(' and ')} would be applied to ${outputPath}; no CSS/JavaScript blocks need extraction.`);
       return;
     }
     commitWrites([htmlWrite], options);
-    info(`Comment removal complete: ${outputPath}`);
+    info(`${minifyChanged ? 'Minification' : 'Comment removal'} complete: ${outputPath}`);
     if (skipped) info(`Preserved ${skipped} non-extractable or intentionally preserved block(s), with their comments removed where supported.`);
     return;
   }
@@ -1474,7 +1643,7 @@ function moduleCanInline(js, resourcePath, outputPath, hasBase) {
   if (hasImportMeta(js)) return false;
   return true;
 }
-function mergeCommand(input, options) {
+async function mergeCommand(input, options, minifyTools) {
   const requestedInputPath = path.resolve(input);
   if (!fs.existsSync(requestedInputPath) || !fs.statSync(requestedInputPath).isFile()) fail(`HTML file not found: ${input}`);
   const inputPath = fs.realpathSync(requestedInputPath);
@@ -1610,14 +1779,20 @@ function mergeCommand(input, options) {
     found.push({ type: isModule ? 'module JS' : 'JS', file: resolved.file });
   }
 
-  if (!found.length && !commentsChanged) {
+  let merged = source;
+  replacements.sort((a, b) => b.start - a.start);
+  for (const item of replacements) merged = merged.slice(0, item.start) + item.text + merged.slice(item.end);
+  let minifyChanged = false;
+  if (minifyTools) {
+    const minified = await minifyHtml(merged, minifyTools, outputPath);
+    minifyChanged = minified !== merged;
+    merged = minified;
+  }
+  if (!found.length && !commentsChanged && !minifyChanged) {
     info('Nothing to merge; no eligible local CSS/JavaScript references were found.');
     if (skipped) info(`Skipped ${skipped} reference(s) that were remote, unsafe, missing, or timing-sensitive.`);
     return;
   }
-  let merged = source;
-  replacements.sort((a, b) => b.start - a.start);
-  for (const item of replacements) merged = merged.slice(0, item.start) + item.text + merged.slice(item.end);
 
   const write = prepareWrite(outputPath, merged, options, {
     inPlace: samePath(inputPath, outputPath), bom,
@@ -1625,20 +1800,20 @@ function mergeCommand(input, options) {
   if (options.dryRun) {
     if (fs.existsSync(outputPath) && !samePath(inputPath, outputPath) && !options.force) info(`Would stop: output already exists; use --force to overwrite it.`);
     if (found.length) info(`Dry run: ${found.length} local resource(s) would be inlined.`);
-    else info('Dry run: comments would be removed; no local resources need inlining.');
+    else info(`Dry run: ${[commentsChanged ? 'comment removal' : '', minifyChanged ? 'minification' : ''].filter(Boolean).join(' and ') || 'no content changes'}; no local resources need inlining.`);
     for (const item of found) info(`  ${item.type} <- ${item.file}`);
     info(`HTML output: ${outputPath}`);
     return;
   }
   commitWrites([write], options);
   if (found.length) info(`Merge complete: ${found.length} local resource(s) inlined.`);
-  else info('Comment removal complete.');
+  else info(`${minifyChanged ? 'Minification' : 'Comment removal'} complete.`);
   for (const item of found) info(`  ${item.type} <- ${item.file}`);
   info(`HTML: ${outputPath}`);
   if (skipped) info(`Skipped ${skipped} reference(s) that were remote, unsafe, missing, or timing-sensitive.`);
 }
 
-function main() {
+async function main() {
   let parsed;
   try { parsed = parseArgs(process.argv.slice(2)); }
   catch (error) { process.stderr.write(`Error: ${error.message}\n\n`); printHelp(); process.exitCode = 2; return; }
@@ -1670,10 +1845,15 @@ function main() {
     process.stderr.write('Error: --out, --html-name, --js-name, --css-name and --assets-dir are only valid when processing one input file.\n');
     process.exitCode = 2; return;
   }
+  let minifyTools = null;
+  if (options.minify) {
+    try { minifyTools = loadFullMinifier(); }
+    catch (error) { process.stderr.write(`Error: ${error.message}\n`); process.exitCode = 2; return; }
+  }
   for (const input of options.files) {
     try {
-      if (command === 'split') splitCommand(input, options);
-      else mergeCommand(input, options);
+      if (command === 'split') await splitCommand(input, options, minifyTools);
+      else await mergeCommand(input, options, minifyTools);
     } catch (error) {
       process.stderr.write(`Error (${input}): ${error.message}\n`);
       process.exitCode = 1;
@@ -1681,4 +1861,7 @@ function main() {
   }
 }
 
-main();
+main().catch((error) => {
+  process.stderr.write(`Fatal error: ${error && error.stack ? error.stack : error}\n`);
+  process.exitCode = 1;
+});

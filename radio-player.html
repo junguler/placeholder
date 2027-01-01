@@ -386,12 +386,16 @@ body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding
 .playlist-bar .bar-break { display: none; flex: 0 0 100%; height: 0; }
 .playlist-bar #playlistTest[hidden], .playlist-bar #playlistSongs[hidden], .playlist-bar #playlistQuality[hidden], .playlist-bar #playlistRec[hidden] { display: none; }
 /* Saved stations: a star on every playlist-panel row, and one window with the Favorites and Recently played lists. */
-.gal-fav { position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%); width: 1.3rem; height: 1.3rem; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); opacity: 0.6; }
+/* Each row is a wrapper holding two separate controls: the play button and its own star button (never nested). */
+.gal-row { position: relative; display: block; }
+.gal-fav { position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%); width: 1.55rem; height: 1.55rem; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; background: none; border: 0; border-radius: var(--radius-sm); color: var(--text-secondary); opacity: 0.6; cursor: pointer; font: inherit; }
+.gal-fav:hover { opacity: 1; color: var(--text-primary); }
+.gal-fav:focus-visible { opacity: 1; color: var(--accent); outline-offset: -2px; }
 .gal-fav svg { width: 0.9rem; height: 0.9rem; pointer-events: none; }
 .gal-fav .st-f { display: none; }
-.gal-item.fav .gal-fav { opacity: 1; color: var(--accent); }
-.gal-item.fav .gal-fav .st-f { display: block; }
-.gal-item.fav .gal-fav .st-o { display: none; }
+.gal-row.fav .gal-fav { opacity: 1; color: var(--accent); }
+.gal-row.fav .gal-fav .st-f { display: block; }
+.gal-row.fav .gal-fav .st-o { display: none; }
 #galList .gal-name { padding-right: 1.3rem; }
 .saved-tabs { display: inline-flex; gap: 0.3rem; margin-right: 0.5rem; }
 .saved-tab[aria-pressed="true"] { color: var(--accent-text, var(--accent)); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -9356,16 +9360,37 @@ function recordSong(title, station) {
 const FAVS_KEY = "favStations", RECENTS_KEY = "recentStations";
 const RECENTS_MAX = 60;
 let favStations = [], recentStations = [];
-function loadStationList(key) {
+// Favorites load in full, never sliced: whatever an earlier version (or the file viewer) stored
+// stays saved, however long the list grew. The 500-entry caps elsewhere are display caps, not
+// storage caps. Recents keep their own rolling cap (RECENTS_MAX), the same one every save applies.
+// Both apps share one entry format ({u, t, h, a}); unknown extra fields ride along untouched, and
+// the same stream URL appears only once (the first, newest copy wins).
+function loadStationList(key, cap) {
     try {
         const a = JSON.parse(store.getItem(key) || "[]");
-        return Array.isArray(a) ? a.filter((s) => s && typeof s.u === "string" && stationUrlOk(s.u)).slice(0, 500) : [];
+        if (!Array.isArray(a)) return [];
+        const list = [], seen = new Set();
+        for (const s of a) {
+            if (!s || typeof s.u !== "string" || !stationUrlOk(s.u) || seen.has(s.u)) continue;
+            seen.add(s.u);
+            list.push(s);
+        }
+        return typeof cap === "number" && list.length > cap ? list.slice(0, cap) : list;
     } catch (e) {
         return [];
     }
 }
+// Returns true only when the change really reached browser storage; a full or blocked store
+// says so instead of quietly pretending the save worked.
 function saveStationList(key, list) {
-    try { store.setItem(key, JSON.stringify(list)); } catch (e) { swallow(e); }
+    try {
+        store.setItem(key, JSON.stringify(list));
+        return true;
+    } catch (e) {
+        swallow(e);
+        notice("Browser storage would not take the change (it may be full or blocked). The list is updated on screen, but this change may not survive a reload.", 6000);
+        return false;
+    }
 }
 const stationUrlOk = (u) => /^https?:\/\//i.test(String(u || ""));
 function favIndexOf(url) {
@@ -9375,9 +9400,12 @@ function isStationFav(url) {
     return favIndexOf(url) >= 0;
 }
 // Adds or removes a station from the favorites, then refreshes every star on screen.
+// The list is re-read from browser storage first: the player and the viewer write the same
+// key, and saving a stale in-memory copy would silently drop the other page's newest change.
 function toggleStationFav(entry) {
     const url = String((entry && (entry.url || entry.src)) || "");
     if (!stationUrlOk(url)) { notice("Only stations with a web address can be saved.", 4000); return false; }
+    favStations = loadStationList(FAVS_KEY);
     const i = favIndexOf(url);
     if (i >= 0) {
         favStations.splice(i, 1);
@@ -9392,15 +9420,30 @@ function toggleStationFav(entry) {
     return true;
 }
 // A station is remembered only once it really played (audio flowing), never for one that
-// failed to start, tested off air, or was merely skipped past.
+// failed to start, tested off air, or was merely skipped past. Like the favorites above, the
+// stored list is re-read before writing so the other open page's newest entries survive.
 function recordRecentStation(item) {
     const url = String((item && (item.url || item.src)) || "");
     if (!stationUrlOk(url)) return;
+    recentStations = loadStationList(RECENTS_KEY, RECENTS_MAX);
     recentStations = recentStations.filter((s) => s.u !== url);
     recentStations.unshift({ u: url, t: String(item.title || ""), h: String(item.header || ""), a: Date.now() });
     if (recentStations.length > RECENTS_MAX) recentStations.length = RECENTS_MAX;
     saveStationList(RECENTS_KEY, recentStations);
 }
+// The viewer and this player share the two keys: a change saved by the other open page arrives
+// here as a storage event and refreshes the stars and lists in place, no reload needed.
+window.addEventListener("storage", (e) => {
+    if (!e.key || (e.storageArea && e.storageArea !== window.localStorage)) return;
+    if (e.key === FAVS_KEY) {
+        favStations = loadStationList(FAVS_KEY);
+        railFavs();
+        if (windowOwnsKeys("savedModal") && savedTab === "fav") renderSavedList();
+    } else if (e.key === RECENTS_KEY) {
+        recentStations = loadStationList(RECENTS_KEY, RECENTS_MAX);
+        if (windowOwnsKeys("savedModal") && savedTab === "recent") renderSavedList();
+    }
+});
 function agoText(ts) {
     const d = Date.now() - (ts || Date.now());
     if (d < 60000) return "just now";
@@ -9596,6 +9639,7 @@ function savedListSource() {
 }
 function setSavedTab(t) {
     savedTab = t === "recent" ? "recent" : "fav";
+    disarmSavedClear(); // a pending Clear belongs to the tab it was armed on, never to the other list
     $("savedTabFav").setAttribute("aria-pressed", savedTab === "fav" ? "true" : "false");
     $("savedTabRecent").setAttribute("aria-pressed", savedTab === "recent" ? "true" : "false");
     $("savedTitle").textContent = savedTab === "fav" ? "Favorite stations" : "Recently played";
@@ -9615,7 +9659,10 @@ function renderSavedList() {
         return;
     }
     list.style.setProperty("--plist-num-w", String(src.length).length + "ch");
-    list.innerHTML = savedRows.map(({ s, i }, n) => {
+    // Display cap: the stored list is always complete (never truncated), but a window with
+    // many thousands of rows is slow to build, so the first 300 render and the note says so.
+    // The search box narrows the rest into reach.
+    list.innerHTML = savedRows.slice(0, 300).map(({ s, i }, n) => {
         // The star shows this row's own favorite state, on either tab: filled when the station is saved.
         const on = isStationFav(s.u);
         const starTitle = on ? "Remove from favorites" : "Save to favorites";
@@ -9623,7 +9670,7 @@ function renderSavedList() {
         try { host = new URL(s.u).hostname; } catch (e) { swallow(e); }
         const meta = [host, savedTab === "fav" ? (s.a ? "saved " + new Date(s.a).toLocaleDateString() : "") : agoText(s.a)].filter(Boolean).join(" · ");
         return `<div class="saved-row" data-i="${i}"><button type="button" class="saved-play plist-row" title="Play this station" aria-label="Play ${escapeHtml(s.t || s.u)}"><span class="plist-num">${n + 1}</span><span class="plist-title">${escapeHtml(s.t || s.u)}</span>${meta ? `<span class="saved-meta">${escapeHtml(meta)}</span>` : ""}</button><button type="button" class="saved-star${on ? " on" : ""}" title="${starTitle}" aria-label="${starTitle}"><svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="${STAR_PATH}"/></svg></button></div>`;
-    }).join("") + (savedRows.length > 300 ? `<div class="songs-empty">Showing the first 300 of ${savedRows.length}.</div>` : "");
+    }).join("") + (savedRows.length > 300 ? `<div class="songs-empty">Showing the first 300 of ${savedRows.length}. Type to narrow it down.</div>` : "");
 }
 function savedRowClick(e) {
     const star = e.target.closest(".saved-star");
@@ -9644,24 +9691,32 @@ function savedRowClick(e) {
 function savedExport() {
     const src = savedListSource();
     if (!src.length) { notice(savedTab === "fav" ? "No saved stations yet." : "No recently played stations yet.", 3500); return; }
-    const items = src.map((s) => ({ title: s.t || s.u, url: s.u }));
+    // h keeps the entry's original #EXTINF block (tvg-id, tvg-logo, group-title, ...): exported
+    // exactly as it was read, with a fresh #EXTINF line only when there is nothing to reuse.
+    const items = src.map((s) => ({ title: s.t || s.u, url: s.u, header: s.h || "" }));
     recSave(new Blob([extraM3u(items)], { type: "audio/x-mpegurl" }), (savedTab === "fav" ? "favorite-stations" : "recent-stations") + ".m3u");
     announce(`Saved ${src.length} station${src.length === 1 ? "" : "s"} as .m3u`);
 }
 // A native confirm() freezes the page and stalls the live stream, so ask in place instead.
-let savedClearTimer = null;
+// The pending confirmation is remembered with the tab it was armed on: switching tabs disarms
+// it, and a press on the other tab starts its own fresh confirmation, so one list's "press
+// again to clear" can never wipe the other list.
+let savedClearTimer = null, savedClearTab = null;
 function disarmSavedClear() {
     clearTimeout(savedClearTimer);
     savedClearTimer = null;
+    savedClearTab = null;
     const b = $("savedClearBtn");
     if (b) { b.textContent = "Clear"; b.classList.remove("armed"); }
 }
 function savedClear() {
-    if (!savedListSource().length) return;
-    if (!savedClearTimer) {
+    if (!savedListSource().length) { disarmSavedClear(); return; }
+    if (!savedClearTimer || savedClearTab !== savedTab) {
+        disarmSavedClear();
         const b = $("savedClearBtn");
         b.textContent = "Press again to clear";
         b.classList.add("armed");
+        savedClearTab = savedTab;
         savedClearTimer = setTimeout(disarmSavedClear, 3000);
         return;
     }
@@ -10785,8 +10840,8 @@ function rememberNoCors(host) {
     } catch (e) { swallow(e); }
 }
 loadSongs();
-favStations = loadStationList(FAVS_KEY);
-recentStations = loadStationList(RECENTS_KEY);
+favStations = loadStationList(FAVS_KEY); // the whole saved list, never truncated on load
+recentStations = loadStationList(RECENTS_KEY, RECENTS_MAX);
 loadNoCorsHosts();
 // Shared teardown helpers for the HLS instance and stream-timeout timer (stop/close/skip/retry).
 function destroyHls() {
@@ -12428,7 +12483,7 @@ function apiFileHandle(fileName, endpoint) {
             const text = await readTextLimited(res, API_INDEX_MAX_BYTES);
             const items = parsePlaylistItems(text, endpoint).filter((it) => /^https?:\/\//i.test(it.url));
             if (!items.length) throw fail("no stations found in the endpoint");
-            made = new File([extraM3u(items.map((it) => ({ title: it.title, url: it.url })))], fileName, { type: "audio/x-mpegurl", lastModified: Date.now() });
+            made = new File([extraM3u(items.map((it) => ({ title: it.title, url: it.url, header: it.header || "" })))], fileName, { type: "audio/x-mpegurl", lastModified: Date.now() });
             API_STATS.opened++;
             return made;
         },
@@ -12862,7 +12917,14 @@ async function extraTryApi(url, ext) {
     }
     return { lib: null, text };
 }
-const extraM3u = (items) => "#EXTM3U\n" + items.map((it) => `#EXTINF:-1,${String(it.title).replace(/[\r\n]+/g, " ")}\n${it.url}\n`).join("");
+const extraM3u = (items) => "#EXTM3U\n" + items.map((it) => {
+    // The entry's original directive block (its #EXTINF line with tvg-id, tvg-logo, group-title
+    // and friends, plus #EXTGRP and the like) is written back verbatim so an exported list keeps
+    // the station's metadata; entries without one get a plain #EXTINF line from the title.
+    const hdr = String(it.header || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith("#")).join("\n");
+    const title = String(it.title === undefined || it.title === "" ? it.url : it.title).replace(/[\r\n]+/g, " ");
+    return (hdr || `#EXTINF:-1,${title}`) + "\n" + String(it.url) + "\n";
+}).join("");
 // Opens a link ({ url }) or a picked file ({ file }) in whatever suits its type.
 async function loadExtraSource({ url, file }) {
     let name = file ? file.name || "file" : extraNameOf(url), ext = (/\.([A-Za-z0-9]{1,5})$/.exec(name) || [])[1] || "", stream = false;
@@ -13170,7 +13232,9 @@ async function backupRestore(file) {
     if (!data) { backupMsg("Not a backup file"); return; }
     const allowed = new Set(backupKeys()), keys = Object.keys(data).filter((k) => allowed.has(k) && typeof data[k] === "string");
     if (!keys.length) { backupMsg("Backup is empty"); return; }
-    for (const k of allowed) { try { store.removeItem(k); } catch (e) { swallow(e); } }
+    // Only keys the backup actually carries are replaced: restoring an older backup that
+    // predates the favorites (or recents) must not silently wipe what is saved now.
+    for (const k of keys) { try { store.removeItem(k); } catch (e) { swallow(e); } }
     for (const k of keys) { try { store.setItem(k, data[k]); } catch (e) { swallow(e); } }
     location.reload();
 }
@@ -13653,11 +13717,15 @@ function wireImport() {
 let railSig = "", railQuery = "", railIdx = -1;
 function railTitle(i) { const it = currentPlaylist[i] || {}; return String(it.title || it.name || it.url || it.src || ("Track " + (i + 1))); }
 function railUrl(i) { const it = currentPlaylist[i] || {}; return String(it.url || it.src || ""); }
-// Star for a playlist-panel row: only stations with a web address can be saved, so local
-// files (blob: addresses) get none.
+// Star for a playlist-panel row: a real button of its own beside the play button — never a span
+// inside that button (nested interactive controls are invalid, and the star must be Tab-reachable
+// and operable on its own). Only stations with a web address can be saved, so local files
+// (blob: addresses) get none.
 function railStarHtml(i) {
     if (!stationUrlOk(railUrl(i))) return "";
-    return `<span class="gal-fav" aria-hidden="true"><svg class="st-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="${STAR_PATH}"/></svg><svg class="st-f" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="${STAR_PATH}"/></svg></span>`;
+    const on = isStationFav(railUrl(i));
+    const label = on ? "Remove from favorites" : "Save to favorites";
+    return `<button type="button" class="gal-fav${on ? " on" : ""}" aria-pressed="${on ? "true" : "false"}" aria-label="${label}" title="${label}"><svg class="st-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="${STAR_PATH}"/></svg><svg class="st-f" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="${STAR_PATH}"/></svg></button>`;
 }
 function railFill() {
     const list = $("galList"), total = currentPlaylist.length, q = railQuery.trim().toLowerCase();
@@ -13675,37 +13743,51 @@ function railFill() {
         const cur = i === currentPlaylistIndex;
         if (cur) curRendered = true;
         shown++;
-        parts.push(`<button type="button" class="gal-item${cur ? " active" : ""}" data-i="${i}" tabindex="${cur ? 0 : -1}"${cur ? ' aria-current="true"' : ""} title="${escapeHtml(t)}"><span class="gal-num">${i + 1}</span><span class="gal-name">${escapeHtml(t)}</span>${railStarHtml(i)}</button>`);
+        // The play button and the star are separate controls inside one row wrapper, so the
+        // star can be clicked and tabbed to without ever landing on the play button.
+        parts.push(`<div class="gal-row" data-i="${i}"><button type="button" class="gal-item${cur ? " active" : ""}" data-i="${i}" tabindex="${cur ? 0 : -1}"${cur ? ' aria-current="true"' : ""} title="${escapeHtml(t)}"><span class="gal-num">${i + 1}</span><span class="gal-name">${escapeHtml(t)}</span></button>${railStarHtml(i)}</div>`);
     }
     const cur = currentPlaylistIndex;
     const curAdded = cur >= 0 && cur < total && !curRendered && (!q || railTitle(cur).toLowerCase().includes(q));
     if (curAdded) {
         const t = railTitle(cur);
-        parts.push(`<button type="button" class="gal-item active" data-i="${cur}" tabindex="0" aria-current="true" title="${escapeHtml(t)}"><span class="gal-num">${cur + 1}</span><span class="gal-name">${escapeHtml(t)}</span>${railStarHtml(cur)}</button>`);
+        parts.push(`<div class="gal-row" data-i="${cur}"><button type="button" class="gal-item active" data-i="${cur}" tabindex="0" aria-current="true" title="${escapeHtml(t)}"><span class="gal-num">${cur + 1}</span><span class="gal-name">${escapeHtml(t)}</span></button>${railStarHtml(cur)}</div>`);
     }
     list.innerHTML = (parts.length
         ? parts.join("")
         : `<div class="gal-empty">${total ? "No matches." : "Your playlist shows up here."}</div>`)
         + (matched > 500 ? `<div class="gal-empty">Showing the first 500 of ${matched} matching tracks${curAdded ? ", plus the track now playing" : ""}. Type to narrow it down.</div>` : "");
-    if (first >= 0 && !list.querySelector('[tabindex="0"]')) list.firstElementChild.tabIndex = 0;
+    if (first >= 0 && !list.querySelector('.gal-item[tabindex="0"]')) {
+        const firstRow = list.querySelector(".gal-item");
+        if (firstRow) firstRow.tabIndex = 0;
+    }
     railHealth();
     railFavs();
 }
-// Keeps the star on every playlist-panel row in step with the saved favorites.
+// Keeps the star on every playlist-panel row in step with the saved favorites: the wrapper
+// carries the fav class the CSS keys on, and the star's label and pressed state follow it.
 function railFavs() {
     const list = $("galList");
     if (!list) return;
-    for (const el of list.children) {
-        if (!el.dataset || el.dataset.i === undefined) continue;
-        const u = railUrl(+el.dataset.i);
-        el.classList.toggle("fav", !!u && isStationFav(u));
+    for (const rowEl of list.querySelectorAll(".gal-row")) {
+        if (rowEl.dataset.i === undefined) continue;
+        const u = railUrl(+rowEl.dataset.i);
+        const on = !!u && isStationFav(u);
+        rowEl.classList.toggle("fav", on);
+        const star = rowEl.querySelector(".gal-fav");
+        if (!star) continue;
+        const label = on ? "Remove from favorites" : "Save to favorites";
+        star.classList.toggle("on", on);
+        star.setAttribute("aria-pressed", on ? "true" : "false");
+        star.setAttribute("aria-label", label);
+        star.title = label;
     }
 }
 function railHealth() {
     const list = $("galList");
     if (!list || typeof streamHealth === "undefined") return;
-    for (const el of list.children) {
-        if (!el.dataset || el.dataset.i === undefined) continue;
+    for (const el of list.querySelectorAll(".gal-item")) {
+        if (el.dataset.i === undefined) continue;
         const r = streamHealth.get(railUrl(+el.dataset.i));
         const dead = !!r && (r.s === "bad" || r.s === "blocked") && Date.now() - r.t < HEALTH_TTL_MS;
         if (el.classList.contains("dead") !== dead) el.classList.toggle("dead", dead);
@@ -13740,15 +13822,18 @@ function syncRail() {
 function wireRail() {
     const list = $("galList"), filter = $("galFilter");
     list.addEventListener("click", (e) => {
-        const row = e.target.closest(".gal-item");
-        if (!row) return;
-        const idx = parseInt(row.dataset.i, 10);
-        // The star saves or unsaves the station without starting it.
-        if (e.target.closest(".gal-fav")) {
+        // The star is its own button: it saves or unsaves the station and never starts it.
+        const star = e.target.closest(".gal-fav");
+        if (star) {
+            const wrap = star.closest(".gal-row");
+            const idx = wrap ? parseInt(wrap.dataset.i, 10) : NaN;
             const it = currentPlaylist[idx];
             if (it) toggleStationFav(it);
             return;
         }
+        const row = e.target.closest(".gal-item");
+        if (!row) return;
+        const idx = parseInt(row.dataset.i, 10);
         if (!(idx >= 0 && idx < currentPlaylist.length) || idx === currentPlaylistIndex) return;
         if (!recLeaveOk(() => row.click())) return;
         if (isShuffle) recordShuffleJump(idx);
@@ -13760,7 +13845,11 @@ function wireRail() {
         const rows = Array.from(list.querySelectorAll(".gal-item"));
         if (!rows.length) return;
         e.preventDefault(); e.stopPropagation();
-        let i = rows.indexOf(document.activeElement);
+        // From a star, the arrows walk the rows its row belongs to.
+        const from = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains("gal-fav")
+            ? (document.activeElement.closest(".gal-row") || {}).querySelector && (document.activeElement.closest(".gal-row").querySelector(".gal-item"))
+            : document.activeElement;
+        let i = rows.indexOf(from);
         i = k === "Home" ? 0 : k === "End" ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, (i < 0 ? 0 : i) + (k === "ArrowDown" ? 1 : -1)));
         rows.forEach((r) => { r.tabIndex = -1; });
         rows[i].tabIndex = 0; rows[i].focus();

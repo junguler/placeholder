@@ -40,7 +40,7 @@
             "levelMode2", "eqState", "playSpeed", "videoFocusView", "videoFitView", "recOpts",
             "imageFitView", "imageActualSize", "metaBar", "treeExpanded", "treeWidth", "twinState",
             "previewFilesFrom", "waveform", "perfMode", "crossfadeSec", "glyphPos", "debugOn", "debugPanel",
-            "psychedelicUnlocked", "psychedelicMode", "hueCycle", "favoriteFiles", "pinnedFolders", "recentOpened", "extraRecent"
+            "psychedelicUnlocked", "psychedelicMode", "hueCycle", "favoriteFiles", "pinnedFolders", "recentOpened", "extraRecent", "repeatMode"
         ];
         var resetDefaults = ls.getItem("viewerDefaultsPending") === "1";
         var hasSavedState = savedKeys.some(function (key) { return ls.getItem(key) !== null; });
@@ -3643,6 +3643,7 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
                     <div class="shortcut-row"><dt><kbd>M</kbd></dt><dd>Mute (play unmutes)</dd></div>
                     <div class="shortcut-row"><dt><kbd>J</kbd> / <kbd>L</kbd></dt><dd>Back / forward 10 seconds</dd></div>
                     <div class="shortcut-row"><dt><kbd>N</kbd> / <kbd>P</kbd></dt><dd>Next / previous track or station</dd></div>
+                    <div class="shortcut-row"><dt><kbd>R</kbd></dt><dd>Repeat: off &rarr; loop playlist &rarr; loop this track</dd></div>
                     <div class="shortcut-row"><dt><kbd>F</kbd></dt><dd>Full screen (video)</dd></div>
                     <div class="shortcut-row"><dt>Drag &amp; drop</dt><dd>A folder opens as a local folder, one file opens like Load, several files open as a selection</dd></div>
                     <div class="shortcut-row"><dt><kbd>Space</kbd> (in preview)</dt><dd>Play / pause media</dd></div>
@@ -4976,6 +4977,15 @@ let currentFilePath = "",
     streamTimeout = null,
     fetchCache = new Map();
 
+// Repeat modes for the player: off = play the queue once through, all = loop it forever,
+// one = loop the track that is playing. The R key and the repeat button (beside Shuffle) cycle them.
+const REPEAT_OFF = "off", REPEAT_ALL = "all", REPEAT_ONE = "one";
+let repeatMode = REPEAT_OFF;
+try {
+    const savedRepeat = store.getItem("repeatMode");
+    if (savedRepeat === REPEAT_ALL || savedRepeat === REPEAT_ONE) repeatMode = savedRepeat;
+} catch (e) { swallow(e); }
+
 let currentVolume = 0.25, // Default volume 25% (on the player's own scale, see volToEl)
     audioCtx = null,
     normalizedElements = new WeakSet(),
@@ -5040,6 +5050,8 @@ const icons = {
     waveCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 11v2"/></svg>`,
     vizCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 21v-7M7.5 21V8M12 21V3M16.5 21V11M21 21v-5"/></svg>`,
     abCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 11V8h15M15 4l4 4-4 4M21 13v3H6M9 12l-4 4 4 4"/></svg>`,
+    repeatCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 10V9a2 2 0 012-2h12M16 4l3 3-3 3M20 14v1a2 2 0 01-2 2H6M8 20l-3-3 3-3"/></svg>`,
+    repeatOneCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 10V9a2 2 0 012-2h12M16 4l3 3-3 3M20 14v1a2 2 0 01-2 2H6M8 20l-3-3 3-3M10.5 10.5L12 9v6"/></svg>`,
     speedCtl: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M4 18a9 9 0 1116 0M12 18l5-7"/></svg>`,
     other: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 3h10l4 4v14H5zM14 3v5h5"/></svg>`,
     chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 5l7 7-7 7"/></svg>`,
@@ -7111,7 +7123,7 @@ const RESET_SETTING_KEYS = [
     "themeRandomColor", "themeRandomLast", "previewFontSize", "levelMode2", "eqState",
     "playSpeed", "videoFocusView", "videoFitView", "recOpts", "imageFitView",
     "imageActualSize", "metaBar", "treeExpanded", "treeWidth", "twinState",
-    "previewFilesFrom", "waveform", "perfMode", "crossfadeSec", "glyphPos", "debugOn", "debugPanel",
+    "previewFilesFrom", "waveform", "perfMode", "crossfadeSec", "repeatMode", "glyphPos", "debugOn", "debugPanel",
     "psychedelicUnlocked", "psychedelicMode", "hueCycle",
     BUTTON_VISIBILITY_KEY, BUTTON_VISIBILITY_COMPACT_KEY
 ];
@@ -9251,6 +9263,7 @@ function xfadeAutoAdvance(el) {
     if (!isFinite(d) || d < secs * 2 + 1 || (ps.usesMse && ps.mseLive)) return;
     if (d - el.currentTime > secs + 0.1) return;
     ps.xfadeFired = true;
+    if (repeatAfterEnded(el)) return;
     goToNextTrack();
 }
 function playerControlsHTML() {
@@ -9267,6 +9280,7 @@ function playerControlsHTML() {
             <button type="button" class="playlist-btn" id="playerStopBtn" title="Stop (a file goes back to the start, a live stream disconnects)" aria-label="Stop">${icons.stopCtl}</button>
             <button type="button" class="playlist-btn next-btn" id="playlistNext" title="Next track" aria-label="Next track" disabled>${icons.nextCtl}</button>
             <button type="button" class="playlist-btn shuffle-btn" id="playlistShuffle" title="Shuffle" aria-label="Toggle shuffle" aria-pressed="false" disabled>${icons.shuffleCtl}</button>
+            <button type="button" class="playlist-btn repeat-btn" id="playlistRepeat" title="Repeat" aria-label="Repeat" aria-pressed="false" disabled>${icons.repeatCtl}</button>
             <span class="player-divider"></span>
             <button type="button" class="playlist-btn" id="volDownBtn" title="Volume down" aria-label="Decrease volume">${icons.volDownCtl}</button>
             <span class="player-vol" id="playerVolLabel" aria-live="polite">25%</span>
@@ -9281,6 +9295,7 @@ function wireMediaControls(mediaEl) {
         prevBtn = document.getElementById("playlistPrev"),
         nextBtn = document.getElementById("playlistNext"),
         shuffleBtn = document.getElementById("playlistShuffle"),
+        repeatBtn = document.getElementById("playlistRepeat"),
         curTimeEl = document.getElementById("playerCurTime"),
         durTimeEl = document.getElementById("playerDurTime"),
         seek = document.getElementById("playerSeek"),
@@ -9316,6 +9331,7 @@ function wireMediaControls(mediaEl) {
         if (document.getElementById("modalContent").classList.contains("single-file-player")) toggleGalleryShuffle();
         else toggleShuffle();
     });
+    if (repeatBtn) repeatBtn.addEventListener("click", cycleRepeat);
 
     let seeking = false;
     // Live rewind uses seekable.start(); the cached window is the buffered range around the playhead.
@@ -9466,6 +9482,7 @@ function wireMediaControls(mediaEl) {
             case "l": case "L": return seekBy(10);
             case "n": case "N": if (nextBtn.disabled) return false; goToNextTrack(); return true;
             case "p": case "P": if (prevBtn.disabled) return false; goToPrevTrack(); return true;
+            case "r": case "R": cycleRepeat(); return true;
             case "f": case "F": { const b = document.getElementById("fullscreenBtn"); if (mediaEl.tagName !== "VIDEO" || !b || !b.classList.contains("fs-ok")) return false; b.click(); return true; }
         }
         return false;
@@ -12263,6 +12280,7 @@ function updatePlaylistUI() {
         prevBtns = document.querySelectorAll(".prev-btn"),
         nextBtns = document.querySelectorAll(".next-btn"),
         shuffleBtns = document.querySelectorAll(".shuffle-btn"),
+        repeatBtns = document.querySelectorAll(".repeat-btn"),
         gotoInput = document.getElementById("gotoInput"),
         gotoUpBtn = document.getElementById("gotoUpBtn"),
         gotoDownBtn = document.getElementById("gotoDownBtn"),
@@ -12307,6 +12325,17 @@ function updatePlaylistUI() {
         btn.classList.toggle("active", active);
         btn.setAttribute("aria-pressed", active ? "true" : "false");
     });
+    // Repeat applies to the queue; with no playlist (a lone file open) it loops that file.
+    repeatBtns.forEach((btn) => {
+        btn.disabled = !(currentPlaylist.length > 0 || singleFile);
+        const on = repeatMode !== REPEAT_OFF;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        btn.innerHTML = repeatMode === REPEAT_ONE ? icons.repeatOneCtl : icons.repeatCtl;
+        const label = repeatMode === REPEAT_ONE ? "Repeat this track" : repeatMode === REPEAT_ALL ? "Repeat playlist" : "Repeat: off";
+        btn.title = label;
+        btn.setAttribute("aria-label", label);
+    });
 }
 function refillShuffleBag() {
     shuffleBag = currentPlaylist.map((_, i) => i).filter((i) => i !== currentPlaylistIndex);
@@ -12336,6 +12365,24 @@ function toggleShuffle() {
     }
     updatePlaylistUI();
 }
+// Cycles the repeat mode: off -> all (loop the whole queue) -> one (loop this track) -> off.
+// Persisted; a lone file with no playlist loops itself in the all and one modes.
+function cycleRepeat() {
+    repeatMode = repeatMode === REPEAT_OFF ? REPEAT_ALL : repeatMode === REPEAT_ALL ? REPEAT_ONE : REPEAT_OFF;
+    try { store.setItem("repeatMode", repeatMode); } catch (e) { swallow(e); }
+    updatePlaylistUI();
+    announce(repeatMode === REPEAT_OFF ? "Repeat off" : repeatMode === REPEAT_ALL ? "Repeat playlist" : "Repeat this track");
+}
+function repeatAfterEnded(mediaEl) {
+    // The track (or lone file) finished on its own: repeat-one plays it again; with no playlist,
+    // any repeat mode loops the file that is open.
+    if (repeatMode === REPEAT_ONE || (currentPlaylist.length === 0 && repeatMode !== REPEAT_OFF)) {
+        if (currentPlaylist.length) playPlaylistTrack(currentPlaylistIndex);
+        else { try { mediaEl.currentTime = 0; mediaEl.play().catch(() => {}); } catch (err) { swallow(err); } }
+        return true;
+    }
+    return false;
+}
 function recordShuffleJump(idx) {
     shuffleHistory.push(idx);
 }
@@ -12343,11 +12390,18 @@ function goToNextTrack() {
     if (currentPlaylist.length === 0) return;
     if (!recLeaveOk(goToNextTrack)) return;
     if (isShuffle) {
+        // Repeat off: the shuffled bag has played the whole queue once, so stop (as any player would).
+        if (shuffleBag.length === 0 && repeatMode === REPEAT_OFF) { stopPlaylist(); return; }
         const nextIdx = getNextShuffleIndex();
         recordShuffleJump(nextIdx);
         playPlaylistTrack(nextIdx);
     } else {
-        const idx = nextLiveIndex(currentPlaylistIndex + 1, 1);
+        let idx = nextLiveIndex(currentPlaylistIndex + 1, 1);
+        // Repeat all: wrap around to the top instead of stopping at the end.
+        if (idx < 0 && repeatMode !== REPEAT_OFF) {
+            const wrapped = nextLiveIndex(0, 1);
+            if (wrapped >= 0 && wrapped !== currentPlaylistIndex) idx = wrapped;
+        }
         if (idx >= 0) playPlaylistTrack(idx);
     }
 }
@@ -15795,11 +15849,22 @@ function skipToNext() {
     }
     announce("Stream unavailable, skipping to next track.");
     if (isShuffle) {
+        // Repeat off and the shuffled bag has offered every track once: stop instead of starting over.
+        if (shuffleBag.length === 0 && repeatMode === REPEAT_OFF) {
+            stopPlaylist();
+            streamNotice("No more live streams in this playlist.");
+            return;
+        }
         const nextIdx = getNextShuffleIndex();
         recordShuffleJump(nextIdx);
         playPlaylistTrack(nextIdx);
     } else {
-        const idx = nextLiveIndex(currentPlaylistIndex + 1, 1);
+        let idx = nextLiveIndex(currentPlaylistIndex + 1, 1);
+        // Repeat all: keep going from the top of the playlist (never the stream that just failed).
+        if (idx < 0 && repeatMode !== REPEAT_OFF) {
+            const wrapped = nextLiveIndex(0, 1);
+            if (wrapped >= 0 && wrapped !== currentPlaylistIndex) idx = wrapped;
+        }
         if (idx >= 0) {
             playPlaylistTrack(idx);
         } else {
@@ -16130,6 +16195,7 @@ function bindSessionEvents(session, el) {
             return;
         }
         if (recHolding()) { dropAndReconnect(session); return; }
+        if (repeatAfterEnded(el)) return;
         goToNextTrack();
     };
 }
@@ -17610,6 +17676,7 @@ function palItems() {
     add("Settings", "Close windows on outside click", click("closeOutsideToggle"), state("closeOutsideToggle"), "modal player popup dialog backdrop");
     add("Settings", "Open playlists in the player", click("playlistToPlayerToggle"), state("playlistToPlayerToggle"), "m3u autoplay skip list");
     add("Settings", "Seek bar style (waveform, bar, visualizer)", cycleWaveMode, waveChoice === "random" ? "Random" : WAVE_LABELS[waveMode], "wave peaks soundcloud seek visualizer spectrum equalizer bars");
+    add("Settings", "Repeat playback", cycleRepeat, repeatMode === REPEAT_OFF ? "Off" : repeatMode === REPEAT_ALL ? "All" : "One", "repeat loop replay all one playlist queue");
     add("Settings", "Audio compressor", click("compToggle"), state("compToggle"), "dynamics threshold ratio loud sound effects");
     add("Settings", "Reset sound effects", () => { Object.assign(getEqState(), FX_DEFAULTS, { gains: EQ_FLAT.slice(), preset: "Flat", mono: false, cross: false, wide: false, deess: false, comp: false, bal: 0 }); saveEqState(); applyEq(); closeEqPanelIfOpen(); }, "", "audio equalizer preamp bass loudness default");
     add("Settings", "Interface text larger", click("fontIncrease"), currentFontSize + "px", "font size bigger");

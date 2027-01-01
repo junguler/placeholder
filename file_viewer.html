@@ -534,18 +534,18 @@ html[data-theme="hc-dark"] .view-toggle, html[data-theme="hc-light"] .view-toggl
 .file-card { position: relative; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius); padding: 0.625rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.375rem; content-visibility: auto; contain-intrinsic-size: auto 160px; }
 .file-list .file-card { content-visibility: auto; contain-intrinsic-size: auto 46px; }
 body.compact-density .file-list .file-card { contain-intrinsic-size: auto 34px; }
-.card-star-btn { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer; opacity: 0.6; transition: opacity var(--transition), color var(--transition), border-color var(--transition); z-index: 2; flex-shrink: 0; }
+.card-star-btn, .station-star-btn { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center; background: var(--bg-secondary); border: var(--bw) solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-muted); cursor: pointer; opacity: 0.6; transition: opacity var(--transition), color var(--transition), border-color var(--transition); z-index: 2; flex-shrink: 0; }
 /* Unstarred cards show the star at low opacity until hovered/focused (not 0, so it stays discoverable on touch). Starred cards stay fully visible. */
-.file-card:focus-within .card-star-btn { opacity: 0.85; }
+.file-card:focus-within .card-star-btn, .file-card:focus-within .station-star-btn { opacity: 0.85; }
 @media (hover: hover) {
-.file-card:hover .card-star-btn { opacity: 0.85; }
+.file-card:hover .card-star-btn, .file-card:hover .station-star-btn { opacity: 0.85; }
 }
-.card-star-btn svg { width: 13px; height: 13px; }
-.card-star-btn:focus-visible { opacity: 1; color: var(--accent-on-control, var(--accent-text, var(--accent))); border-color: var(--accent-on-control, var(--accent-text, var(--accent))); }
+.card-star-btn svg, .station-star-btn svg { width: 13px; height: 13px; }
+.card-star-btn:focus-visible, .station-star-btn:focus-visible { opacity: 1; color: var(--accent-on-control, var(--accent-text, var(--accent))); border-color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 @media (hover: hover) {
-.card-star-btn:hover { opacity: 1; color: var(--accent-on-control, var(--accent-text, var(--accent))); border-color: var(--accent-on-control, var(--accent-text, var(--accent))); }
+.card-star-btn:hover, .station-star-btn:hover { opacity: 1; color: var(--accent-on-control, var(--accent-text, var(--accent))); border-color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 }
-.card-star-btn.starred { opacity: 1; color: var(--accent-on-control, var(--accent-text, var(--accent))); border-color: var(--accent-on-control, var(--accent-text, var(--accent))); }
+.card-star-btn.starred, .station-star-btn.starred { opacity: 1; color: var(--accent-on-control, var(--accent-text, var(--accent))); border-color: var(--accent-on-control, var(--accent-text, var(--accent))); }
 .card-star-spacer { width: 24px; flex-shrink: 0; }
 @media (hover: hover) {
 .file-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm); background: color-mix(in srgb, var(--card-bg, var(--bg-secondary)) 70%, var(--bg-hover) 30%); }
@@ -756,19 +756,19 @@ body.tw-img-fit .tw-vbody:not(.tw-has-rail) .preview-image { flex: 1 1 0; min-he
 .playlist-track { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); font-weight: 500; }
 /* Track position ("3/12") in the bar: same numeric treatment as the playlist window's .plist-num. */
 .pl-num { font-variant-numeric: tabular-nums; color: var(--text-muted); margin-right: 0.35rem; }
-.playlist-bar #playlistTest, .playlist-bar #playlistList, .playlist-bar #playlistSongs, .playlist-bar #playlistQuality, .playlist-bar #playlistRec, .playlist-bar .bar-tool {
+.playlist-bar #playlistTest, .playlist-bar #playlistList, .playlist-bar #playlistFavs, .playlist-bar #playlistSongs, .playlist-bar #playlistQuality, .playlist-bar #playlistRec, .playlist-bar .bar-tool {
     box-sizing: border-box; height: var(--bar-btn-h); min-width: var(--bar-btn-w); padding-top: 0; padding-bottom: 0; line-height: 1; gap: 0.35rem;
     display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap;
 }
 .lbl-short { display: none; }
 .bico-x { display: none; }
 /* btn-style applies to playlist/recording toolbars, not playback transport. */
-body[data-btn-style="labels"] .playlist-bar :is(#playlistTest, #playlistList, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) svg, body[data-btn-style="labels"] .rec-panel .playlist-btn svg { display: none !important; }
+body[data-btn-style="labels"] .playlist-bar :is(#playlistTest, #playlistList, #playlistFavs, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) svg, body[data-btn-style="labels"] .rec-panel .playlist-btn svg { display: none !important; }
 body[data-btn-style="full"] .rec-panel .playlist-btn svg { display: block !important; }
-body[data-btn-style="icons"] .playlist-bar :is(#playlistTest, #playlistList, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) .btn-txt, body[data-btn-style="icons"] .rec-panel .playlist-btn .blabel,
+body[data-btn-style="icons"] .playlist-bar :is(#playlistTest, #playlistList, #playlistFavs, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) .btn-txt, body[data-btn-style="icons"] .rec-panel .playlist-btn .blabel,
 body[data-btn-style="icons"] .rec-panel .playlist-btn .lbl-long, body[data-btn-style="icons"] .rec-panel .playlist-btn .lbl-short { display: none !important; }
-body[data-btn-style="icons"] .playlist-bar :is(#playlistTest, #playlistList, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) svg, body[data-btn-style="icons"] .rec-panel .playlist-btn svg { display: block !important; }
-body[data-btn-style="icons"] .playlist-bar #playlistTest, body[data-btn-style="icons"] .playlist-bar #playlistList, body[data-btn-style="icons"] .playlist-bar #playlistSongs, body[data-btn-style="icons"] .playlist-bar #playlistQuality, body[data-btn-style="icons"] .playlist-bar #playlistRec, body[data-btn-style="icons"] .playlist-bar .bar-tool { min-width: var(--bar-btn-w); padding-left: 0.35rem; padding-right: 0.35rem; }
+body[data-btn-style="icons"] .playlist-bar :is(#playlistTest, #playlistList, #playlistFavs, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) svg, body[data-btn-style="icons"] .rec-panel .playlist-btn svg { display: block !important; }
+body[data-btn-style="icons"] .playlist-bar #playlistTest, body[data-btn-style="icons"] .playlist-bar #playlistList, body[data-btn-style="icons"] .playlist-bar #playlistFavs, body[data-btn-style="icons"] .playlist-bar #playlistSongs, body[data-btn-style="icons"] .playlist-bar #playlistQuality, body[data-btn-style="icons"] .playlist-bar #playlistRec, body[data-btn-style="icons"] .playlist-bar .bar-tool { min-width: var(--bar-btn-w); padding-left: 0.35rem; padding-right: 0.35rem; }
 body[data-btn-style="icons"] .rec-panel .playlist-btn { min-width: 2rem; padding: 0 0.5rem; }
 .playlist-bar .bar-break { display: none; flex: 0 0 100%; height: 0; }
 .goto-quick { display: flex; align-items: center; gap: 0.35rem; }
@@ -1061,13 +1061,13 @@ button.download-btn { border: 0; cursor: pointer; font-family: inherit; appearan
     .lbl-long { display: none; }
     .lbl-short { display: inline; }
     .playlist-bar { gap: 0.4rem; }
-    .playlist-bar #playlistTest, .playlist-bar #playlistList, .playlist-bar #playlistSongs, .playlist-bar #playlistQuality, .playlist-bar #playlistRec, .playlist-bar .bar-tool { padding-left: 0.35rem; padding-right: 0.35rem; }
+    .playlist-bar #playlistTest, .playlist-bar #playlistList, .playlist-bar #playlistFavs, .playlist-bar #playlistSongs, .playlist-bar #playlistQuality, .playlist-bar #playlistRec, .playlist-bar .bar-tool { padding-left: 0.35rem; padding-right: 0.35rem; }
 }
 /* Mobile reuses the glyph area for station/song labels. */
 @container (max-width: 400px) {
-    .playlist-bar #playlistTest:not(.active) .btn-txt, .playlist-bar #playlistList .btn-txt, .playlist-bar #playlistSongs .btn-txt, .playlist-bar #playlistQuality .btn-txt, .playlist-bar #playlistRec:not(.rec-on) .btn-txt, .playlist-bar .bar-tool .btn-txt { display: none; }
+    .playlist-bar #playlistTest:not(.active) .btn-txt, .playlist-bar #playlistList .btn-txt, .playlist-bar #playlistFavs .btn-txt, .playlist-bar #playlistSongs .btn-txt, .playlist-bar #playlistQuality .btn-txt, .playlist-bar #playlistRec:not(.rec-on) .btn-txt, .playlist-bar .bar-tool .btn-txt { display: none; }
 }
-body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#playlistTest, #playlistList, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) .btn-txt { display: inline; }
+body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#playlistTest, #playlistList, #playlistFavs, #playlistSongs, #playlistQuality, #playlistRec, .bar-tool) .btn-txt { display: inline; }
 @media (max-width: 640px) {
     /* Info row: track count + stream status; wraps instead of truncating status. */
     #playlistBar .bar-break { display: none; }
@@ -1154,6 +1154,19 @@ body:is([data-btn-style="labels"], [data-btn-style="full"]) .playlist-bar :is(#p
 .plist-row.current .plist-title { font-weight: 600; color: var(--accent-text, var(--accent)); }
 .plist-row.current .plist-num { color: var(--accent-text, var(--accent)); }
 .songs-empty { padding: 1rem 0; text-align: center; font-size: 0.8rem; color: var(--text-muted); }
+/* Favorite stations: playlist rows and favorites-window rows are a wrapper holding two separate
+   controls — the play button and its own star button (never nested). */
+.pl-row, .fav-row { position: relative; display: block; }
+.pl-star { position: absolute; right: 0.35rem; top: 50%; transform: translateY(-50%); width: 1.7rem; height: 1.7rem; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; background: none; border: 0; border-radius: var(--radius-sm); color: var(--text-muted); opacity: 0.65; cursor: pointer; font: inherit; z-index: 2; }
+.pl-star svg { width: 0.95rem; height: 0.95rem; pointer-events: none; }
+.pl-star:hover { opacity: 1; color: var(--accent-text, var(--accent)); }
+.pl-star:focus-visible { opacity: 1; color: var(--accent-text, var(--accent)); outline: 2px solid var(--accent); outline-offset: -2px; }
+.pl-star.on { opacity: 1; color: var(--accent-text, var(--accent)); }
+#playlistListBody .plist-row, #favStationsList .plist-row { padding-right: 2.1rem; }
+.fav-row .plist-row { border-bottom: var(--bw) solid var(--border-color); }
+.fav-meta { display: block; font-size: 0.72rem; color: var(--text-muted); word-break: break-all; }
+/* The player-bar Favorites button carries its live count. */
+.fav-count { flex: none; min-width: 1.2rem; padding: 0 0.3rem; border-radius: 999px; background: var(--accent); color: var(--accent-text, #fff); font-size: 0.66rem; font-weight: 700; line-height: 1.2; text-align: center; font-variant-numeric: tabular-nums; }
 .stats-summary-grid { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
 .stats-summary-item { flex: 1; background: var(--bg-tertiary); border: var(--bw) solid var(--border-color); border-radius: var(--radius); padding: 0.65rem 0.5rem; text-align: center; }
 .stats-summary-value { display: block; font-size: 1.25rem; font-weight: 700; color: var(--text-primary); line-height: 1.2; }
@@ -3533,6 +3546,7 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
         <aside class="tree-panel visible" id="treePanel">
             <div class="tree-pinned" id="treePinned"></div>
             <div class="tree-pinned" id="treeFavorites"></div>
+            <div class="tree-pinned" id="treeStations"></div>
             <div class="tree-header"><h2 class="tree-title">Folders</h2><span class="tree-header-actions"><button type="button" class="tree-hdr-btn" id="treeCollapseAll" data-lbl="Collapse" data-need title="Collapse all folders" aria-label="Collapse all folders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 12h14"/></svg></button></span></div>
             <div class="tree-content" id="treeContent" role="tree" aria-label="Folders"></div>
             <div class="tree-resize" id="treeResize" role="separator" aria-orientation="vertical" aria-label="Resize the folder tree" tabindex="0" title="Drag to resize, double-click to reset"></div>
@@ -3584,6 +3598,7 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
                 <div class="bar-break" aria-hidden="true"></div>
                 <button type="button" class="playlist-btn" id="playlistTest" title="Test the streams in this playlist" aria-label="Test the streams in this playlist"><svg class="ico-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="btn-txt">Test</span></button>
                 <button type="button" class="playlist-btn" id="playlistList" title="Show the playlist" aria-label="Show the playlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span class="btn-txt">Playlist</span></button>
+                <button type="button" class="playlist-btn" id="playlistFavs" title="Favorite stations (shared with the standalone player)" aria-label="Favorite stations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.5l6.3-.7z"/></svg><span class="btn-txt">Favorites</span><span class="fav-count" id="favCount" hidden></span></button>
                 <button type="button" class="playlist-btn" id="playlistSongs" hidden title="Songs you heard" aria-label="Songs you heard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="8" cy="18" r="3"/><path d="M11 18V4l7 3"/></svg><span class="btn-txt">Songs</span></button>
                 <button type="button" class="playlist-btn" id="playlistQuality" hidden aria-haspopup="menu" aria-expanded="false" title="Quality" aria-label="Choose the stream quality"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 5h18v14H3zM8 9v6M16 9v6M8 12h8"/></svg><span class="btn-txt">Quality</span></button>
                 <button type="button" class="playlist-btn" id="playlistRec" hidden title="Record this station and save it as audio files" aria-label="Record this station"><svg class="ico-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span class="btn-txt">Record</span></button>
@@ -3731,6 +3746,23 @@ html:not([data-vivid]) .theme-btn.active .theme-btn-label { color: var(--accent-
             <div class="modal-body songs-body">
                 <input type="search" class="songs-search" id="playlistSearch" placeholder="Search streams…" aria-label="Search the playlist" autocomplete="off" />
                 <div id="playlistListBody"></div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="favStationsModal">
+        <div class="modal songs-modal" id="favStationsContent" role="dialog" aria-modal="true" aria-labelledby="favStationsTitle">
+            <div class="modal-header">
+                <span class="modal-title" id="favStationsTitle" role="heading" aria-level="2">Favorite stations</span>
+                <div class="modal-actions">
+                    <button type="button" class="modal-btn text-btn" id="favStationsExportBtn" title="Save the favorite stations as an .m3u playlist file (logos and tags kept)" aria-label="Save the favorite stations as an m3u playlist file">Save .m3u</button>
+                    <button type="button" class="modal-btn" id="favStationsCloseBtn" data-lbl="Close" title="Close" aria-label="Close favorite stations">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 5l14 14M19 5L5 19"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body songs-body">
+                <input type="search" class="songs-search" id="favStationsSearch" placeholder="Search stations…" aria-label="Search the favorite stations" autocomplete="off" />
+                <div id="favStationsList"></div>
             </div>
         </div>
     </div>
@@ -9262,8 +9294,11 @@ function xfadeAutoAdvance(el) {
     const d = el.duration;
     if (!isFinite(d) || d < secs * 2 + 1 || (ps.usesMse && ps.mseLive)) return;
     if (d - el.currentTime > secs + 0.1) return;
+    // Repeat one must restart only after the real "ended" event: restarting here would cut the
+    // last seconds short and loop without an end. So the track plays out and the ended handler
+    // loops it. Repeat off and all keep blending into the next track from here.
+    if (repeatMode === REPEAT_ONE) return;
     ps.xfadeFired = true;
-    if (repeatAfterEnded(el)) return;
     goToNextTrack();
 }
 function playerControlsHTML() {
@@ -10138,6 +10173,7 @@ function setupEventListeners() {
         const legendOpen = document.getElementById("legendModal").classList.contains("active");
         const songsOpen = windowOwnsKeys("songsModal");
         const plistOpen = windowOwnsKeys("playlistModal");
+        const favOpen = windowOwnsKeys("favStationsModal");
         if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) {
             e.preventDefault();
             if (document.getElementById("paletteModal").classList.contains("active")) palClose(); else palOpen();
@@ -10166,7 +10202,8 @@ function setupEventListeners() {
                 document.getElementById("themeColorBtn").setAttribute("aria-expanded", "false");
                 return;
             }
-            if (songsOpen) closeSongsModal();
+            if (favOpen) closeFavStationsModal();
+            else if (songsOpen) closeSongsModal();
             else if (plistOpen) closePlaylistModal();
             else if (legendOpen) closeLegendModal();
             else if (statsOpen) closeStatsModal();
@@ -10174,7 +10211,7 @@ function setupEventListeners() {
             else if (TWIN.modalKeys()) closeModal();
             return;
         }
-        if (songsOpen || plistOpen) return; // typing / arrows belong to the songs / playlist list while it is open
+        if (favOpen || songsOpen || plistOpen) return; // typing / arrows belong to the open list window while it is open
         if ((e.key === "t" || e.key === "T") && !e.ctrlKey && !e.metaKey && !e.altKey && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName) && !document.querySelector(".modal-overlay.active:not(.tw-embedded)")) {
             e.preventDefault();
             TWIN.toggle();
@@ -10327,6 +10364,7 @@ function setupEventListeners() {
     document.getElementById("songsSearch").addEventListener("input", renderSongsList);
     recInit();
     metaInit();
+    wireStationFavorites();
     document.getElementById("songsModal").addEventListener("click", (e) => {
         if (backdropHit(e)) closeSongsModal();
     });
@@ -10764,6 +10802,7 @@ async function exportM3u(paths, name) {
 // Buttons in every view's bar (stats line, each twin panel's head): "Shuffle play" = this folder, "Random play" = the whole library (or opened local folder). The player opens at once with shuffle on.
 // A playlist plays its own stations; a random sound or video becomes a queue of up to RANDOM_QUEUE_MAX. The "everything" (external) files are left out.
 let randomStart = false; // read once by startPlaylistMode: begin at a random item instead of the first
+let playlistStartIndex = -1; // read once by startPlaylistMode: begin at this item (favorites play clears it after use)
 let shuffleBusy = false;
 const PLAY_CATS = new Set(["audio", "video", "playlist"]);
 const RANDOM_QUEUE_MAX = 300;
@@ -12325,14 +12364,16 @@ function updatePlaylistUI() {
         btn.classList.toggle("active", active);
         btn.setAttribute("aria-pressed", active ? "true" : "false");
     });
-    // Repeat applies to the queue; with no playlist (a lone file open) it loops that file.
+    // Repeat applies to the queue; with no playlist (a lone file open) it loops that file, so
+    // the button says so instead of promising a playlist loop that does not exist here.
+    const loneFile = currentPlaylist.length === 0 && singleFile;
     repeatBtns.forEach((btn) => {
         btn.disabled = !(currentPlaylist.length > 0 || singleFile);
         const on = repeatMode !== REPEAT_OFF;
         btn.classList.toggle("active", on);
         btn.setAttribute("aria-pressed", on ? "true" : "false");
         btn.innerHTML = repeatMode === REPEAT_ONE ? icons.repeatOneCtl : icons.repeatCtl;
-        const label = repeatMode === REPEAT_ONE ? "Repeat this track" : repeatMode === REPEAT_ALL ? "Repeat playlist" : "Repeat: off";
+        const label = repeatMode === REPEAT_ONE ? "Repeat this track" : repeatMode === REPEAT_ALL ? (loneFile ? "Repeat this file" : "Repeat playlist") : "Repeat: off";
         btn.title = label;
         btn.setAttribute("aria-label", label);
     });
@@ -12371,7 +12412,7 @@ function cycleRepeat() {
     repeatMode = repeatMode === REPEAT_OFF ? REPEAT_ALL : repeatMode === REPEAT_ALL ? REPEAT_ONE : REPEAT_OFF;
     try { store.setItem("repeatMode", repeatMode); } catch (e) { swallow(e); }
     updatePlaylistUI();
-    announce(repeatMode === REPEAT_OFF ? "Repeat off" : repeatMode === REPEAT_ALL ? "Repeat playlist" : "Repeat this track");
+    announce(repeatMode === REPEAT_OFF ? "Repeat off" : repeatMode === REPEAT_ALL ? (currentPlaylist.length ? "Repeat playlist" : "Repeat this file") : "Repeat this track");
 }
 function repeatAfterEnded(mediaEl) {
     // The track (or lone file) finished on its own: repeat-one plays it again; with no playlist,
@@ -12400,7 +12441,11 @@ function goToNextTrack() {
         // Repeat all: wrap around to the top instead of stopping at the end.
         if (idx < 0 && repeatMode !== REPEAT_OFF) {
             const wrapped = nextLiveIndex(0, 1);
-            if (wrapped >= 0 && wrapped !== currentPlaylistIndex) idx = wrapped;
+            // nextLiveIndex skips known-dead entries, so when the wrap lands back on this index
+            // it is the only playable entry left: with repeat all on, the loop is that one track.
+            // A stream that just failed never reaches this branch — that path is skipToNext,
+            // which keeps the strict guard and never retries the stream that just died.
+            if (wrapped >= 0 && (wrapped !== currentPlaylistIndex || repeatMode === REPEAT_ALL)) idx = wrapped;
         }
         if (idx >= 0) playPlaylistTrack(idx);
     }
@@ -12486,6 +12531,8 @@ async function startPlaylistMode() {
     if (!isPlaylistFile || !currentFilePath) return;
     const wantRandom = randomStart;
     randomStart = false;
+    const wantIndex = playlistStartIndex; // one-shot: play a built playlist from a chosen station
+    playlistStartIndex = -1;
     const startedFor = currentFilePath;
     // A playlist read can fail (network, HTTP error, too-large file); every caller gets a card instead of a thrown error.
     let t, e = null;
@@ -12506,7 +12553,7 @@ async function startPlaylistMode() {
     }
     if (currentFilePath !== startedFor) return;
     failStreak = 0;
-    const first = wantRandom && t.length > 1 ? Math.floor(Math.random() * t.length) : 0; // Shuffle/Random play begins anywhere in the list
+    const first = wantIndex >= 0 && wantIndex < t.length ? wantIndex : wantRandom && t.length > 1 ? Math.floor(Math.random() * t.length) : 0; // a chosen start (favorites) wins; otherwise Shuffle/Random play begins anywhere in the list
     await Promise.race([streamHealth.open(), new Promise((r) => setTimeout(r, 1200))]);
     if (currentFilePath !== startedFor) return;
     t.length > 0
@@ -14524,7 +14571,9 @@ function renderPlaylistList() {
     for (let i = 0; i < total; i++) {
         const t = currentPlaylist[i].title || currentPlaylist[i].url || "";
         if (q && !(String(i + 1) + " " + t).toLowerCase().includes(q)) continue;
-        rows.push(`<button type="button" class="plist-row${i === currentPlaylistIndex ? " current" : ""}" data-idx="${i}"${i === currentPlaylistIndex ? ' aria-current="true"' : ""}><span class="plist-num">${i + 1}</span><span class="plist-title">${escapeHtml(t)}</span></button>`);
+        // The play button and the star are separate controls inside one row wrapper, so the
+        // star can be clicked and tabbed to without ever landing on the play button.
+        rows.push(`<div class="pl-row" data-idx="${i}"><button type="button" class="plist-row${i === currentPlaylistIndex ? " current" : ""}" data-idx="${i}"${i === currentPlaylistIndex ? ' aria-current="true"' : ""}><span class="plist-num">${i + 1}</span><span class="plist-title">${escapeHtml(t)}</span></button>${stationStarHtml(currentPlaylist[i])}</div>`);
     }
     body.style.setProperty("--plist-num-w", String(total).length + "ch");
     body.innerHTML = rows.length ? rows.join("") : '<div class="songs-empty">No matches.</div>';
@@ -14546,6 +14595,15 @@ function syncPlaylistListCurrent(scroll) {
     }
 }
 function playlistRowClick(e) {
+    // The star is its own button: it saves or unsaves the station and never starts it.
+    const star = e.target.closest(".pl-star");
+    if (star) {
+        const wrap = star.closest(".pl-row");
+        const idx = wrap ? parseInt(wrap.dataset.idx, 10) : NaN;
+        const item = currentPlaylist[idx];
+        if (item) toggleStationFav(item);
+        return;
+    }
     const row = e.target.closest(".plist-row");
     if (!row) return;
     const idx = parseInt(row.dataset.idx, 10);
@@ -14554,8 +14612,281 @@ function playlistRowClick(e) {
     if (isShuffle) recordShuffleJump(idx);
     playPlaylistTrack(idx);
 }
+
+// ---- Favorite stations (shared with the standalone player) ----
+// The same "favStations" storage key and entry shape ({u, t, h, a, ...}) the standalone player
+// uses, so both pages keep ONE collection: a station saved here shows up there, and the other
+// way around, live through storage events. The exact stream URL is the identity: the same URL
+// in different playlists shares one favorite. Entries never get truncated on load or save —
+// display caps are display caps only. A station that fails to play is never removed by itself.
+const FAVS_KEY = "favStations";
+const stationUrlOk = (u) => /^https?:\/\//i.test(String(u || ""));
+let favStations = [];
+const stationFavSet = new Set(); // every favorite URL, for O(1) row lookups while rendering
+function loadFavStations() {
+    let list = [];
+    try {
+        const a = JSON.parse(store.getItem(FAVS_KEY) || "[]");
+        if (Array.isArray(a)) {
+            const seen = new Set();
+            for (const s of a) {
+                if (!s || typeof s.u !== "string" || !stationUrlOk(s.u) || seen.has(s.u)) continue;
+                seen.add(s.u);
+                list.push(s);
+            }
+        }
+    } catch (e) { /* unreadable store: start with an empty list rather than crash */ }
+    favStations = list;
+    stationFavSet.clear();
+    for (const s of favStations) stationFavSet.add(s.u);
+    return favStations;
+}
+// Returns true only when the change really reached browser storage; a full or blocked store
+// says so instead of quietly pretending the save worked.
+function saveFavStations() {
+    try {
+        store.setItem(FAVS_KEY, JSON.stringify(favStations));
+        return true;
+    } catch (e) {
+        swallow(e);
+        notice("Browser storage would not take the change (it may be full or blocked). The list is updated on screen, but this change may not survive a reload.", 6000);
+        return false;
+    }
+}
+function isStationFav(url) {
+    return stationFavSet.has(String(url || ""));
+}
+function stationStarHtml(item) {
+    const url = String((item && (item.url || item.src)) || "");
+    if (!stationUrlOk(url)) return ""; // local files (blob: addresses) have no web address to save
+    const on = isStationFav(url);
+    const label = on ? "Remove from favorites" : "Save to favorites";
+    return `<button type="button" class="pl-star${on ? " on" : ""}" aria-pressed="${on ? "true" : "false"}" aria-label="${label}: ${escapeHtml(item.title || url)}" title="${label}">${on ? icons.starFilled : icons.starOutline}</button>`;
+}
+// Adds or removes a station. The list is re-read from browser storage first: the viewer and the
+// standalone player write the same key, and saving a stale in-memory copy would silently drop
+// the other page's newest change. Then every surface showing stars updates in place.
+function toggleStationFav(item) {
+    const url = String((item && (item.url || item.src)) || "");
+    if (!stationUrlOk(url)) { notice("Only stations with a web address can be saved.", 4000); return false; }
+    loadFavStations();
+    const i = favStations.findIndex((s) => s.u === url);
+    if (i >= 0) {
+        favStations.splice(i, 1);
+        announce("Removed from favorites: " + (item.title || url));
+    } else {
+        // t (title), h (the original #EXTINF block) and a (saved when) are the shared format.
+        // s records where the station was saved from — only for a real playlist entry (it
+        // carries a header); stars pressed in the favorites window or on a panel card stay
+        // sourceless instead of borrowing whatever happens to be playing.
+        const fav = { u: url, t: String(item.title || ""), h: String(item.header || ""), a: Date.now() };
+        if (item.header !== undefined && currentFileName && isPlaylistFile) fav.s = String(currentFileName);
+        favStations.unshift(fav);
+        announce("Saved to favorites: " + (item.title || url));
+    }
+    stationFavSet.clear();
+    for (const s of favStations) stationFavSet.add(s.u);
+    saveFavStations();
+    refreshStationStars(url);
+    return true;
+}
+function toggleFavByUrl(url, title) {
+    return toggleStationFav({ url, title, header: "" });
+}
+// One toggle updates every star for that URL across the open surfaces — without rebuilding
+// the playlist list, the window, the panes or the page. With no url given, all rows sync.
+function refreshStationStars(url) {
+    const all = url === undefined;
+    const body = document.getElementById("playlistListBody");
+    if (body && document.getElementById("playlistModal").classList.contains("active")) {
+        for (const wrap of body.querySelectorAll(".pl-row")) {
+            const item = currentPlaylist[+wrap.dataset.idx];
+            if (!item) continue;
+            if (!all && item.url !== url) continue;
+            syncStarEl(wrap.querySelector(".pl-star"), item.title || item.url, isStationFav(item.url));
+        }
+    }
+    const win = document.getElementById("favStationsList");
+    if (win && document.getElementById("favStationsModal").classList.contains("active")) {
+        // The window lists the collection itself: a removed entry leaves the list (the search
+        // filter is kept). It is capped well below playlist size, so a rebuild stays cheap.
+        renderFavStationsList();
+    }
+    for (const rowEl of document.querySelectorAll("#twin [data-station]")) {
+        if (!all && rowEl.dataset.station !== url) continue;
+        syncStarEl(rowEl.querySelector(".station-star-btn"), rowEl.dataset.t || rowEl.dataset.station, stationFavSet.has(rowEl.dataset.station));
+    }
+    updateFavCount();
+    renderTreeStations();
+    document.dispatchEvent(new CustomEvent("stationfavschanged", { detail: { url } }));
+}
+function syncStarEl(star, title, on) {
+    if (!star) return;
+    const label = on ? "Remove from favorites" : "Save to favorites";
+    star.classList.toggle("on", on); // playlist-window / favorites-window rows
+    star.classList.toggle("starred", on); // twin-panel station cards use the card-star styling
+    star.setAttribute("aria-pressed", on ? "true" : "false");
+    star.setAttribute("aria-label", label + ": " + title);
+    star.title = label;
+    star.innerHTML = on ? icons.starFilled : icons.starOutline;
+}
+function updateFavCount() {
+    const el = document.getElementById("favCount");
+    if (!el) return;
+    el.textContent = String(favStations.length);
+    el.hidden = favStations.length === 0;
+}
+// Sidebar strip under the favorite files: the same tree-pinned rows, one per saved station.
+function renderTreeStations() {
+    const container = document.getElementById("treeStations");
+    if (!container) return;
+    if (!favStations.length) {
+        container.innerHTML = "";
+        return;
+    }
+    const rows = favStations.slice(0, 40).map((s) => {
+        const u = escapeHtml(s.u);
+        return `
+            <div class="tree-pinned-item" data-station-open="${u}">
+              <button type="button" class="tree-pinned-open" aria-label="Play favorite station ${escapeHtml(s.t || s.u)}" title="${escapeHtml(s.u)}">${icons.audio}<span class="tree-pinned-name-stack" data-full="${escapeHtml(s.t || s.u)}"></span></button>
+              <button type="button" class="tree-pinned-unpin" data-station-unfav="${u}" title="Remove from favorites" aria-label="Remove ${escapeHtml(s.t || s.u)} from favorites">${icons.starFilled}</button>
+            </div>
+          `;
+    }).join("");
+    const more = favStations.length > 40 ? `<div class="songs-empty">${favStations.length - 40} more in the Favorites window.</div>` : "";
+    container.innerHTML = `<div class="tree-pinned-header"><span>Stations</span><button type="button" class="fav-export" data-stations-open-window title="Open the favorite stations" aria-label="Open the favorite stations">Open</button><button type="button" class="fav-export" data-stations-export title="Save the favorite stations as one .m3u file" aria-label="Export favorite stations as one m3u file">Export m3u</button></div>${rows}${more}`;
+    truncatePinnedLabels(container);
+}
+// Plays favorites as their own playlist: every saved station becomes a queue entry, starting at
+// the one clicked, so next/previous, shuffle and repeat all work like any playlist. The browsing
+// state (folders, twin panes) is untouched; the player switches to the favorites queue by design.
+async function playFavoriteStations(startUrl, pane) {
+    if (!favStations.length) return;
+    if (extraBusy) return;
+    extraBusy = true;
+    opStart("Opening the favorite stations\u2026");
+    try {
+        const items = favStations.map((s) => ({ title: s.t || s.u, url: s.u, header: s.h || "" }));
+        const name = `Favorite stations (${items.length}).m3u`;
+        const start = Math.max(0, favStations.findIndex((s) => s.u === startUrl));
+        const old = new Map(EXTRA);
+        const path = extraAdd(name, extraBlobUrl(extraM3u(items)), true);
+        playlistStartIndex = start;
+        if (pane) {
+            // In twin view the player opens inside this pane, like shuffle play does.
+            if (TWIN.mediaPaneSource() && TWIN.mediaPaneSource() !== pane.source) { opDone("Close the player first, then play the favorites.", 3500); return; }
+            opDone("", 3000);
+            await TWIN.openMediaIn(pane, { name, category: "playlist", xpath: path }, true);
+        } else {
+            opDone("", 3000);
+            await openFile(path, "playlist", name, true);
+            await startPlaylistMode();
+        }
+        for (const [k, v] of old) { extraRelease(v); EXTRA.delete(k); } // the earlier made-up playlists are not needed any more
+    } catch (err) {
+        opDone("Could not open the favorite stations.", 3500);
+    } finally {
+        extraBusy = false;
+        playlistStartIndex = -1;
+    }
+}
+function exportFavoriteStations() {
+    if (!favStations.length) { notice("No favorite stations yet.", 3500); return; }
+    // h keeps each station's original #EXTINF block (tvg-id, tvg-logo, group-title, ...), so the
+    // export matches what the standalone player writes for the same collection.
+    const items = favStations.map((s) => ({ title: s.t || s.u, url: s.u, header: s.h || "" }));
+    recSave(new Blob([extraM3u(items)], { type: "audio/x-mpegurl" }), "favorite-stations.m3u");
+    announce(`Saved ${favStations.length} station${favStations.length === 1 ? "" : "s"} as .m3u`);
+}
+// ---- Favorite stations window: search, play, remove, export ----
+let favRows = [];
+function renderFavStationsList() {
+    const list = document.getElementById("favStationsList");
+    if (!list) return;
+    const q = (document.getElementById("favStationsSearch").value || "").trim().toLowerCase();
+    favRows = favStations.filter((s) => !q || ((s.t || "") + " " + (s.u || "") + " " + (s.s || "")).toLowerCase().includes(q));
+    const title = document.getElementById("favStationsTitle");
+    if (title) title.textContent = `Favorite stations (${favStations.length})`;
+    if (!favRows.length) {
+        list.innerHTML = `<div class="songs-empty">${favStations.length ? "No matches." : "No favorite stations yet. Use the star beside a station in the playlist window, or save the station that is playing."}</div>`;
+        return;
+    }
+    list.style.setProperty("--plist-num-w", String(favStations.length).length + "ch");
+    // Display cap: the stored list is always complete; a very long list renders its first 300
+    // and says so, and the search box narrows the rest into reach.
+    list.innerHTML = favRows.slice(0, 300).map((s, n) => {
+        const on = stationFavSet.has(s.u);
+        const starLabel = on ? "Remove from favorites" : "Save to favorites";
+        let host = "";
+        try { host = escapeHtml(new URL(s.u).hostname); } catch (e) { host = ""; }
+        const meta = [host, s.s ? escapeHtml(s.s) : "", s.a ? "saved " + new Date(s.a).toLocaleDateString() : ""].filter(Boolean).join(" · ");
+        return `<div class="fav-row" data-u="${escapeHtml(s.u)}" data-t="${escapeHtml(s.t || s.u)}"><button type="button" class="plist-row" title="Play this station" aria-label="Play ${escapeHtml(s.t || s.u)}"><span class="plist-num">${n + 1}</span><span class="plist-title">${escapeHtml(s.t || s.u)}${meta ? `<span class="fav-meta">${meta}</span>` : ""}</span></button><button type="button" class="pl-star${on ? " on" : ""}" aria-pressed="${on ? "true" : "false"}" aria-label="${starLabel}: ${escapeHtml(s.t || s.u)}" title="${starLabel}">${on ? icons.starFilled : icons.starOutline}</button></div>`;
+    }).join("") + (favRows.length > 300 ? `<div class="songs-empty">Showing the first 300 of ${favRows.length}. Type to narrow it down.</div>` : "");
+}
+function favStationsRowClick(e) {
+    const star = e.target.closest(".pl-star");
+    if (star) {
+        const rowEl = star.closest(".fav-row");
+        if (rowEl) toggleFavByUrl(rowEl.dataset.u, rowEl.dataset.t);
+        return;
+    }
+    const rowEl = e.target.closest(".fav-row");
+    if (!rowEl) return;
+    closeFavStationsModal();
+    playFavoriteStations(rowEl.dataset.u);
+}
+function openFavStationsModal() {
+    const m = document.getElementById("favStationsModal");
+    if (!m) return;
+    rememberModalFocus("favStationsModal");
+    renderFavStationsList();
+    seatPlayerWindow("favStationsModal");
+    m.classList.add("active");
+    syncBackgroundInert();
+    focusWhenReady("favStationsCloseBtn", "favStationsModal");
+}
+function closeFavStationsModal() {
+    const m = document.getElementById("favStationsModal");
+    if (!m || !m.classList.contains("active")) return;
+    m.classList.remove("active");
+    syncBackgroundInert();
+    restoreModalFocus("favStationsModal");
+}
+// The viewer and the standalone player share the key: a change saved by the other open page
+// arrives here as a storage event and refreshes every surface, no reload needed.
+window.addEventListener("storage", (e) => {
+    if (!e.key || (e.storageArea && e.storageArea !== window.localStorage)) return;
+    if (e.key === FAVS_KEY) {
+        loadFavStations();
+        refreshStationStars();
+    }
+});
+function wireStationFavorites() {
+    loadFavStations();
+    const btn = document.getElementById("playlistFavs");
+    if (btn) btn.addEventListener("click", openFavStationsModal);
+    document.getElementById("favStationsCloseBtn").addEventListener("click", closeFavStationsModal);
+    document.getElementById("favStationsSearch").addEventListener("input", renderFavStationsList);
+    document.getElementById("favStationsList").addEventListener("click", favStationsRowClick);
+    document.getElementById("favStationsExportBtn").addEventListener("click", exportFavoriteStations);
+    document.getElementById("favStationsModal").addEventListener("click", (e) => {
+        if (backdropHit(e)) closeFavStationsModal();
+    });
+    document.getElementById("favStationsModal").addEventListener("keydown", (e) => trapModalFocus(e, "favStationsContent"));
+    const tree = document.getElementById("treeStations");
+    if (tree) tree.addEventListener("click", (e) => {
+        const un = e.target.closest("[data-station-unfav]");
+        if (un) { e.stopPropagation(); toggleFavByUrl(un.dataset.stationUnfav); return; }
+        if (e.target.closest("[data-stations-open-window]")) { openFavStationsModal(); return; }
+        if (e.target.closest("[data-stations-export]")) { exportFavoriteStations(); return; }
+        const item = e.target.closest("[data-station-open]");
+        if (item) playFavoriteStations(item.dataset.stationOpen);
+    });
+    updateFavCount();
+    renderTreeStations();
+}
 // Windows opened from the player (playlist, songs heard, recordings) mount in the player's own twin panel when it sits in one.
-const PLAYER_WINDOWS = ["playlistModal", "songsModal", "recModal"];
+const PLAYER_WINDOWS = ["playlistModal", "favStationsModal", "songsModal", "recModal"];
 function seatPlayerWindow(id) {
     const el = document.getElementById(id), m = document.getElementById("modal");
     const slot = m.classList.contains("tw-embedded") ? m.parentNode : null;
@@ -14576,6 +14907,7 @@ function unseatPlayerWindows() {
 function closeSeatedWindows() {
     const seated = (id) => document.getElementById(id).classList.contains("tw-embedded");
     if (seated("playlistModal")) closePlaylistModal();
+    if (seated("favStationsModal") && document.getElementById("favStationsModal").classList.contains("active")) closeFavStationsModal();
     if (seated("songsModal") && document.getElementById("songsModal").classList.contains("active")) closeSongsModal();
     if (seated("recModal") && document.getElementById("recModal").classList.contains("active")) closeRecModal();
     unseatPlayerWindows();
@@ -17554,7 +17886,11 @@ function leaveRecent() {
 // excludes visit/session state, and carries only explicit user preferences.
 const BACKUP_EXCLUDED_STATE_KEYS = new Set(["themeRandomLast", "glyphPos", "treeExpanded", "previewFilesFrom"]);
 const BACKUP_SETTING_KEYS = RESET_SETTING_KEYS.filter((key) => !BACKUP_EXCLUDED_STATE_KEYS.has(key));
-const backupKeys = () => BACKUP_SETTING_KEYS;
+// The favorite stations ride along with a settings backup (the standalone player keeps the same
+// key), but they are user data, not a preference: restoring an older backup replaces them only
+// when the file actually contains them, and never wipes them out for being absent.
+const BACKUP_DATA_KEYS = ["favStations"];
+const backupKeys = () => [...BACKUP_SETTING_KEYS, ...BACKUP_DATA_KEYS];
 
 // DO NOT CHANGE: twinState mixes useful layout preferences with source/folder paths. Preserve split, orientation,
 // swap, active pane, and each pane's view/sort; never export paths or local/remote source references.
@@ -17621,7 +17957,10 @@ function backupApply(backup) {
     // Do not clear the current settings when the file contains only legacy user data or unknown keys.
     if (!restored.length) { backupMsg("No saved preferences found"); return false; }
 
-    for (const key of allowed) { try { store.removeItem(key); } catch (e) { swallow(e); } }
+    for (const key of allowed) {
+        if (BACKUP_DATA_KEYS.includes(key)) continue; // user data: replaced only when the backup carries it, never cleared for being absent
+        try { store.removeItem(key); } catch (e) { swallow(e); }
+    }
     for (const [key, value] of restored) { try { store.setItem(key, value); } catch (e) { swallow(e); } }
     return true;
 }
@@ -20991,7 +21330,15 @@ async function extraTryApi(url, ext) {
     }
     return { lib: null, text };
 }
-const extraM3u = (items) => "#EXTM3U\n" + items.map((it) => `#EXTINF:-1,${String(it.title).replace(/[\r\n]+/g, " ")}\n${it.url}\n`).join("");
+const extraM3u = (items) => "#EXTM3U\n" + items.map((it) => {
+    // An entry's original directive block (its #EXTINF line with tvg-id, tvg-logo, group-title
+    // and friends, plus #EXTGRP and the like) is written back verbatim — same rule as the
+    // standalone player's export — so a built list keeps the stations' metadata; entries
+    // without one get a plain #EXTINF line from the title.
+    const hdr = String(it.header || "").split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith("#")).join("\n");
+    const title = String(it.title === undefined || it.title === "" ? it.url : it.title).replace(/[\r\n]+/g, " ");
+    return (hdr || `#EXTINF:-1,${title}`) + "\n" + String(it.url) + "\n";
+}).join("");
 // Opens a link ({ url }) or a picked file ({ file }) in whatever suits its type.
 async function loadExtraSource({ url, file }) {
     let name = file ? file.name || "file" : extraNameOf(url), ext = (/\.([A-Za-z0-9]{1,5})$/.exec(name) || [])[1] || "", stream = false;
@@ -21603,6 +21950,7 @@ const TWIN = (() => {
             <nav class="tw-path" aria-label="Folder path of panel ${p.id + 1}">${crumbsHtml(p)}</nav>
             <span class="tw-tools">
                 <button type="button" class="settings-btn tw-favtab" data-tl="Stars" data-need aria-pressed="${p.tab === "fav"}" title="${p.tab === "fav" ? "Back to the files" : "Favorites and pinned folders"}" aria-label="${p.tab === "fav" ? "Back to the files of panel " : "Favorites of panel "}${p.id + 1}">${p.tab === "fav" ? icons.starFilled : icons.starOutline}</button>
+                <button type="button" class="settings-btn tw-statab" data-tl="Stations" data-need aria-pressed="${p.tab === "stations"}" title="${p.tab === "stations" ? "Back to the files" : "Favorite stations (shared with the standalone player)"}" aria-label="${p.tab === "stations" ? "Back to the files of panel " : "Favorite stations of panel "}${p.id + 1}">${icons.audio}</button>
                 <button type="button" class="settings-btn tw-rectab" data-tl="Recent" data-need aria-pressed="${p.tab === "recent"}" title="${p.tab === "recent" ? "Back to the files" : "Recently opened files"}" aria-label="${p.tab === "recent" ? "Back to the files of panel " : "Recently opened files of panel "}${p.id + 1}">${icons.clock}</button>
                 ${canShuffle ? `<button type="button" class="settings-btn tw-shuf" data-tl="Shuffle" data-need title="Shuffle play: a random playlist, sound or video of this folder" aria-label="Shuffle play this folder in panel ${p.id + 1}">${icons.shuffleCtl}</button>` : ""}
                 ${canRandom ? `<button type="button" class="settings-btn tw-rand" data-tl="Random" data-need title="Random play from the whole ${p.source === "local" ? "local folder" : "library"}" aria-label="Random play from the whole ${p.source === "local" ? "local folder" : "library"} in panel ${p.id + 1}">${icons.dice}</button>` : ""}
@@ -21793,6 +22141,7 @@ const TWIN = (() => {
         const top = keepScroll ? sc.scrollTop : 0;
         if (p.tab === "fav") { renderFavs(p, top); return; }
         if (p.tab === "recent") { renderRecents(p, top); return; }
+        if (p.tab === "stations") { renderStations(p, top); return; }
         const { c, items, partial } = itemsOf(p);
         p.map = new Map();
         p.summary = "";
@@ -22084,6 +22433,37 @@ const TWIN = (() => {
         setStatus(p, null);
     }
     document.addEventListener("recentcleared", () => T.panes.forEach((q) => { if (T.on && q.tab === "recent") renderPane(q.id, true); }));
+    // The shared favorite-stations collection changed (here or in the standalone player):
+    // a panel showing the Stations tab rebuilds; the other panel is left alone.
+    document.addEventListener("stationfavschanged", () => T.panes.forEach((q) => { if (T.on && q.tab === "stations") renderPane(q.id, true); }));
+    // The Stations tab of a panel: the shared favorite stations, one row each, with its own
+    // remove star. A click plays the whole collection in this panel, starting at that station.
+    function renderStations(p, top) {
+        const pn = paneEl(p.id);
+        if (!pn) return;
+        const sc = pn.querySelector(".tw-scroll");
+        p.map = new Map();
+        p.order = [];
+        p.summary = `${favStations.length} favorite ${favStations.length === 1 ? "station" : "stations"}`;
+        let html = "";
+        if (!favStations.length) {
+            html = emptyHtml("No favorite stations yet.", "<p>Use the star beside a station in the player's playlist window, or save the station that is playing. Stations saved in the standalone player show up here too.</p>");
+        } else {
+            html = `<div class="tw-fav-head">${p.summary}<button type="button" class="settings-btn" data-stations-export-tw title="Save the favorite stations as one .m3u file" aria-label="Export the favorite stations as one m3u file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg></button></div><div class="file-list tw-fav-list">`;
+            for (const s of favStations) {
+                const name = escapeHtml(s.t || s.u);
+                let host = "";
+                try { host = escapeHtml(new URL(s.u).hostname); } catch (err) { host = ""; }
+                const on = stationFavSet.has(s.u);
+                const starLabel = on ? "Remove from favorites" : "Save to favorites";
+                html += `<div class="file-card" role="link" tabindex="-1" data-station="${escapeHtml(s.u)}" data-t="${escapeHtml(s.t || s.u)}" aria-label="Play favorite station ${name}" title="${escapeHtml(s.u)}"><button type="button" class="station-star-btn${on ? " starred" : ""}" tabindex="-1" title="${starLabel}" aria-label="${starLabel}: ${name}" aria-pressed="${on ? "true" : "false"}">${on ? icons.starFilled : icons.starOutline}</button><div class="file-icon audio">${icons.audio}</div><div class="file-info"><span class="file-name">${name}</span><span class="file-meta">${host}</span></div></div>`;
+            }
+            html += "</div>";
+        }
+        sc.innerHTML = html;
+        sc.scrollTop = top || 0;
+        setStatus(p, null);
+    }
     function setTab(p, tab) {
         if (p.tab === tab) return;
         if (p.mode !== "list") { closePreview(p, true); if (p.mode !== "list") return; }
@@ -22091,7 +22471,7 @@ const TWIN = (() => {
         T.menu = null;
         renderPane(p.id);
         focusCursor(p);
-        announce(tab === "fav" ? `Panel ${p.id + 1}: favorites` : tab === "recent" ? `Panel ${p.id + 1}: recently opened` : `Panel ${p.id + 1}: files`);
+        announce(tab === "fav" ? `Panel ${p.id + 1}: favorites` : tab === "recent" ? `Panel ${p.id + 1}: recently opened` : tab === "stations" ? `Panel ${p.id + 1}: favorite stations` : `Panel ${p.id + 1}: files`);
     }
     // A favorite was clicked: the panel returns to its files and opens the folder, or the file inside its folder.
     function openFav(p, card) {
@@ -22805,10 +23185,15 @@ const TWIN = (() => {
         if (vb) { setView(p, vb.dataset.v); return; }
         if (t.closest(".tw-favtab")) { setTab(p, p.tab === "fav" ? "files" : "fav"); return; }
         if (t.closest(".tw-rectab")) { setTab(p, p.tab === "recent" ? "files" : "recent"); return; }
+        if (t.closest(".tw-statab")) { setTab(p, p.tab === "stations" ? "files" : "stations"); return; }
         if (t.closest(".tw-shuf")) { shufflePane(p, false); return; }
         if (t.closest(".tw-rand")) { shufflePane(p, true); return; }
+        if (t.closest("[data-stations-export-tw]")) { exportFavoriteStations(); return; }
         const sb = t.closest(".card-star-btn");
         if (sb) { starClick(p, sb); return; }
+        // A station's star saves or unsaves it and never starts playback.
+        const sst = t.closest(".station-star-btn");
+        if (sst) { const holder = sst.closest("[data-station]"); if (holder) toggleFavByUrl(holder.dataset.station, holder.dataset.t || ""); return; }
         if (t.closest(".tw-zip")) {
             if (T.media !== null && T.panes[T.media].source !== p.source) { announce("Close the player first, then download this folder"); return; }
             if (useSource(p.source)) { currentPath = p.path.slice(); downloadFolderZip(); }
@@ -22842,6 +23227,7 @@ const TWIN = (() => {
         if (card.dataset.up) { up(p, false); return; }
         if (card.dataset.r !== undefined) { openResult(p, Number(card.dataset.r)); return; }
         if (card.dataset.fav) { openFav(p, card); return; }
+        if (card.dataset.station !== undefined) { playFavoriteStations(card.dataset.station, p); return; }
         p.cur = card.dataset.n;
         openItem(p, card.dataset.n);
     }
@@ -22926,7 +23312,7 @@ const TWIN = (() => {
         switch (e.key) {
             case "x": case "X": { const en = plain && twsEntry(p, card); if (en) { e.preventDefault(); twsSet(p, en); } return; }
             case "Enter": case " ": e.preventDefault(); card.click(); return;
-            case "f": case "F": { const sb = plain && card.querySelector(".card-star-btn"); if (sb) { e.preventDefault(); starClick(p, sb); } return; }
+            case "f": case "F": { const sb = plain && (card.querySelector(".card-star-btn") || card.querySelector(".station-star-btn")); if (sb) { e.preventDefault(); if (sb.classList.contains("station-star-btn")) toggleFavByUrl(card.dataset.station, card.dataset.t || ""); else starClick(p, sb); } return; }
             case "ArrowDown":
                 if (pn.querySelector(".lp-bar") && idx + cols >= cards.length && p.page < lpPages(p.order.length) - 1) { e.preventDefault(); twGoPage(p, p.page + 1, { focus: "first" }); return; }
                 move(idx + cols); return;
@@ -23049,6 +23435,16 @@ const TWIN = (() => {
             if (PLAY_KINDS.has(kind) || (kind === "playlist" && r.play)) { await openMedia(p, item, !!r.play); return p.mode === "media"; }
             openInline(p, item);
             return true;
+        },
+        // Plays a built playlist (favorite stations) inside a given panel, like shuffle play does.
+        async openMediaIn(p, item, autoPlay) {
+            await openMedia(p, item, autoPlay);
+            return p.mode === "media";
+        },
+        // Which panel's source hosts the player right now (null when none): callers refuse to
+        // hijack it from the other panel, the same way shuffle play does.
+        mediaPaneSource() {
+            return T.media === null || !T.panes[T.media] ? null : T.panes[T.media].source;
         },
         // Extra-source paths remain live while a panel previews them or its player is using them.
         usedExtras() {
